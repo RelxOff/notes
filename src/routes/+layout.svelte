@@ -40,7 +40,7 @@
         padding: 0;
         display: flex;
         flex-direction: column;
-        min-height: 100vh;
+        min-height: 100vh; /* <-- Sorgt dafür, dass der Footer unten bleibt */
     }
 
     .main-header, .main-footer {
@@ -57,7 +57,7 @@
 
     .main-footer {
         border-top: 1px solid #eaeaea;
-        margin-top: auto;
+        margin-top: auto; /* <-- Schiebt den Footer ans Ende der Seite */
     }
 
     .nav-container, .footer-container {
@@ -98,6 +98,7 @@
         font-size: 0.85rem;
         margin: 0;
     }
+    
     /* Hauptinhalt-Stil */
     .content {
         flex: 1; 
