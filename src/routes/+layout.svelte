@@ -35,17 +35,26 @@
 </footer>
 
 <style>
+    :root {
+        --willow-bg: #1e1e1e;
+        --willow-surface: #252525;     
+        --willow-border: #333333;
+        --willow-text: #dcdcdc;   
+        --willow-accent: #4a90e2;
+    }
     :global(body) {
         margin: 0;
         padding: 0;
         display: flex;
         flex-direction: column;
         overflow: hidden;
-        overflow-y:auto
+        overflow-y:auto;
+        background-color: var(--willow-bg);
+        color: var(--willow-text);
     }
 
     .main-header, .main-footer {
-        background-color: #b9b9b9;
+        background-color: var(--willow-surface);
         padding: 0.75rem 1.5rem;
     }
 
@@ -70,9 +79,9 @@
         font-weight: bold;
         font-size: 1.25rem;
         text-decoration: none;
-        color: #333;
+        color: var(--willow-text);
     }
-    
+
     .header-links, .footer-links {
         display: flex;
         gap: 1.5rem;
@@ -88,11 +97,11 @@
     }
     
     .nav-link:hover {
-        color: #2107b2;
+        color: var(--willow-accent);
     }
     
     .footer-container p {
-        color: #666;
+        color: #999;
         font-size: 0.85rem;
         margin: 0;
     }
@@ -103,5 +112,6 @@
         width: 100%; /* volle breite einnehmen */
         flex-grow: 1;
         overflow: auto;
+        background-color: var(--willow-bg)
     }
 </style>

@@ -111,9 +111,10 @@
   :global(.wx-cards) {
     flex: 1;
     overflow-y: auto !important;
-    padding: 0 !important;
+    padding: 0.025rem !important;
     margin-top: 0.625rem !important;
     height: calc(100% - 0.625rem) !important;
+
   }
   :global(.wx-upload-area){
     border: 0 !important;
