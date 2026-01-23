@@ -26,10 +26,10 @@
 
 <footer class="main-footer">
     <div class="footer-container">
-        <p>&copy; {new Date().getFullYear()} notes. Alle Rechte vorbehalten.</p>
+        <p>&copy; {new Date().getFullYear()} notes. Alle Rechte vorbehalten. hihi</p>
         <div class="footer-links">
-            <a href="/impressum" class="nav-link">Impressum</a>
-            <a href="/datenschutz" class="nav-link">Datenschutz</a>
+            <a href="/impressum" class="nav-link">Impressum ಠಿ_ಠ</a>
+            <a href="/datenschutz" class="nav-link">Datenschutz ಠಿ_ಠ</a>
         </div>
     </div>
 </footer>
@@ -40,7 +40,8 @@
         padding: 0;
         display: flex;
         flex-direction: column;
-        min-height: 100vh; /* <-- Sorgt dafür, dass der Footer unten bleibt */
+        overflow: hidden;
+        overflow-y:auto
     }
 
     .main-header, .main-footer {
@@ -49,15 +50,12 @@
     }
 
     .main-header {
-        border-bottom: 1px solid #eaeaea;
-        position: sticky;
         top: 0;
         z-index: 1000;
     }
 
     .main-footer {
-        border-top: 1px solid #eaeaea;
-        margin-top: auto; /* <-- Schiebt den Footer ans Ende der Seite */
+        flex-shrink: 0;
     }
 
     .nav-container, .footer-container {
@@ -99,11 +97,11 @@
         margin: 0;
     }
     
-    /* Hauptinhalt-Stil */
     .content {
-        flex: 1; 
-        max-width: 1200px;
-        width: 100%;
-        box-sizing: border-box;
+        flex: 1; /* restlichen platz einnehmen */
+        display: flex;
+        width: 100%; /* volle breite einnehmen */
+        flex-grow: 1;
+        overflow: auto;
     }
 </style>
