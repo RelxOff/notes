@@ -12,8 +12,9 @@ export const getAllFolders = async () => {
 	return folder;
 };
 
-export const createFolder = async (name: string, parentId: number | null) => {
+export const createFolderSevice = async (name: string, parentId: number | null) => {
 	try {
+		console.log('createFolderService called');
 		const supabase = getSupabase();
 		const { data, error } = await supabase
 			.from('folder')
