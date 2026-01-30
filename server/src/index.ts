@@ -5,7 +5,6 @@ import * as dotenv from 'dotenv';
 import { createClient } from '@supabase/supabase-js';
 
 dotenv.config();
-// Supabase url und key erstellen und exportieren
 export const getSupabase = () => {
 	const url = process.env.SUPABASE_URL;
 	const key = process.env.SUPABASE_PUBLISHABLE_KEY;

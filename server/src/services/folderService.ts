@@ -6,7 +6,7 @@ export const getAllFolders = async () => {
 	const { data: folder, error } = await supabase.from('folder').select('*');
 
 	if (error) {
-		console.error('folderService Error:', error);
+		throwError('folderService', 'couldnt get folders \n' + error, 500);
 	}
 
 	return folder;
@@ -27,9 +27,3 @@ export const createFolder = async (name: string, parentId: number | null) => {
 		throwError('folderService', 'coudlnt create Folder \n' + error, 500);
 	}
 };
-/*
-export const createFolder = async (_req: Request, res: Response) => {
-	const supabase = getSupabase();
-	const { data, error } = await supabase.from('folder').insert([{ folder_id: null, name, created_at: new Date(), parent_id: null }]);
-};
-*/
