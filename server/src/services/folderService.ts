@@ -28,3 +28,23 @@ export const createFolderSevice = async (name: string, parentId: number | null) 
 		throwError('folderService', 'coudlnt create Folder \n' + error, 500);
 	}
 };
+
+export default async function deleteFolderService(folderId: Array<number>) {
+	try {
+		if (!folderId || folderId.length < 0 || folderId === null) {
+			throwError('folderService', 'No folder IDs provided for deletion', 400);
+			return;
+		}
+		const supabase = getSupabase();
+		for (let i = 0; i < folderId.length; i++) {
+			console.log('Block statement execution no.' + i);
+			await supabase.from('folder').delete().eq('id', folderId[i]);
+		}
+
+		return;
+	} catch (error) {
+		throwError('folderService', 'couldnt delete Folder \n' + error, 500);
+		//return res.status(500).json({ error: (error as Error).message });
+		return;
+	}
+}
