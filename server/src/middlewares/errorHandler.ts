@@ -1,5 +1,9 @@
 import type { Response } from 'express';
 
+export interface SupabaseError extends Error {
+	status?: number;
+}
+
 export const throwError = (
 	origin: string,
 	errorMessage: string,

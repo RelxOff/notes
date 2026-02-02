@@ -29,12 +29,14 @@ export const createFolder = async (req: Request, res: Response) => {
 
 export default async function deleteFolder(req: Request, res: Response) {
 	try {
-		console.log(req.body);
-		const foldersIds: Array<number> = req.body.ids;
-		if (!foldersIds || foldersIds.length < 0 || foldersIds === undefined) {
-			throwError('folderController-deleteFolder', 'No folder IDs provided for deletion', 400, res);
+		const folderIds: number[] = req.body.ids;
+
+		if (!folderIds || !Array.isArray(folderIds) || folderIds.length === 0) {
+			return throwError('folderController-deleteFolder', 'No folder IDs provided', 400, res);
 		}
-		return res.status(200).json(await deleteFolderService(foldersIds, res));
+		const serviceResult = await deleteFolderService(folderIds, res);
+
+		return res.status(serviceResult.statusCode || 500).json(serviceResult);
 	} catch (error) {
 		return throwError(
 			'folderController-deleteFolder',
