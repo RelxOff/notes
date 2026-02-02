@@ -1,36 +1,13 @@
-interface ErrorWithMessage {
-	message: string;
-}
+import type { Response } from 'express';
 
-export const throwError = async (origin: string, error: unknown, statusCode: number) => {
-	console.error(origin, error);
+export const throwError = (
+	origin: string,
+	errorMessage: string,
+	statusCode: number,
+	res: Response
+) => {
+	const status = statusCode || 500;
+	console.error(`[${origin}]:`, errorMessage);
 
-	if (error instanceof ApiError) {
-		throw error;
-	}
-
-	if (error instanceof Error) {
-		throw new ApiError(statusCode, error.message);
-	}
-
-	if (typeof error === 'string') {
-		throw new ApiError(statusCode, error);
-	}
-
-	if (typeof error === 'object' && error !== null && 'message' in error) {
-		const errorWithMsg = error as ErrorWithMessage;
-		throw new ApiError(statusCode, String(errorWithMsg.message));
-	}
-
-	throw new ApiError(statusCode, 'Ein unbekannter Fehler ist aufgetreten');
+	return res.status(status).json({ error: errorMessage });
 };
-
-class ApiError extends Error {
-	statusCode: number;
-
-	constructor(statusCode: number, message: string) {
-		super(message);
-		this.statusCode = statusCode;
-		this.name = 'ApiError';
-	}
-}

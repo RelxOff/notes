@@ -12,8 +12,7 @@ export default async function authorizeMe(req: Request, res: Response, next: Nex
 	try {
 		const authHeader = req.headers.authorization;
 		if (!authHeader || authHeader === null || authHeader === '' || authHeader === 'null') {
-			throwError('authenticationMiddleware', 'No token provided \n' + error, 401);
-			return res.status(401).json({ message: 'Unauthorized' });
+			return throwError('authenticationMiddleware', 'No token provided \n' + error, 401, res);
 		}
 
 		const token = authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : authHeader;
@@ -21,8 +20,7 @@ export default async function authorizeMe(req: Request, res: Response, next: Nex
 		//console.log('Extracted Token:', token);
 
 		if (!token) {
-			throwError('authenticationMiddleware', 'No token provided \n' + error, 401);
-			return res.status(401).json({ message: 'Unauthorized' });
+			return throwError('authenticationMiddleware', 'No token provided \n' + error, 401, res);
 		}
 
 		console.log(process.env.PRIVATE_JWT_SECRET as string);
@@ -36,13 +34,16 @@ export default async function authorizeMe(req: Request, res: Response, next: Nex
 		).data?.user_name;
 
 		if (!usernameDB || usernameDB === null || usernameDB === undefined || usernameDB === 'null') {
-			throwError('authenticationMiddleware', 'Invalid token: No username \n' + error, 403);
-			return res.status(403).json({ message: 'Forbidden: Invalid user' });
+			return throwError(
+				'authenticationMiddleware',
+				'Invalid token: No username \n' + error,
+				403,
+				res
+			);
 		}
 
 		next();
 	} catch (error) {
-		throwError('authenticationMiddleware', 'Invalid token \n' + error, 403);
-		res.status(403).json({ message: 'Forbidden: Invalid token' });
+		return throwError('authenticationMiddleware', 'Invalid token \n' + error, 403, res);
 	}
 }
