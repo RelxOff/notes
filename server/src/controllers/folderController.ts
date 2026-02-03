@@ -1,12 +1,43 @@
 import { type Request, type Response } from 'express';
-import deleteFolderService, { createFolderSevice, getAllFolders } from '../services/folderService';
+import {
+	createFolderSevice,
+	getAllFolders,
+	deleteFolderService,
+	renameFolderService
+} from '../services/folderService';
 import { throwError } from '../middlewares/errorHandler.js';
-
-export const getFolders = async (_req: Request, res: Response) => {
+/*
+import { type SupabaseError } from '../middlewares/errorHandler.js';
+interface ServiceResponse<T> {
+	data?: T;
+	statusCode: number;
+	error?: string | SupabaseError | Response;
+}
+interface Folder {
+	folder_id: number;
+	name: string;
+	created_at: string;
+	parent_id?: number;
+}
+*/
+export const getFolders = async (req: Request, res: Response) => {
 	try {
-		res.status(200).json(await getAllFolders(res));
+		if (req.body !== null && req.body !== undefined && req.body.length > 0) {
+			return throwError('folderController-getFolders', 'Something in Request Body', 400, res);
+		}
+
+		const allFolders = await getAllFolders();
+		if (allFolders.error) {
+			throwError(
+				'folderController-getAllFolders',
+				'couldnt get folders!\n' + allFolders.error,
+				allFolders.statusCode,
+				res
+			);
+		}
+		return res.status(allFolders.statusCode).json(allFolders.data);
 	} catch (error) {
-		return throwError('folderController-getFolders', 'couldnt get folders \n' + error, 500, res);
+		return throwError('folderController-getAllFolders', 'couldnt get folders \n' + error, 500, res);
 	}
 };
 
@@ -16,7 +47,16 @@ export const createFolder = async (req: Request, res: Response) => {
 		if (!name) {
 			return throwError('folderController-createFolder', 'Folder name is required', 400, res);
 		}
-		res.status(201).json(await createFolderSevice(name, parentId || null, res));
+		const newFolder = await createFolderSevice(name, parentId || null);
+		if (newFolder.error) {
+			return throwError(
+				'folderController-createFolder',
+				'Error creating folder: ' + newFolder.error,
+				newFolder.statusCode,
+				res
+			);
+		}
+		return res.status(newFolder.statusCode).json(newFolder.data);
 	} catch (error) {
 		return throwError(
 			'folderController-createFolder',
@@ -27,20 +67,49 @@ export const createFolder = async (req: Request, res: Response) => {
 	}
 };
 
-export default async function deleteFolder(req: Request, res: Response) {
+export async function deleteFolder(req: Request, res: Response) {
 	try {
 		const folderIds: number[] = req.body.ids;
-
 		if (!folderIds || !Array.isArray(folderIds) || folderIds.length === 0) {
 			return throwError('folderController-deleteFolder', 'No folder IDs provided', 400, res);
 		}
-		const serviceResult = await deleteFolderService(folderIds, res);
-
-		return res.status(serviceResult.statusCode || 500).json(serviceResult);
+		const serviceResult = await deleteFolderService(folderIds);
+		if (serviceResult.error) {
+			return throwError(
+				'folderController-deleteFolder',
+				'Error deleting folders: ' + serviceResult.error,
+				serviceResult.statusCode,
+				res
+			);
+		}
+		// could write which were delted which not
+		return res.status(serviceResult.statusCode).json({ message: serviceResult.message });
 	} catch (error) {
 		return throwError(
 			'folderController-deleteFolder',
 			'couldnt delete folders \n' + error,
+			500,
+			res
+		);
+	}
+}
+
+export async function renameFolder(req: Request, res: Response) {
+	try {
+		const serviceResult = await renameFolderService(req.body.folderId, req.body.newName);
+		if (serviceResult.error) {
+			return throwError(
+				'folderController-renameFolder',
+				'Error renaming folder: ' + serviceResult.error,
+				serviceResult.statusCode,
+				res
+			);
+		}
+		return res.status(serviceResult.statusCode).json(serviceResult.data);
+	} catch (error) {
+		return throwError(
+			'folderController-renameFolder',
+			'couldnt rename folder \n' + error,
 			500,
 			res
 		);
