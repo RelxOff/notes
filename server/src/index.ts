@@ -1,6 +1,6 @@
 import express, { type Application, type Request, type Response } from 'express';
 import { logger } from './middlewares/logger';
-import folderRoutes from './routes/folderRoutes';
+import routes from './routes/routes';
 import * as dotenv from 'dotenv';
 import { createClient } from '@supabase/supabase-js';
 
@@ -9,16 +9,14 @@ export const getSupabase = () => {
 	const url = process.env.SUPABASE_URL;
 	const key = process.env.SUPABASE_PUBLISHABLE_KEY;
 	const secretKey = process.env.SUPABASE_SERVICE_KEY;
-	if (!url || !key) {
-		throw new Error(
-			'Supabase URL oder Key fehlen in der .env Datei!!!!!!! (enviroment variables are wrong/missing)'
-		);
+	if (!url || !key || !secretKey) {
+		throw new Error('enviroment variables are wrong/missing');
 	}
 	return createClient(url, secretKey as string);
 };
 
 const app: Application = express();
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.SERVER_PORT;
 
 app.use(express.json());
 
@@ -30,6 +28,6 @@ app.listen(PORT, () => {
 	console.log(`Server is listening on port ${PORT}`);
 });
 
-app.use('/api', folderRoutes);
+app.use('/api', routes);
 
 app.use(logger);

@@ -1,7 +1,26 @@
 import { getSupabase } from '../index';
-import { type SupabaseError } from '../middlewares/errorHandler';
+import { type SupabaseError } from '../interfaces/interface';
 
-export const getAllFolders = async () => {
+async function checkFolderExists(folderName: string) {
+	const supabase = getSupabase();
+	const {
+		data: folder,
+		error,
+		status
+	} = await supabase.from('folder').select('name').eq('name', folderName).single();
+	if (error) {
+		throw Object.assign(new Error(error.message), { status }) as SupabaseError;
+	}
+	if (folder.name != folderName) {
+		return { error: null, exists: false, statusCode: 200 };
+	} else if (folder.name == folderName) {
+		return { error: 'folder with this name already exists', exists: true, statusCode: 409 };
+	} else {
+		return { error: 'could not determine folder existence', exists: undefined, statusCode: 500 };
+	}
+}
+
+export async function getAllFolders() {
 	try {
 		const supabase = getSupabase();
 		const { data: folder, error, status } = await supabase.from('folder').select('*');
@@ -9,7 +28,7 @@ export const getAllFolders = async () => {
 		if (error) {
 			throw Object.assign(new Error(error.message), { status }) as SupabaseError;
 		}
-		return { data: folder, statusCode: 200 };
+		return { data: folder, statusCode: status };
 	} catch (error) {
 		const statusCode = (error as SupabaseError).status || 500;
 		return {
@@ -17,8 +36,9 @@ export const getAllFolders = async () => {
 			error: 'couldnt get folders \n' + error
 		};
 	}
-};
-export const createFolderSevice = async (name: string, parentId: number | null) => {
+}
+
+export async function createFolderSevice(name: string, parentId: number | null) {
 	try {
 		const supabase = getSupabase();
 		const folderExists = await checkFolderExists(name);
@@ -46,7 +66,7 @@ export const createFolderSevice = async (name: string, parentId: number | null) 
 		if (error) {
 			throw Object.assign(new Error(error.message), { status }) as SupabaseError;
 		}
-		return { data: newFolder, statusCode: 201 };
+		return { data: newFolder, statusCode: status };
 	} catch (error) {
 		const statusCode = (error as SupabaseError).status || 500;
 		return {
@@ -54,7 +74,7 @@ export const createFolderSevice = async (name: string, parentId: number | null) 
 			error: 'couldnt create folder \n' + error
 		};
 	}
-};
+}
 
 export async function deleteFolderService(folderId: Array<number>) {
 	try {
@@ -160,31 +180,12 @@ export async function renameFolderService(folderId: number, newName: string) {
 		}
 		const updatedFolder = data[0];
 		// idk how to identify if the name was the same before or not so i just return the updated folder even if the name didnt change
-		return { data: updatedFolder, statusCode: 200 };
+		return { data: updatedFolder, statusCode: status };
 	} catch (error) {
 		const statusCode = (error as SupabaseError).status || 500;
 		return {
 			statusCode: statusCode,
 			error: 'couldnt rename Folder \n' + error
 		};
-	}
-}
-
-async function checkFolderExists(folderName: string) {
-	const supabase = getSupabase();
-	const {
-		data: folder,
-		error,
-		status
-	} = await supabase.from('folder').select('name').eq('name', folderName).single();
-	if (error) {
-		throw Object.assign(new Error(error.message), { status }) as SupabaseError;
-	}
-	if (folder.name != folderName) {
-		return { error: null, exists: false, statusCode: 200 };
-	} else if (folder.name == folderName) {
-		return { error: 'folder with this name already exists', exists: true, statusCode: 409 };
-	} else {
-		return { error: 'could not determine folder existence', exists: undefined, statusCode: 500 };
 	}
 }

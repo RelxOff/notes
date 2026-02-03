@@ -6,21 +6,8 @@ import {
 	renameFolderService
 } from '../services/folderService';
 import { throwError } from '../middlewares/errorHandler.js';
-/*
-import { type SupabaseError } from '../middlewares/errorHandler.js';
-interface ServiceResponse<T> {
-	data?: T;
-	statusCode: number;
-	error?: string | SupabaseError | Response;
-}
-interface Folder {
-	folder_id: number;
-	name: string;
-	created_at: string;
-	parent_id?: number;
-}
-*/
-export const getFolders = async (req: Request, res: Response) => {
+
+export async function getFolders(req: Request, res: Response) {
 	try {
 		if (req.body !== null && req.body !== undefined && req.body.length > 0) {
 			return throwError('folderController-getFolders', 'Something in Request Body', 400, res);
@@ -39,9 +26,9 @@ export const getFolders = async (req: Request, res: Response) => {
 	} catch (error) {
 		return throwError('folderController-getAllFolders', 'couldnt get folders \n' + error, 500, res);
 	}
-};
+}
 
-export const createFolder = async (req: Request, res: Response) => {
+export async function createFolder(req: Request, res: Response) {
 	try {
 		const { name, parentId } = req.body;
 		if (!name) {
@@ -65,7 +52,7 @@ export const createFolder = async (req: Request, res: Response) => {
 			res
 		);
 	}
-};
+}
 
 export async function deleteFolder(req: Request, res: Response) {
 	try {
