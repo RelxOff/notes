@@ -1,7 +1,7 @@
 import { type SupabaseError } from '../interfaces/interface';
 import { supabase } from '..';
-
-async function checkFileExists(fileName: string, fileType: string) {
+// all without data saved only datasets in database changes no storage attached yet
+async function checkFileExists(fileName: string) {
 	const { data: fileData, error: fileError } = await supabase
 		.from('file')
 		.select('name , file_type')
@@ -10,22 +10,24 @@ async function checkFileExists(fileName: string, fileType: string) {
 	// problem it gives back error when error but also when file doesnt exist
 	if (fileError || !fileData || fileData == null || fileData == undefined) {
 		return { error: fileError, exists: false, status: 200 };
-	} else if (fileData.name == fileName && fileData.file_type != fileType) {
+	} else if (fileData.name == fileName && fileData.file_type != fileData.file_type) {
 		return { error: null, exists: false, status: 200 };
 	} else {
-		return { error: null, exists: true, status: 409 };
+		return { error: 'file with this name already exists', exists: true, status: 409 };
 	}
 }
 
 // get all files in a parent folder
-export async function getFileService(parentFolder: string) {
+// dont worry you need to give a folder name and then you receive all files in this folder with their data
+export async function getFileService(folderName: string) {
 	try {
 		const {
 			data: folderData,
 			error: folderError,
 			status: statusCode
-		} = await supabase.from('folder').select('folder_id').eq('name', parentFolder).single();
-
+		} = await supabase.from('folder').select('folder_id').eq('name', folderName).single();
+		console.log(folderName);
+		console.log(folderData);
 		if (folderError || !folderData) {
 			console.error('Ordner nicht gefunden');
 			return { error: 'couldnt find parent folder \n' + folderError, statusCode };
@@ -53,7 +55,7 @@ export async function getFileService(parentFolder: string) {
 
 export async function createFileService(fileName: string, fileType: string) {
 	try {
-		const fileExists = await checkFileExists(fileName, fileType);
+		const fileExists = await checkFileExists(fileName);
 		if (fileExists.exists) {
 			return {
 				error: fileExists.error,
@@ -65,7 +67,6 @@ export async function createFileService(fileName: string, fileType: string) {
 		const Id = 31; // todo get parent folder id from data not user input
 		const path = 'C:/Notes/';
 		const url = 'test.com/notes';
-		const type = 'txt';
 		const size = 1024;
 
 		const {
@@ -80,12 +81,12 @@ export async function createFileService(fileName: string, fileType: string) {
 					name: fileName,
 					file_url: url,
 					file_path: path,
-					file_type: type,
+					file_type: fileType,
 					size_bytes: size
 				}
 			])
 			.select();
-		console.log(Id, fileName, url, path, type, size);
+		console.log(Id, fileName, url, path, fileType, size);
 		console.log(fileError);
 		if (fileError) {
 			console.error('Ordner nicht gefunden');
@@ -176,13 +177,24 @@ export async function deleteFileService(fileIds: Array<number>) {
 		};
 	}
 }
-/*
-export async function renameFileService(fileId: number, newName: string) {
+
+// path should change because file name changes but for now ok
+// url doesnt change it is unique like id
+//
+export async function renameFileService(oldName: string, newName: string) {
 	try {
+		const fileExists = await checkFileExists(newName);
+		if (fileExists.exists) {
+			return { error: fileExists.error, statusCode: fileExists.status };
+		} else if (!fileExists.exists) {
+			// continue
+		} else {
+			return { error: fileExists.error, statusCode: fileExists.status };
+		}
 		const { data, error, status } = await supabase
 			.from('file')
 			.update({ name: newName })
-			.eq('file_id', fileId)
+			.eq('name', oldName)
 			.select();
 		if (error) {
 			throw Object.assign(new Error(error.message), { status }) as SupabaseError;
@@ -196,4 +208,3 @@ export async function renameFileService(fileId: number, newName: string) {
 		};
 	}
 }
-*/

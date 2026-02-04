@@ -7,6 +7,7 @@ import {
 } from '../services/folderService';
 import { throwError } from '../middlewares/errorHandler.js';
 
+// all without data saved only datasets in database changes no storage attached yet
 export async function getFolders(req: Request, res: Response) {
 	try {
 		if (req.body !== null && req.body !== undefined && req.body.length > 0) {
@@ -83,7 +84,16 @@ export async function deleteFolder(req: Request, res: Response) {
 
 export async function renameFolder(req: Request, res: Response) {
 	try {
-		const serviceResult = await renameFolderService(req.body.folderId, req.body.newName);
+		//should change to oldName because frontend doesnt know folderId
+		if (!req.body.folderId || !req.body.newName) {
+			return throwError(
+				'folderController-renameFolder',
+				'old name and new name are required',
+				400,
+				res
+			);
+		}
+		const serviceResult = await renameFolderService(req.body.oldName, req.body.newName);
 		if (serviceResult.error) {
 			return throwError(
 				'folderController-renameFolder',

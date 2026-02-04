@@ -1,6 +1,7 @@
 import { supabase } from '..';
 import { type SupabaseError } from '../interfaces/interface';
 
+// all without data saved only datasets in database changes no storage attached yet
 async function checkFolderExists(folderName: string) {
 	const {
 		data: folder,
@@ -149,7 +150,7 @@ export async function deleteFolderService(folderId: Array<number>) {
 	}
 }
 
-export async function renameFolderService(folderId: number, newName: string) {
+export async function renameFolderService(oldName: string, newName: string) {
 	try {
 		const folderExists = await checkFolderExists(newName);
 		if (folderExists.exists) {
@@ -163,7 +164,7 @@ export async function renameFolderService(folderId: number, newName: string) {
 		const { data, error, status } = await supabase
 			.from('folder')
 			.update({ name: newName })
-			.eq('folder_id', folderId)
+			.eq('name', oldName)
 			.select();
 		if (error) {
 			throw Object.assign(new Error(error.message), { status }) as SupabaseError;

@@ -1,15 +1,21 @@
 import type { Request, Response } from 'express';
 import { throwError } from '../middlewares/errorHandler.js';
-import { getFileService, createFileService, deleteFileService } from '../services/fileService.js';
+import {
+	getFileService,
+	createFileService,
+	deleteFileService,
+	renameFileService
+} from '../services/fileService.js';
 
 // todo make function for getting file in base path c:/
 // this beneath is only for files in folder and not for base path (--> c:/)
+// all without data saved only datasets in database changes no storage attached yet
 export async function getFiles(req: Request, res: Response) {
 	try {
 		if (!req.body.name) {
 			return throwError('fileController-getFiles', 'parent folder name is required', 400, res);
 		}
-		const allFiles = await getFileService(req.body.folderName);
+		const allFiles = await getFileService(req.body.name);
 		if (allFiles.error) {
 			throwError(
 				'fileController-getFiles',
@@ -70,5 +76,31 @@ export async function deleteFiles(req: Request, res: Response) {
 		return res.status(deletedFiles.statusCode).json({ message: deletedFiles.message });
 	} catch (error) {
 		return throwError('fileController-deleteFile', 'couldnt delete files \n' + error, 500, res);
+	}
+}
+
+export async function renameFile(req: Request, res: Response) {
+	try {
+		// idk if fileId or oldName (but how would i in the frontend get the fileid)
+		if (!req.body.oldName || !req.body.newName) {
+			return throwError(
+				'fileController-renameFile',
+				'Old name and new name are required',
+				400,
+				res
+			);
+		}
+		const renamedFile = await renameFileService(req.body.oldName, req.body.newName);
+		if (renamedFile.error) {
+			return throwError(
+				'fileController-renameFile',
+				'Error renaming file: ' + renamedFile.error,
+				renamedFile.statusCode,
+				res
+			);
+		}
+		return res.status(renamedFile.statusCode).json(renamedFile.data);
+	} catch (error) {
+		return throwError('fileController-renameFile', 'couldnt rename file \n' + error, 500, res);
 	}
 }
