@@ -5,7 +5,8 @@ import * as dotenv from 'dotenv';
 import { createClient } from '@supabase/supabase-js';
 
 dotenv.config();
-export const getSupabase = () => {
+
+const getSupabase = () => {
 	const url = process.env.SUPABASE_URL;
 	const key = process.env.SUPABASE_PUBLISHABLE_KEY;
 	const secretKey = process.env.SUPABASE_SERVICE_KEY;
@@ -14,6 +15,7 @@ export const getSupabase = () => {
 	}
 	return createClient(url, secretKey as string);
 };
+export const supabase = getSupabase();
 
 const app: Application = express();
 const PORT = process.env.SERVER_PORT;

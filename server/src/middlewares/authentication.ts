@@ -4,7 +4,7 @@ import type { IJWTData } from '../interfaces/interface';
 import * as dotenv from 'dotenv';
 import { throwError } from './errorHandler.js';
 import { error } from 'console';
-import { getSupabase } from '..';
+import { supabase } from '..';
 
 dotenv.config();
 
@@ -28,7 +28,6 @@ export default async function authorizeMe(req: Request, res: Response, next: Nex
 		console.log('Decoded JWT Data:', jwtData);
 		const username = (jwtData as IJWTData).username;
 
-		const supabase = getSupabase();
 		const usernameDB: string | undefined = (
 			await supabase.from('users').select('user_name').eq('user_name', username).single()
 		).data?.user_name;

@@ -6,7 +6,7 @@ import {
 	renameFolder
 } from '../controllers/folderController.js';
 import authorizeMe from '../middlewares/authentication.js';
-import { getFiles } from '../controllers/fileController.js';
+import { createFile, deleteFiles, getFiles } from '../controllers/fileController.js';
 
 const router = Router();
 
@@ -18,4 +18,6 @@ router.delete('/delete-folders', deleteFolder);
 router.put('/rename-folder', renameFolder);
 //file
 router.get('/get-files', getFiles);
+router.post('/create-file', createFile);
+router.delete('/delete-files', deleteFiles);
 export default router;

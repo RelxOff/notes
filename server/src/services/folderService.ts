@@ -1,8 +1,7 @@
-import { getSupabase } from '../index';
+import { supabase } from '..';
 import { type SupabaseError } from '../interfaces/interface';
 
 async function checkFolderExists(folderName: string) {
-	const supabase = getSupabase();
 	const {
 		data: folder,
 		error,
@@ -22,7 +21,6 @@ async function checkFolderExists(folderName: string) {
 
 export async function getAllFolders() {
 	try {
-		const supabase = getSupabase();
 		const { data: folder, error, status } = await supabase.from('folder').select('*');
 
 		if (error) {
@@ -40,7 +38,6 @@ export async function getAllFolders() {
 
 export async function createFolderSevice(name: string, parentId: number | null) {
 	try {
-		const supabase = getSupabase();
 		const folderExists = await checkFolderExists(name);
 		if (folderExists.exists) {
 			console.log('Folder already exists');
@@ -84,7 +81,7 @@ export async function deleteFolderService(folderId: Array<number>) {
 				error: 'No folder IDs provided for deletion'
 			};
 		}
-		const supabase = getSupabase();
+
 		const results: (number | boolean)[] = [];
 		const anyDeleted: boolean[] = [];
 		// 1. gets folder 2. test if exists 3. deletes folder 4. give result in array
@@ -154,7 +151,6 @@ export async function deleteFolderService(folderId: Array<number>) {
 
 export async function renameFolderService(folderId: number, newName: string) {
 	try {
-		const supabase = getSupabase();
 		const folderExists = await checkFolderExists(newName);
 		if (folderExists.exists) {
 			return { error: folderExists.error, statusCode: folderExists.statusCode };

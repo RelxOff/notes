@@ -60,17 +60,17 @@ export async function deleteFolder(req: Request, res: Response) {
 		if (!folderIds || !Array.isArray(folderIds) || folderIds.length === 0) {
 			return throwError('folderController-deleteFolder', 'No folder IDs provided', 400, res);
 		}
-		const serviceResult = await deleteFolderService(folderIds);
-		if (serviceResult.error) {
+		const deletedFolder = await deleteFolderService(folderIds);
+		if (deletedFolder.error) {
 			return throwError(
 				'folderController-deleteFolder',
-				'Error deleting folders: ' + serviceResult.error,
-				serviceResult.statusCode,
+				'Error deleting folders: ' + deletedFolder.error,
+				deletedFolder.statusCode,
 				res
 			);
 		}
 		// could write which were delted which not
-		return res.status(serviceResult.statusCode).json({ message: serviceResult.message });
+		return res.status(deletedFolder.statusCode).json({ message: deletedFolder.message });
 	} catch (error) {
 		return throwError(
 			'folderController-deleteFolder',
