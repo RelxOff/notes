@@ -1,5 +1,8 @@
 import { type SupabaseError } from '../interfaces/interface';
 import { supabase } from '..';
+import Sqids from 'sqids';
+import mime from 'mime-types';
+
 // all without data saved only datasets in database changes no storage attached yet
 async function checkFileExists(fileName: string) {
 	const { data: fileData, error: fileError } = await supabase
@@ -53,7 +56,8 @@ export async function getFileService(folderName: string) {
 	}
 }
 
-export async function createFileService(fileName: string, fileType: string) {
+// need to check if still correct
+export async function createFileService(fileName: string, parentFolderId: number | null = null) {
 	try {
 		const fileExists = await checkFileExists(fileName);
 		if (fileExists.exists) {
@@ -63,12 +67,12 @@ export async function createFileService(fileName: string, fileType: string) {
 				message: 'File already exists'
 			};
 		}
-
+		/*
 		const Id = 31; // todo get parent folder id from data not user input
-		const path = 'C:/Notes/';
-		const url = 'test.com/notes';
+		const path = 'C:/Notes/23423123423';
+		const url = 'test.com/notes23424324234';
 		const size = 1024;
-
+		*/
 		const {
 			data: fileData,
 			error: fileError,
@@ -77,19 +81,12 @@ export async function createFileService(fileName: string, fileType: string) {
 			.from('file')
 			.insert([
 				{
-					folder_id: Id,
-					name: fileName,
-					file_url: url,
-					file_path: path,
-					file_type: fileType,
-					size_bytes: size
+					folder_id: parentFolderId,
+					name: fileName
 				}
 			])
 			.select();
-		console.log(Id, fileName, url, path, fileType, size);
-		console.log(fileError);
 		if (fileError) {
-			console.error('Ordner nicht gefunden');
 			return { error: 'couldnt find parent folder \n' + fileError, statusCode };
 		}
 		return { data: fileData, statusCode: statusCode };
@@ -103,6 +100,7 @@ export async function createFileService(fileName: string, fileType: string) {
 
 export async function deleteFileService(fileIds: Array<number>) {
 	try {
+		// doesn frontend know ids
 		if (!fileIds || fileIds.length < 0 || fileIds === null) {
 			return {
 				statusCode: 400,
@@ -208,3 +206,85 @@ export async function renameFileService(oldName: string, newName: string) {
 		};
 	}
 }
+
+// needs to delete every entry if the uploads fail
+export async function uploadFileService(reqFile: Express.Multer.File, parentFolder: string) {
+	try {
+		// todo create database entry
+		//const filePath = `${parentFolder}/${reqFile.originalname}`;
+		// get parent folder id from name
+		const { data: file, error: fetchError } = await supabase
+			.from('folder')
+			.select('folder_id')
+			.eq('name', parentFolder)
+			.single();
+		console.log(file);
+		if (fetchError || !file) {
+			return {
+				error: 'Error finding parent folder for file upload: \n' + fetchError,
+				statusCode: 500
+			};
+		}
+		// create correct file name and type based on input
+		// const fileType = mime.extension(reqFile.mimetype);
+		const fileNameWithoutExt = removeLastExtension(reqFile.originalname);
+		const createFileServiceResult = await createFileService(fileNameWithoutExt, file.folder_id);
+
+		// creat url and path after database entry
+		if (
+			!createFileServiceResult.data ||
+			createFileServiceResult.data.length === 0 ||
+			createFileServiceResult.error
+		) {
+			return {
+				error: 'Error creating file entry in database: \n' + createFileServiceResult.error,
+				statusCode: 500
+			};
+		}
+		const fileId = createFileServiceResult.data[0].file_id;
+
+		// create filename based on created id by the database with sqids
+		const sqids = new Sqids({
+			minLength: 32
+		});
+		const id = sqids.encode([fileId]);
+		console.log('Generated Sqid ID:', id);
+		const { data, error } = await supabase.storage.from('FileStorage').upload(id, reqFile.buffer, {
+			contentType: reqFile.mimetype,
+			upsert: false
+		});
+		console.log(data);
+		if (error) {
+			return { error: 'Error uploading file to storage: \n' + error.message, statusCode: 500 };
+		}
+		const filePath = `FileStorage/${id}`;
+		const fileType = mime.extension(reqFile.mimetype).toString();
+		const fileUrl = 'place holder url'; //supabase.storage.from('FileStorage').getPublicUrl(id).data.publicUrl;
+		const fileSize = reqFile.size;
+		const { data: dataUpdateFile, error: errorUpdateFile } = await supabase
+			.from('file')
+			.update({ file_path: filePath, file_url: fileUrl, size_bytes: fileSize, file_type: fileType })
+			.eq('file_id', fileId)
+			.select();
+		if (errorUpdateFile) {
+			return { error: 'Error updating file metadata: \n' + errorUpdateFile, statusCode: 500 };
+		}
+		return { data: dataUpdateFile, statusCode: 200 };
+	} catch (error) {
+		return { error: 'Error uploading file: \n' + error, statusCode: 500 };
+	}
+}
+
+function removeLastExtension(text: string): string {
+	const lastDotIndex = text.lastIndexOf('.');
+
+	if (lastDotIndex === -1) {
+		return text;
+	}
+
+	return text.substring(0, lastDotIndex);
+}
+
+// create function for inserting url and path into already existing file entry
+
+// create function which retrieves file size and type

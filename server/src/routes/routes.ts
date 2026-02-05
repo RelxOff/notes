@@ -6,11 +6,21 @@ import {
 	renameFolder
 } from '../controllers/folderController.js';
 import authorizeMe from '../middlewares/authentication.js';
-import { createFile, deleteFiles, getFiles, renameFile } from '../controllers/fileController.js';
+import {
+	createFile,
+	deleteFiles,
+	getFiles,
+	renameFile,
+	uploadFile
+} from '../controllers/fileController.js';
+import { uploadMiddleware } from '../middlewares/multer.js';
 
 const router = Router();
 
 router.use(authorizeMe);
+
+router.post('/upload-file', uploadMiddleware.single('file'), uploadFile);
+
 //folder
 router.get('/get-folders', getFolders);
 router.post('/create-folders', createFolder);
@@ -21,4 +31,7 @@ router.get('/get-files', getFiles);
 router.post('/create-file', createFile);
 router.delete('/delete-files', deleteFiles);
 router.put('/rename-file', renameFile);
+
+//router.post('/upload-file', uploadFile);
+
 export default router;

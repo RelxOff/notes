@@ -4,7 +4,8 @@ import {
 	getFileService,
 	createFileService,
 	deleteFileService,
-	renameFileService
+	renameFileService,
+	uploadFileService
 } from '../services/fileService.js';
 
 // todo make function for getting file in base path c:/
@@ -102,5 +103,27 @@ export async function renameFile(req: Request, res: Response) {
 		return res.status(renamedFile.statusCode).json(renamedFile.data);
 	} catch (error) {
 		return throwError('fileController-renameFile', 'couldnt rename file \n' + error, 500, res);
+	}
+}
+
+export async function uploadFile(req: Request, res: Response) {
+	try {
+		if (!req.file || !req.body.data) {
+			return throwError('fileController-uploadFile', 'No file uploaded', 400, res);
+		}
+		// data from body is string when sent from frontend as form-data so convert it to json
+		const metadata = typeof req.body.data === 'string' ? JSON.parse(req.body.data) : req.body.data;
+		const uploadedFile = await uploadFileService(req.file, metadata.parentFolder);
+		if (uploadedFile.error) {
+			return throwError(
+				'fileController-uploadFile',
+				'couldnt upload file \n' + uploadedFile.error,
+				500,
+				res
+			);
+		}
+		return res.status(200).json({ message: 'File uploaded successfully!' });
+	} catch (error) {
+		return throwError('fileController-uploadFile', 'couldnt upload file \n' + error, 500, res);
 	}
 }
