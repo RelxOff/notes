@@ -35,24 +35,24 @@ export async function getFiles(req: Request, res: Response) {
 // need to find out what the parent folder is (in backend) less user input = more secure
 export async function createFile(req: Request, res: Response) {
 	try {
-		if (!req.body.fileName || !req.body.fileType) {
+		if (!req.body.fileName || !req.body.parentFolder) {
 			return throwError(
 				'fileController-createFile',
-				'file name and file type are required',
+				'file name and parent folder are required',
 				400,
 				res
 			);
 		}
-		const newFile = await createFileService(req.body.fileName, req.body.fileType);
+		const newFile = await createFileService(req.body.fileName, req.body.parentFolder);
 		if (newFile.error) {
 			return throwError(
 				'fileController-createFile',
 				'couldnt create file!\n' + newFile.error,
-				newFile.statusCode,
+				newFile.status,
 				res
 			);
 		}
-		return res.status(newFile.statusCode).json(newFile.data);
+		return res.status(newFile.status).json(newFile.data);
 	} catch (error) {
 		return throwError('fileController-createFile', 'couldnt create file \n' + error, 500, res);
 	}
@@ -118,11 +118,11 @@ export async function uploadFile(req: Request, res: Response) {
 			return throwError(
 				'fileController-uploadFile',
 				'couldnt upload file \n' + uploadedFile.error,
-				500,
+				uploadedFile.status,
 				res
 			);
 		}
-		return res.status(200).json({ message: 'File uploaded successfully!' });
+		return res.status(uploadedFile.status).json({ message: 'File uploaded successfully!' });
 	} catch (error) {
 		return throwError('fileController-uploadFile', 'couldnt upload file \n' + error, 500, res);
 	}

@@ -1,6 +1,7 @@
 import { type SupabaseError } from '../interfaces/interface';
 import { supabase } from '..';
 import crypto from 'crypto';
+import mime from 'mime-types';
 
 // all without data saved only datasets in database changes no storage attached yet
 async function checkFileExists(fileName: string) {
@@ -63,8 +64,95 @@ export async function getFileService(folderName: string) {
 	}
 }
 
-// need to check if still correct
+// create file not from upload instead from the + button in the web
+
 export async function createFileService(
+	fileNameWithType: string,
+	parentFolder: string | null = null
+) {
+	try {
+		const fileType = removeName(fileNameWithType);
+		const fileName = removeLastExtension(fileNameWithType);
+
+		if (!fileType || fileType === '' || fileName === '' || !fileName) {
+			return {
+				error: 'couldnt extract file name and type',
+				status: 500
+			};
+		}
+
+		const fileExists = await checkFileExists(fileNameWithType);
+		if (fileExists.exists) {
+			return { error: fileExists.error, status: fileExists.status };
+		}
+
+		const generatedFileId = crypto.randomUUID();
+
+		const filePath = `FileStorage//${generatedFileId}`;
+		// url always update after file is move etc
+		const fileUrl = `place holder url.com/${parentFolder}/${generatedFileId}`; //supabase.storage.from('FileStorage').getPublicUrl(id).data.publicUrl; <-- supabase
+		// todo do i even need this what if i just create the entry and it will fail if parentfolderid isnt corret right?
+		const { data: parentFolderData, error: fetchError } = await supabase
+			.from('folder')
+			.select('id')
+			.eq('name', parentFolder)
+			.single();
+
+		if (fetchError || !parentFolderData) {
+			return {
+				error: 'Error finding parent folder for file upload: \n' + fetchError,
+				status: 500
+			};
+		}
+		const {
+			data: fileData,
+			error: fileError,
+			status: statusFile
+		} = await supabase
+			.from('file')
+			.insert([
+				{
+					id: generatedFileId,
+					name: fileName,
+					folder_id: parentFolderData.id,
+					file_path: filePath,
+					file_url: fileUrl,
+					status: 'pending'
+				}
+			])
+			.select();
+		if (fileError) {
+			return { error: 'couldnt create file in db \n' + fileError, status: statusFile };
+		}
+		// https://github.com/zakjan/node-mime
+		// old is lookup
+		const fileMimeType = mime.getType(fileType);
+		const emptyBuffer = Buffer.alloc(0);
+
+		const { data: storageData, error: storageError } = await supabase.storage
+			.from('FileStorage')
+			.upload(generatedFileId, emptyBuffer, {
+				contentType: fileMimeType,
+				upsert: false
+			});
+		if (storageError) {
+			return {
+				error: 'Error creating empty file in storage: \n' + storageError.message,
+				status: 500
+			};
+		}
+		console.log(storageData);
+		return { data: { storage: storageData, file: fileData }, status: 200 };
+	} catch (error) {
+		return {
+			error: 'couldnt create file \n' + error,
+			status: 500
+		};
+	}
+}
+
+// need to check if still correct
+async function createUploadedFileService(
 	fileName: string,
 	parentFolder: string | null = null,
 	generatedFileId: string,
@@ -80,12 +168,6 @@ export async function createFileService(
 				message: 'File already exists'
 			};
 		}
-		/*
-		const Id = 31; // todo get parent folder id from data not user input
-		const path = 'C:/Notes/23423123423';
-		const url = 'test.com/notes23424324234';
-		const size = 1024;
-		*/
 
 		const { data: folderData, error: folderError } = await supabase
 			.from('folder')
@@ -113,7 +195,7 @@ export async function createFileService(
 			])
 			.select();
 		if (fileError) {
-			return { error: 'couldnt find parent folder \n' + fileError, statusCode };
+			return { error: 'couldnt create file in db \n' + fileError, statusCode };
 		}
 		return { data: fileData, statusCode: statusCode };
 	} catch (error) {
@@ -242,6 +324,7 @@ export async function uploadFileService(
 		// todo create database entry
 		//const filePath = `${parentFolder}/${reqFile.originalname}`;
 		// get parent folder id from name
+		// todo put this in separate function
 		const { data: file, error: fetchError } = await supabase
 			.from('folder')
 			.select('id')
@@ -249,13 +332,14 @@ export async function uploadFileService(
 		if (fetchError || !file) {
 			return {
 				error: 'Error finding parent folder for file upload: \n' + fetchError,
-				statusCode: 500
+				status: 500
 			};
 		}
 		// create correct file name and type based on input
 		// const fileType = mime.extension(reqFile.mimetype);
 		const generatedFileId = crypto.randomUUID();
 		const fileNameWithoutExt = removeLastExtension(reqFile.originalname);
+		// dont know if really needed trim
 		let newFileName = fileNameWithoutExt.trim();
 		let isUnique = false;
 		let counter = 1;
@@ -293,7 +377,7 @@ export async function uploadFileService(
 		const filePath = `FileStorage//${generatedFileId}`;
 		const fileUrl = `place holder url.com/${parentFolder}/${generatedFileId}`; //supabase.storage.from('FileStorage').getPublicUrl(id).data.publicUrl; <-- supabase
 
-		const createFileServiceResult = await createFileService(
+		const createFileServiceResult = await createUploadedFileService(
 			newFileName,
 			parentFolder,
 			generatedFileId,
@@ -307,7 +391,7 @@ export async function uploadFileService(
 		) {
 			return {
 				error: 'Error creating file entry in database: \n' + createFileServiceResult.error,
-				statusCode: 500
+				status: 500
 			};
 		}
 		// const fileId = createFileServiceResult.data[0].file_id;
@@ -322,7 +406,7 @@ export async function uploadFileService(
 			});
 		console.log(data);
 		if (error) {
-			return { error: 'Error uploading file to storage: \n' + error.message, statusCode: 500 };
+			return { error: 'Error uploading file to storage: \n' + error.message, status: 500 };
 		}
 		// example video/mp4 --> mp4
 		// const fileType = mime.extension(reqFile.mimetype).toString();
@@ -343,12 +427,12 @@ export async function uploadFileService(
 			.eq('id', generatedFileId)
 			.select();
 		if (errorUpdateFile) {
-			return { error: 'Error updating file metadata: \n' + errorUpdateFile, statusCode: 500 };
+			return { error: 'Error updating file metadata: \n' + errorUpdateFile, status: 500 };
 		}
 
-		return { data: dataUpdateFile, statusCode: 200 };
+		return { data: dataUpdateFile, status: 200 };
 	} catch (error) {
-		return { error: 'Error uploading file: \n' + error, statusCode: 500 };
+		return { error: 'Error uploading file: \n' + error, status: 500 };
 	}
 }
 
@@ -360,6 +444,18 @@ function removeLastExtension(text: string): string {
 	}
 
 	return text.substring(0, lastDotIndex);
+}
+
+function removeName(text: string): string {
+	const lastDotIndex = text.lastIndexOf('.');
+
+	// Falls kein Punkt gefunden wurde, geben wir einen leeren String zurück
+	if (lastDotIndex === -1) {
+		return '';
+	}
+
+	// Gibt den Teil ab dem Punkt bis zum Ende zurück (z.B. ".txt")
+	return text.substring(lastDotIndex);
 }
 
 // create function for inserting url and path into already existing file entry
