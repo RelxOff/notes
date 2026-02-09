@@ -2,7 +2,7 @@ import { supabase } from '..';
 //dont use supabase error | remove it than remove interfae
 import { type SupabaseError } from '../interfaces/interface';
 import crypto from 'crypto';
-import mime from 'mime-types';
+import mime from 'mime';
 
 // all without data saved only datasets in database changes no storage attached yet
 async function checkFileExists(fileName: string) {
@@ -91,7 +91,7 @@ export async function createFileService(
 			};
 		}
 
-		const fileExists = await checkFileExists(fileNameWithType);
+		const fileExists = await checkFileExists(fileName);
 		if (fileExists.exists) {
 			return { error: fileExists.error, status: fileExists.status };
 		}
@@ -99,8 +99,7 @@ export async function createFileService(
 		const generatedFileId = crypto.randomUUID();
 
 		const filePath = `FileStorage//${generatedFileId}`;
-		// url always update after file is move etc
-		const fileUrl = `place holder url.com/${parentFolder}/${generatedFileId}`; //supabase.storage.from('FileStorage').getPublicUrl(id).data.publicUrl; <-- supabase
+		const fileUrl = `place holder url.com/${generatedFileId}`; //supabase.storage.from('FileStorage').getPublicUrl(id).data.publicUrl; <-- supabase
 		// todo | do i even need this what if i just create the entry and it will fail if parentfolderid isnt corret right?
 		const { data: parentFolderData, error: fetchError } = await supabase
 			.from('folder')
@@ -138,7 +137,9 @@ export async function createFileService(
 		// old is lookup but when done with lookup variable format ist weird
 		const fileMimeType = mime.getType(fileType);
 		const emptyBuffer = Buffer.alloc(0);
-
+		if (!fileMimeType || !emptyBuffer) {
+			return { error: 'file mime type or emptybuffer error', status: 500 };
+		}
 		const { data: storageData, error: storageError } = await supabase.storage
 			.from('FileStorage')
 			.upload(generatedFileId, emptyBuffer, {
@@ -151,6 +152,25 @@ export async function createFileService(
 				status: 500
 			};
 		}
+
+		const { error: errorUpdateFile } = await supabase
+			.from('file')
+			.update({ status: 'complete' })
+			.eq('id', generatedFileId)
+			.select();
+		if (errorUpdateFile) {
+			// this deletes the data set in db if storage upload is not ok
+			try {
+				const { error } = await supabase.from('file').delete().eq('status', 'pending');
+				if (error) {
+					return { error: 'Error cleaning up pending files: ' + error.message, status: 500 };
+				}
+			} catch (error) {
+				return { error: 'Error cleaning up pending files: ' + error, status: 500 };
+			}
+			return { error: 'Error updating file metadata: \n' + errorUpdateFile, status: 500 };
+		}
+
 		console.log(storageData);
 		return { data: { storage: storageData, file: fileData }, status: 200 };
 	} catch (error) {
@@ -425,6 +445,15 @@ export async function uploadFileService(
 			.eq('id', generatedFileId)
 			.select();
 		if (errorUpdateFile) {
+			// this deletes the data set in db if storage upload is not ok
+			try {
+				const { error } = await supabase.from('file').delete().eq('status', 'pending');
+				if (error) {
+					return { error: 'Error cleaning up pending files: ' + error.message, status: 500 };
+				}
+			} catch (error) {
+				return { error: 'Error cleaning up pending files: ' + error, status: 500 };
+			}
 			return { error: 'Error updating file metadata: \n' + errorUpdateFile, status: 500 };
 		}
 
@@ -463,6 +492,7 @@ function removeName(text: string): string {
 // create function which checks for pending dataset and deletes them after a certain time period
 // this function should have a pattern in which it repeats itself
 // const { data } = await supabase.from('file').delete().eq('status', 'pending')
+/*
 async function cleanUpPendingFiles() {
 	try {
 		const { error } = await supabase.from('file').delete().eq('status', 'pending');
@@ -473,3 +503,4 @@ async function cleanUpPendingFiles() {
 		return { error: 'Error cleaning up pending files: ' + error, status: 500 };
 	}
 }
+*/
