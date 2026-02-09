@@ -1,7 +1,7 @@
 import { type Request, type Response } from 'express';
 import {
 	createFolderSevice,
-	getAllFolders,
+	getFolderService,
 	deleteFolderService,
 	renameFolderService
 } from '../services/folderService';
@@ -10,22 +10,23 @@ import { throwError } from '../middlewares/errorHandler.js';
 // all without data saved only datasets in database changes no storage attached yet
 export async function getFolders(req: Request, res: Response) {
 	try {
-		if (req.body !== null && req.body !== undefined && req.body.length > 0) {
-			return throwError('folderController-getFolders', 'Something in Request Body', 400, res);
+		const parentFolderName = req.body.folderName;
+		if (!parentFolderName) {
+			return throwError('folderController-getFolders', 'parent folder name is required', 400, res);
 		}
 
-		const allFolders = await getAllFolders();
+		const allFolders = await getFolderService(parentFolderName);
 		if (allFolders.error) {
 			throwError(
-				'folderController-getAllFolders',
+				'folderController-getFolders',
 				'couldnt get folders!\n' + allFolders.error,
-				allFolders.statusCode,
+				allFolders.status,
 				res
 			);
 		}
-		return res.status(allFolders.statusCode).json(allFolders.data);
+		return res.status(allFolders.status).json(allFolders.data);
 	} catch (error) {
-		return throwError('folderController-getAllFolders', 'couldnt get folders \n' + error, 500, res);
+		return throwError('folderController-getFolders', 'couldnt get folders \n' + error, 500, res);
 	}
 }
 

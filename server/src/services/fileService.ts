@@ -1,65 +1,75 @@
-import { type SupabaseError } from '../interfaces/interface';
 import { supabase } from '..';
+//dont use supabase error | remove it than remove interfae
+import { type SupabaseError } from '../interfaces/interface';
 import crypto from 'crypto';
 import mime from 'mime-types';
 
 // all without data saved only datasets in database changes no storage attached yet
 async function checkFileExists(fileName: string) {
-	// idk about same file type cause i dont save it in db i get it from storage
-	const { data: fileData, error: fileError } = await supabase
-		.from('file')
-		.select('name')
-		.ilike('name', fileName)
-		.select();
-	// problem it gives back error when error but also when file doesnt exist
-	if (fileError) {
-		return { data: [], error: fileError.message, exists: false, status: 500 };
-	}
-	if (!fileData || fileData.length === 0) {
-		return { data: [], exists: false, status: 200 };
-	}
+	try {
+		const { data: fileData, error: fileError } = await supabase
+			.from('file')
+			.select('name')
+			.ilike('name', fileName)
+			.select();
+		// problem it gives back error when error but also when file doesnt exist
+		//todo | need to test this but hope the try catch handles it if not 💀
+		if (fileError) {
+			return { data: [], error: fileError.message, exists: false, status: 500 };
+		}
+		if (!fileData || fileData.length === 0) {
+			return { data: [], exists: false, status: 200 };
+		}
 
-	const allFileNames: string[] = fileData.map((file) => file.name);
-	const exactMatch = allFileNames.includes(fileName);
-
-	return {
-		data: allFileNames,
-		error: exactMatch ? 'File with this name already exists' : null,
-		exists: exactMatch,
-		status: exactMatch ? 409 : 200
-	};
+		const allFileNames: string[] = fileData.map((file) => file.name);
+		const exactMatch = allFileNames.includes(fileName);
+		return {
+			data: allFileNames,
+			error: exactMatch ? 'File with this name already exists' : null,
+			exists: exactMatch,
+			status: exactMatch ? 409 : 200
+		};
+	} catch (error) {
+		return { error: 'Error checking file existence: ' + error, status: 500 };
+	}
 }
 
 // get all files in a parent folder
 // dont worry you need to give a folder name and then you receive all files in this folder with their data
-export async function getFileService(folderName: string) {
+export async function getFileService(parentName: string) {
 	try {
-		const {
-			data: folderData,
-			error: folderError,
-			status: statusCode
-		} = await supabase.from('folder').select('folder_id').eq('name', folderName).single();
-		if (folderError || !folderData) {
-			console.error('Ordner nicht gefunden');
-			return { error: 'couldnt find parent folder \n' + folderError, statusCode };
+		let actualId;
+		if (parentName !== null) {
+			const {
+				data: folderIdData,
+				error: folderIdError,
+				status: statusFolderId
+			} = await supabase.from('folder').select('id').eq('name', parentName).single();
+			if (folderIdError || !folderIdData) {
+				console.error('Ordner nicht gefunden');
+				return { error: 'couldnt find parent folder \n' + folderIdError, status: statusFolderId };
+			}
+
+			actualId = folderIdData.id;
+		} else {
+			actualId = null;
 		}
-
-		const actualId = folderData.folder_id;
-
-		const {
-			data: files,
-			error: filesError,
-			status
-		} = await supabase.from('file').select('*').eq('folder_id', actualId);
+		let query = supabase.from('file').select('*');
+		if (actualId === null) {
+			query = query.is('folder_id', null);
+		} else {
+			query = query.eq('folder_id', actualId);
+		}
+		const { data: files, error: filesError, status: statusFiles } = await query;
 
 		if (filesError) {
-			throw Object.assign(new Error(filesError.message), { status }) as SupabaseError;
+			return { error: 'couldnt get files \n' + filesError, status: statusFiles };
 		}
-		return { data: files, statusCode: status };
+		return { data: files, status: statusFiles };
 	} catch (error) {
 		return {
 			error: 'couldnt get file \n' + error,
-			statusCode: 500
+			status: 500
 		};
 	}
 }
@@ -91,7 +101,7 @@ export async function createFileService(
 		const filePath = `FileStorage//${generatedFileId}`;
 		// url always update after file is move etc
 		const fileUrl = `place holder url.com/${parentFolder}/${generatedFileId}`; //supabase.storage.from('FileStorage').getPublicUrl(id).data.publicUrl; <-- supabase
-		// todo do i even need this what if i just create the entry and it will fail if parentfolderid isnt corret right?
+		// todo | do i even need this what if i just create the entry and it will fail if parentfolderid isnt corret right?
 		const { data: parentFolderData, error: fetchError } = await supabase
 			.from('folder')
 			.select('id')
@@ -125,7 +135,7 @@ export async function createFileService(
 			return { error: 'couldnt create file in db \n' + fileError, status: statusFile };
 		}
 		// https://github.com/zakjan/node-mime
-		// old is lookup
+		// old is lookup but when done with lookup variable format ist weird
 		const fileMimeType = mime.getType(fileType);
 		const emptyBuffer = Buffer.alloc(0);
 
@@ -164,7 +174,7 @@ async function createUploadedFileService(
 		if (fileExists.exists) {
 			return {
 				error: fileExists.error,
-				statusCode: fileExists.status,
+				status: fileExists.status,
 				message: 'File already exists'
 			};
 		}
@@ -175,12 +185,12 @@ async function createUploadedFileService(
 			.eq('name', parentFolder)
 			.single();
 		if (folderError || !folderData) {
-			return { error: 'couldnt find parent folder \n' + folderError, statusCode: 500 };
+			return { error: 'couldnt find parent folder \n' + folderError, status: 500 };
 		}
 		const {
 			data: fileData,
 			error: fileError,
-			status: statusCode
+			status: status
 		} = await supabase
 			.from('file')
 			.insert([
@@ -195,13 +205,13 @@ async function createUploadedFileService(
 			])
 			.select();
 		if (fileError) {
-			return { error: 'couldnt create file in db \n' + fileError, statusCode };
+			return { error: 'couldnt create file in db \n' + fileError, status };
 		}
-		return { data: fileData, statusCode: statusCode };
+		return { data: fileData, status: status };
 	} catch (error) {
 		return {
 			error: 'couldnt create file \n' + error,
-			statusCode: 500
+			status: 500
 		};
 	}
 }
@@ -211,7 +221,7 @@ export async function deleteFileService(fileIds: Array<number>) {
 		// doesn frontend know ids
 		if (!fileIds || fileIds.length < 0 || fileIds === null) {
 			return {
-				statusCode: 400,
+				status: 400,
 				error: 'No  file IDs provided for deletion'
 			};
 		}
@@ -263,23 +273,23 @@ export async function deleteFileService(fileIds: Array<number>) {
 		if (delted === true && notDeleted === false) {
 			return {
 				ids: results,
-				statusCode: 207,
+				status: 207,
 				message: 'Some  files were deleted, some were not.'
 			};
 		} else if (delted === true && notDeleted === undefined) {
-			return { ids: results, statusCode: 200, message: 'All  files were deleted successfully.' };
+			return { ids: results, status: 200, message: 'All  files were deleted successfully.' };
 		} else if (notDeleted === false && delted === undefined) {
-			return { ids: results, statusCode: 404, message: 'No  files were deleted.' };
+			return { ids: results, status: 404, message: 'No  files were deleted.' };
 		}
 		return {
-			statusCode: 500,
+			status: 500,
 			error: 'Unknown error occurred during file deletion'
 		};
 	} catch (error) {
-		const statusCode = (error as SupabaseError).status || 500;
+		const status = (error as SupabaseError).status || 500;
 		return {
 			error: 'couldnt delete files \n' + error,
-			statusCode: statusCode
+			status: status
 		};
 	}
 }
@@ -291,11 +301,11 @@ export async function renameFileService(oldName: string, newName: string) {
 	try {
 		const fileExists = await checkFileExists(newName);
 		if (fileExists.exists) {
-			return { error: fileExists.error, statusCode: fileExists.status };
+			return { error: fileExists.error, status: fileExists.status };
 		} else if (!fileExists.exists) {
 			// continue
 		} else {
-			return { error: fileExists.error, statusCode: fileExists.status };
+			return { error: fileExists.error, status: fileExists.status };
 		}
 		const { data, error, status } = await supabase
 			.from('file')
@@ -305,17 +315,19 @@ export async function renameFileService(oldName: string, newName: string) {
 		if (error) {
 			throw Object.assign(new Error(error.message), { status }) as SupabaseError;
 		}
-		return { data: data, statusCode: status };
+		return { data: data, status: status };
 	} catch (error) {
-		const statusCode = (error as SupabaseError).status || 500;
+		const status = (error as SupabaseError).status || 500;
 		return {
 			error: 'couldnt rename file \n' + error,
-			statusCode: statusCode
+			status: status
 		};
 	}
 }
 
 // needs to delete every entry if the uploads fail
+// i dont know if this can handle more than 1 file in upload
+// what if zip is uploaded?
 export async function uploadFileService(
 	reqFile: Express.Multer.File,
 	parentFolder: string | null = null
@@ -345,37 +357,23 @@ export async function uploadFileService(
 		let counter = 1;
 		const fileCheck = await checkFileExists(newFileName);
 
+		// todo maybe create separate function
 		if (!fileCheck.exists) {
 			isUnique = true;
 		}
 		while (!isUnique) {
-			// Hier wird counter verwendet -> Warnung weg!
 			newFileName = `${newFileName} (copy ${counter})`;
 
 			const secondCheck = await checkFileExists(newFileName);
 			if (!secondCheck.exists) {
 				isUnique = true;
 			} else {
-				counter++; // Nächste Zahl probieren
+				counter++;
 			}
 		}
-		/*
-		if (fileExists.exists) {
-			newFileName = `${fileNameWithoutExt.trim()} (copy)`;
-		} else {
-			newFileName = fileNameWithoutExt;
-		}
-		*/
-		// create filename based on created id by the database with sqids
-		/*const sqids = new Sqids({
-			minLength: 32
-		});
-		const id = sqids.encode([generatedFileId]);
-		console.log('Generated Sqid ID:', id);
-		*/
 		// creat url and path after database entry
 		const filePath = `FileStorage//${generatedFileId}`;
-		const fileUrl = `place holder url.com/${parentFolder}/${generatedFileId}`; //supabase.storage.from('FileStorage').getPublicUrl(id).data.publicUrl; <-- supabase
+		const fileUrl = `place holder url.com//${generatedFileId}`; //supabase.storage.from('FileStorage').getPublicUrl(id).data.publicUrl; <-- supabase
 
 		const createFileServiceResult = await createUploadedFileService(
 			newFileName,
@@ -418,7 +416,7 @@ export async function uploadFileService(
 			.eq('file_id', fileId)
 			.select();
 		if (errorUpdateFile) {
-			return { error: 'Error updating file metadata: \n' + errorUpdateFile, statusCode: 500 };
+			return { error: 'Error updating file metadata: \n' + errorUpdateFile, status: 500 };
 		}
 		*/
 		const { data: dataUpdateFile, error: errorUpdateFile } = await supabase

@@ -21,11 +21,11 @@ export async function getFiles(req: Request, res: Response) {
 			throwError(
 				'fileController-getFiles',
 				'couldnt get files!\n' + allFiles.error,
-				allFiles.statusCode,
+				allFiles.status,
 				res
 			);
 		}
-		return res.status(allFiles.statusCode).json(allFiles.data);
+		return res.status(allFiles.status).json(allFiles.data);
 	} catch (error) {
 		return throwError('fileController-getFiles', 'couldnt get files \n' + error, 500, res);
 	}
@@ -70,11 +70,11 @@ export async function deleteFiles(req: Request, res: Response) {
 			return throwError(
 				'fileController-deleteFile',
 				'Error deleting files: ' + deletedFiles.error,
-				deletedFiles.statusCode,
+				deletedFiles.status,
 				res
 			);
 		}
-		return res.status(deletedFiles.statusCode).json({ message: deletedFiles.message });
+		return res.status(deletedFiles.status).json({ message: deletedFiles.message });
 	} catch (error) {
 		return throwError('fileController-deleteFile', 'couldnt delete files \n' + error, 500, res);
 	}
@@ -96,11 +96,11 @@ export async function renameFile(req: Request, res: Response) {
 			return throwError(
 				'fileController-renameFile',
 				'Error renaming file: ' + renamedFile.error,
-				renamedFile.statusCode,
+				renamedFile.status,
 				res
 			);
 		}
-		return res.status(renamedFile.statusCode).json(renamedFile.data);
+		return res.status(renamedFile.status).json(renamedFile.data);
 	} catch (error) {
 		return throwError('fileController-renameFile', 'couldnt rename file \n' + error, 500, res);
 	}

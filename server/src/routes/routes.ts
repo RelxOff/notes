@@ -13,13 +13,12 @@ import {
 	renameFile,
 	uploadFile
 } from '../controllers/fileController.js';
+import { getAllData } from '../controllers/otherController.js';
 import { uploadMiddleware } from '../middlewares/multer.js';
 
 const router = Router();
 
 router.use(authorizeMe);
-
-router.post('/upload-file', uploadMiddleware.single('file'), uploadFile);
 
 //folder
 router.get('/get-folders', getFolders);
@@ -33,5 +32,9 @@ router.delete('/delete-files', deleteFiles);
 router.put('/rename-file', renameFile);
 
 //router.post('/upload-file', uploadFile);
+router.post('/upload-file', uploadMiddleware.single('file'), uploadFile);
+
+//other
+router.get('/getAll', getAllData);
 
 export default router;

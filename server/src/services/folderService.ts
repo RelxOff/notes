@@ -1,4 +1,5 @@
 import { supabase } from '..';
+//dont use supabase error | remove it than remove interfae
 import { type SupabaseError } from '../interfaces/interface';
 
 // all without data saved only datasets in database changes no storage attached yet
@@ -19,8 +20,8 @@ async function checkFolderExists(folderName: string) {
 		return { error: 'could not determine folder existence', exists: undefined, statusCode: 500 };
 	}
 }
-
-export async function getAllFolders() {
+/*
+export async function getAllFoldersService() {
 	try {
 		const { data: folder, error, status } = await supabase.from('folder').select('*');
 
@@ -33,6 +34,45 @@ export async function getAllFolders() {
 		return {
 			statusCode: statusCode,
 			error: 'couldnt get folders \n' + error
+		};
+	}
+}
+*/
+export async function getFolderService(parentName: string) {
+	try {
+		let actualId;
+		if (parentName !== null) {
+			const {
+				data: folderIdData,
+				error: folderIdError,
+				status: statusFolderId
+			} = await supabase.from('folder').select('id').eq('name', parentName).single();
+			if (folderIdError || !folderIdData) {
+				console.error(folderIdError);
+				return { error: 'couldnt find parent folder \n' + folderIdError, status: statusFolderId };
+			}
+
+			actualId = folderIdData.id;
+		} else {
+			actualId = null;
+		}
+		let query = supabase.from('folder').select('*');
+
+		if (actualId === null) {
+			query = query.is('parent_folder', null);
+		} else {
+			query = query.eq('parent_folder', actualId);
+		}
+		const { data: foldersData, error: foldersError, status: statusFolders } = await query;
+
+		if (foldersError) {
+			return { error: 'couldnt get folders \n' + foldersError, status: statusFolders };
+		}
+		return { data: foldersData, status: statusFolders };
+	} catch (error) {
+		return {
+			error: 'couldnt get folder \n' + error,
+			status: 500
 		};
 	}
 }
