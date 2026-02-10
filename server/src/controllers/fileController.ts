@@ -91,7 +91,11 @@ export async function renameFile(req: Request, res: Response) {
 				res
 			);
 		}
-		const renamedFile = await renameFileService(req.body.oldName, req.body.newName);
+		const renamedFile = await renameFileService(
+			req.body.oldName,
+			req.body.newName,
+			req.body.parentFolderName
+		);
 		if (renamedFile.error) {
 			return throwError(
 				'fileController-renameFile',

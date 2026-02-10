@@ -5,12 +5,12 @@ import crypto from 'crypto';
 import mime from 'mime';
 
 // all without data saved only datasets in database changes no storage attached yet
-async function checkFileExists(fileName: string) {
+async function checkFileExists(fileName: string, parentFolderId: number | null) {
 	try {
 		const { data: fileData, error: fileError } = await supabase
 			.from('file')
 			.select('name')
-			.ilike('name', fileName)
+			.is('folder_id', parentFolderId)
 			.select();
 		// problem it gives back error when error but also when file doesnt exist
 		//todo | need to test this but hope the try catch handles it if not 💀
@@ -90,8 +90,8 @@ export async function createFileService(
 				status: 500
 			};
 		}
-
-		const fileExists = await checkFileExists(fileName);
+		const parentFolderId = await getParentFolderId(parentFolder);
+		const fileExists = await checkFileExists(fileName, parentFolderId.id);
 		if (fileExists.exists) {
 			return { error: fileExists.error, status: fileExists.status };
 		}
@@ -184,13 +184,13 @@ export async function createFileService(
 // need to check if still correct
 async function createUploadedFileService(
 	fileName: string,
-	parentFolder: string | null = null,
+	parentFolderId: number | null = null,
 	generatedFileId: string,
 	filePath: string,
 	fileUrl: string
 ) {
 	try {
-		const fileExists = await checkFileExists(fileName);
+		const fileExists = await checkFileExists(fileName, parentFolderId);
 		if (fileExists.exists) {
 			return {
 				error: fileExists.error,
@@ -199,14 +199,6 @@ async function createUploadedFileService(
 			};
 		}
 
-		const { data: folderData, error: folderError } = await supabase
-			.from('folder')
-			.select('id')
-			.eq('name', parentFolder)
-			.single();
-		if (folderError || !folderData) {
-			return { error: 'couldnt find parent folder \n' + folderError, status: 500 };
-		}
 		const {
 			data: fileData,
 			error: fileError,
@@ -217,7 +209,7 @@ async function createUploadedFileService(
 				{
 					id: generatedFileId,
 					name: fileName,
-					folder_id: folderData.id,
+					folder_id: parentFolderId,
 					file_path: filePath,
 					file_url: fileUrl,
 					status: 'pending'
@@ -238,7 +230,7 @@ async function createUploadedFileService(
 
 export async function deleteFileService(fileIds: Array<number>) {
 	try {
-		// doesn frontend know ids
+		// does frontend know ids
 		if (!fileIds || fileIds.length < 0 || fileIds === null) {
 			return {
 				status: 400,
@@ -317,9 +309,14 @@ export async function deleteFileService(fileIds: Array<number>) {
 // path should change because file name changes but for now ok
 // url doesnt change it is unique like id
 //
-export async function renameFileService(oldName: string, newName: string) {
+export async function renameFileService(
+	oldName: string,
+	newName: string,
+	parentFolderName: string | null
+) {
 	try {
-		const fileExists = await checkFileExists(newName);
+		const parentFolderId = await getParentFolderId(parentFolderName);
+		const fileExists = await checkFileExists(newName, parentFolderId.id);
 		if (fileExists.exists) {
 			return { error: fileExists.error, status: fileExists.status };
 		} else if (!fileExists.exists) {
@@ -345,7 +342,7 @@ export async function renameFileService(oldName: string, newName: string) {
 	}
 }
 
-// needs to delete every entry if the uploads fail
+// todo update this so it can handle multiple files
 // i dont know if this can handle more than 1 file in upload
 // what if zip is uploaded?
 export async function uploadFileService(
@@ -357,25 +354,16 @@ export async function uploadFileService(
 		//const filePath = `${parentFolder}/${reqFile.originalname}`;
 		// get parent folder id from name
 		// todo put this in separate function
-		const { data: file, error: fetchError } = await supabase
-			.from('folder')
-			.select('id')
-			.eq('name', parentFolder);
-		if (fetchError || !file) {
-			return {
-				error: 'Error finding parent folder for file upload: \n' + fetchError,
-				status: 500
-			};
-		}
+		const parentFolderId = await getParentFolderId(parentFolder);
 		// create correct file name and type based on input
-		// const fileType = mime.extension(reqFile.mimetype);
+		// const fileType = mime.extension(reqFile.mimetype); <--- doesnt need because already in correct format the api detectes the mime type
 		const generatedFileId = crypto.randomUUID();
 		const fileNameWithoutExt = removeLastExtension(reqFile.originalname);
 		// dont know if really needed trim
 		let newFileName = fileNameWithoutExt.trim();
 		let isUnique = false;
 		let counter = 1;
-		const fileCheck = await checkFileExists(newFileName);
+		const fileCheck = await checkFileExists(newFileName, parentFolderId.id);
 
 		// todo maybe create separate function
 		if (!fileCheck.exists) {
@@ -384,7 +372,7 @@ export async function uploadFileService(
 		while (!isUnique) {
 			newFileName = `${newFileName} (copy ${counter})`;
 
-			const secondCheck = await checkFileExists(newFileName);
+			const secondCheck = await checkFileExists(newFileName, parentFolderId.id);
 			if (!secondCheck.exists) {
 				isUnique = true;
 			} else {
@@ -397,7 +385,7 @@ export async function uploadFileService(
 
 		const createFileServiceResult = await createUploadedFileService(
 			newFileName,
-			parentFolder,
+			parentFolderId.id,
 			generatedFileId,
 			filePath,
 			fileUrl
@@ -504,3 +492,26 @@ async function cleanUpPendingFiles() {
 	}
 }
 */
+
+async function getParentFolderId(parentFolderName: string | null) {
+	try {
+		if (parentFolderName === null || parentFolderName === undefined || parentFolderName == '') {
+			return { id: null };
+		}
+		const { data: folderId, error: fetchError } = await supabase
+			.from('folder')
+			.select('id')
+			.eq('name', parentFolderName)
+			.maybeSingle();
+		if (fetchError) {
+			return {
+				id: null,
+				error: 'Error finding parent folder for file upload: \n' + fetchError,
+				status: 500
+			};
+		}
+		return { id: folderId ? folderId.id : null };
+	} catch (error) {
+		return { id: null, error: 'Error getting parent folder id: \n' + error, status: 500 };
+	}
+}
