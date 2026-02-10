@@ -350,7 +350,6 @@ export async function uploadFileService(
 	parentFolder: string | null = null
 ) {
 	try {
-		// todo create database entry
 		//const filePath = `${parentFolder}/${reqFile.originalname}`;
 		// get parent folder id from name
 		// todo put this in separate function
@@ -514,4 +513,26 @@ async function getParentFolderId(parentFolderName: string | null) {
 	} catch (error) {
 		return { id: null, error: 'Error getting parent folder id: \n' + error, status: 500 };
 	}
+}
+
+// todo upload of single and multiple files merge into 1 function
+export async function uploadMultipleFilesService(
+	files: Express.Multer.File[],
+	parentFolder: string | null = null
+) {
+	try {
+		const parentFolderId = await getParentFolderId(parentFolder);
+		const generatedFileId: string[] = [];
+		let fileNameWithoutExt: string[] = [];
+		// maybe use map like {["id": 1234, "name": "name"], etc} with .push
+		//
+		for (let i = 0; i < files.length; i++) {
+			generatedFileId[i] = crypto.randomUUID();
+			// !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+			fileNameWithoutExt[i] = removeLastExtension(files[i]!.originalname);
+		}
+	} catch (error) {
+		return { error: 'error upload multiple files \n' + error, status: 500 };
+	}
+	return { error: null, status: 200 };
 }

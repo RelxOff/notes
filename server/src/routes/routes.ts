@@ -11,7 +11,8 @@ import {
 	deleteFiles,
 	getFiles,
 	renameFile,
-	uploadFile
+	uploadFile,
+	uploadMultipleFiles
 } from '../controllers/fileController.js';
 import { getAllData } from '../controllers/otherController.js';
 import { uploadMiddleware } from '../middlewares/multer.js';
@@ -33,6 +34,7 @@ router.put('/rename-file', renameFile);
 
 //router.post('/upload-file', uploadFile);
 router.post('/upload-file', uploadMiddleware.single('file'), uploadFile);
+router.post('/upload-multiple-files', uploadMiddleware.array('files'), uploadMultipleFiles);
 
 //other
 router.get('/getAll', getAllData);

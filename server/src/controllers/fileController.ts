@@ -5,7 +5,8 @@ import {
 	createFileService,
 	deleteFileService,
 	renameFileService,
-	uploadFileService
+	uploadFileService,
+	uploadMultipleFilesService
 } from '../services/fileService.js';
 
 // todo make function for getting file in base path c:/
@@ -118,6 +119,30 @@ export async function uploadFile(req: Request, res: Response) {
 		// data from body is string when sent from frontend as form-data so convert it to json
 		const metadata = typeof req.body.data === 'string' ? JSON.parse(req.body.data) : req.body.data;
 		const uploadedFile = await uploadFileService(req.file, metadata.parentFolder);
+		if (uploadedFile.error) {
+			return throwError(
+				'fileController-uploadFile',
+				'couldnt upload file \n' + uploadedFile.error,
+				uploadedFile.status,
+				res
+			);
+		}
+		return res.status(uploadedFile.status).json({ message: 'File uploaded successfully!' });
+	} catch (error) {
+		return throwError('fileController-uploadFile', 'couldnt upload file \n' + error, 500, res);
+	}
+}
+
+// todo upload of single and multiple files merge into 1 function
+export async function uploadMultipleFiles(req: Request, res: Response) {
+	try {
+		if (!req.files || !req.body.data) {
+			return throwError('fileController-uploadFile', 'No file uploaded', 400, res);
+		}
+		// data from body is string when sent from frontend as form-data so convert it to json
+		const files = req.files as Express.Multer.File[];
+		const metadata = typeof req.body.data === 'string' ? JSON.parse(req.body.data) : req.body.data;
+		const uploadedFile = await uploadMultipleFilesService(files, metadata.parentFolder);
 		if (uploadedFile.error) {
 			return throwError(
 				'fileController-uploadFile',

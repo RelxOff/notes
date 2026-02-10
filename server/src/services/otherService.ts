@@ -1,5 +1,6 @@
 import { getFolderService } from './folderService';
 import { getFileService } from './fileService';
+
 // get all folders and files with the gatallfolders and getallfiles function
 export async function getAllDataService(parentName: string) {
 	try {
