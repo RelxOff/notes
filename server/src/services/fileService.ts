@@ -4,7 +4,21 @@ import { type SupabaseError } from '../interfaces/interface';
 import crypto from 'crypto';
 import mime from 'mime';
 
-// all without data saved only datasets in database changes no storage attached yet
+interface FileUploadData {
+	id: string;
+	name: string;
+	folder_id: string | null;
+	file_path: string;
+	file_url: string;
+}
+interface FileStorageData {
+	id: string;
+	mimetype: string;
+	buffer: Buffer;
+}
+
+// todo remove \n from error messages it only works in console not postman 🤯
+
 async function checkFileExists(fileName: string, parentFolderId: string | null) {
 	try {
 		const { data: fileData, error: fileError } = await supabase
@@ -185,13 +199,15 @@ export async function createFileService(
 
 // need to check if still correct
 async function createUploadedFileService(
-	fileName: string,
+	fileName: string[],
 	parentFolderId: string | null,
-	generatedFileId: string,
-	filePath: string,
-	fileUrl: string
+	generatedFileId: string[],
+	filePath: string[],
+	fileUrl: string[]
 ) {
 	try {
+		// already checked if file exists
+		/*
 		const fileExists = await checkFileExists(fileName, parentFolderId);
 		if (fileExists.exists) {
 			return {
@@ -200,7 +216,7 @@ async function createUploadedFileService(
 				message: 'File already exists'
 			};
 		}
-
+		*/
 		const {
 			data: fileData,
 			error: fileError,
@@ -347,6 +363,7 @@ export async function renameFileService(
 // todo update this so it can handle multiple files
 // i dont know if this can handle more than 1 file in upload
 // what if zip is uploaded?
+// is in process of being update to handle multiple inputs
 export async function uploadFileService(
 	reqFile: Express.Multer.File,
 	parentFolder: string | null = null
@@ -356,36 +373,27 @@ export async function uploadFileService(
 		const parentFolderId = await getParentFolderId(parentFolder);
 		// create correct file name and type based on input
 		// const fileType = mime.extension(reqFile.mimetype); <--- doesnt need because already in correct format the api detectes the mime type
-		const generatedFileId = crypto.randomUUID();
+		const generatedFileId: string[] = [crypto.randomUUID()];
 		const fileNameWithoutExt = removeLastExtension(reqFile.originalname);
 		// dont know if really needed trim
 		// let newFileName = fileNameWithoutExt.trim();
 
-		// todo maybe create separate function | creates new name if name already exits with " (copy x)"
 		const oldFileName: string[] = [];
 		oldFileName[0] = fileNameWithoutExt;
 		const newName = await addCopyToName(oldFileName, parentFolderId.id);
 		console.log(newName);
-		if (!newName[0]) {
+		// check if this if statement is needed
+		/*
+		if (!newName) {
 			return { error: 'error in creating new Name (copy x)', status: 500 };
 		}
-		/*
-		const baseName = fileNameWithoutExt;
-		let counter = 1;
-
-		while (await checkFileExists(fileNameWithoutExt, parentFolderId.id)) {
-			fileNameWithoutExt = `${baseName} (copy ${counter})`;
-
-			counter++;
-		}
-		const currentFileName = fileNameWithoutExt;
 		*/
 		// creat url and path after database entry
-		const filePath = `FileStorage//${generatedFileId}`;
-		const fileUrl = `place holder url.com//${generatedFileId}`; //supabase.storage.from('FileStorage').getPublicUrl(id).data.publicUrl; <-- supabase
+		const filePath: string[] = [`FileStorage//${generatedFileId}`];
+		const fileUrl: string[] = [`place holder url.com//${generatedFileId}`]; //supabase.storage.from('FileStorage').getPublicUrl(id).data.publicUrl; <-- supabase
 
 		const createFileServiceResult = await createUploadedFileService(
-			newName[0],
+			newName,
 			parentFolderId.id,
 			generatedFileId,
 			filePath,
@@ -405,6 +413,7 @@ export async function uploadFileService(
 
 		// upload to storage
 		// upsert false = upload fail | upsert true = overwrite
+		// todo put this in seperate function
 		const { data, error } = await supabase.storage
 			.from('FileStorage')
 			.upload(generatedFileId, reqFile.buffer, {
@@ -523,19 +532,57 @@ export async function uploadMultipleFilesService(
 	parentFolder: string | null = null
 ) {
 	try {
+		// creat url and path after database entry
+		// const filePath: string[] = [`FileStorage//${generatedFileId}`];
+		// const fileUrl: string[] = [`place holder url.com//${generatedFileId}`]; //supabase.storage.from('FileStorage').getPublicUrl(id).data.publicUrl; <-- supabase
 		const parentFolderId = await getParentFolderId(parentFolder);
 		const generatedFileId: string[] = [];
 		const fileNameWithoutExt: string[] = [];
-		// maybe use map like {["id": 1234, "name": "name"], etc} with .push
-		//
+
+		const filesToInsert: FileUploadData[] = [];
+
 		for (const file of files) {
 			generatedFileId.push(crypto.randomUUID());
-
 			const nameWithout = removeLastExtension(file.originalname);
 			fileNameWithoutExt.push(nameWithout);
 		}
 		const newNames = await addCopyToName(fileNameWithoutExt, parentFolderId.id);
-		console.log(newNames);
+		if ('error' in newNames) {
+			return { error: 'error while generating new names with (copy x) ' + newNames.error };
+		}
+		for (let i = 0; i < files.length; i++) {
+			const newFileEntry: FileUploadData = {
+				id: generatedFileId[i] ?? '',
+				name: newNames[i] ?? '',
+				folder_id: parentFolder,
+				file_path: `FileStorage//${generatedFileId[i]}`, //place holder
+				file_url: `place holder url.com//${generatedFileId[i]}` //place holder
+			};
+
+			filesToInsert.push(newFileEntry);
+		}
+
+		const uploadedData = await createMultipleDataSets(filesToInsert); // return is data but data set have status pending
+		console.log('name \n', uploadedData);
+		const fileMimeTypes = files.map((file) => file.mimetype); // creates an array with all mimetypes
+		const fileBuffers = files.map((file) => file.buffer); // creates an array with all buffers
+		const filesToUpload: FileStorageData[] = [];
+
+		for (let i = 0; i < filesToInsert.length; i++) {
+			const currentBuffer = fileBuffers[i];
+			if (!currentBuffer) {
+				continue;
+			}
+			const uploadStorageData: FileStorageData = {
+				id: generatedFileId[i] ?? '',
+				mimetype: fileMimeTypes[i] ?? '',
+				buffer: currentBuffer
+			};
+			filesToUpload.push(uploadStorageData);
+		}
+		const uploadedFilesToStorage = await uploadMultipleFilesToStorage(filesToUpload);
+		console.log(uploadedFilesToStorage);
+		// todo create function which checks one at a time if the data set is in db and if file is uploaded to storage correct --> then change status to complete
 	} catch (error) {
 		return { error: 'error upload multiple files \n' + error, status: 500 };
 	}
@@ -544,22 +591,105 @@ export async function uploadMultipleFilesService(
 
 async function addCopyToName(filenameWithoutExt: string[], parentFolderId: string) {
 	const finalNames: string[] = [];
+	for (let i = 0; i < filenameWithoutExt.length; i++) {
+		let currentName = filenameWithoutExt[i];
+		if (currentName) {
+			let counter = 1;
 
-	for (const originalName of filenameWithoutExt) {
-		let currentName = originalName;
-		let counter = 1;
+			let check = await checkFileExists(currentName, parentFolderId);
 
-		let check = await checkFileExists(currentName, parentFolderId);
+			while (check.exists || finalNames.includes(currentName)) {
+				currentName = `${filenameWithoutExt[i]} (copy ${counter})`;
 
-		while (check.exists) {
-			currentName = `${originalName} (copy ${counter})`;
+				check = await checkFileExists(currentName, parentFolderId);
+				counter++;
+			}
 
-			check = await checkFileExists(currentName, parentFolderId);
-			counter++;
+			finalNames.push(currentName);
+		} else {
+			return { error: 'could create new file name error with (copy x)' };
 		}
-
-		finalNames.push(currentName);
 	}
 
 	return finalNames;
+}
+
+async function createMultipleDataSets(fileData: FileUploadData[]) {
+	try {
+		const dataWithStatus = fileData.map((file) => ({
+			...file, // copies the already existing object
+			status: 'pending' // extends object with status type
+		}));
+
+		const {
+			data: uploadFileData,
+			error: uploadFileError,
+			status: uploadFileStatus
+		} = await supabase.from('file').insert(dataWithStatus).select(); // creates for each object a data set
+
+		if (uploadFileError) {
+			return {
+				error: 'couldnt create data sets in database \n' + uploadFileError.message,
+				uploadFileStatus
+			};
+		}
+		return { data: uploadFileData, uploadFileStatus };
+	} catch (error) {
+		return {
+			error: 'couldnt create data sets in database \n' + error,
+			status: 500
+		};
+	}
+}
+
+async function uploadMultipleFilesToStorage(metadata: FileStorageData[]) {
+	try {
+		const uploadPromises = metadata.map(async (file) => {
+			// load all to be uploaded files into one array
+			const { data, error } = await supabase.storage
+				.from('FileStorage')
+				.upload(file.id, file.buffer, {
+					contentType: file.mimetype,
+					upsert: false
+				});
+
+			if (error) {
+				return { success: false, error: `Upload failed for ${file.id}: ${error.message}` };
+			}
+
+			return data;
+		});
+
+		const results = await Promise.all(uploadPromises); // execute all the request at once so i can see if there is an error (thrown to catch) and no for loop
+
+		return { success: true, data: results };
+	} catch (error) {
+		return {
+			success: false,
+			error: 'Mindestens ein Upload ist fehlgeschlagen: ' + error,
+			status: 500
+		};
+	}
+}
+
+async function updateDataSetStatusToComplete() {
+	// rewrite so it can handle multiple
+	/*		const { data: dataUpdateFile, error: errorUpdateFile } = await supabase
+			.from('file')
+			.update({ status: 'complete' })
+			.eq('id', generatedFileId)
+			.select();
+		if (errorUpdateFile) {
+			// this deletes the data set in db if storage upload is not ok
+			try {
+				const { error } = await supabase.from('file').delete().eq('status', 'pending');
+				if (error) {
+					return { error: 'Error cleaning up pending files: ' + error.message, status: 500 };
+				}
+			} catch (error) {
+				return { error: 'Error cleaning up pending files: ' + error, status: 500 };
+			}
+			return { error: 'Error updating file metadata: \n' + errorUpdateFile.message, status: 500 };
+		}
+	*/
 }
