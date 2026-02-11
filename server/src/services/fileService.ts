@@ -5,32 +5,31 @@ import crypto from 'crypto';
 import mime from 'mime';
 
 // all without data saved only datasets in database changes no storage attached yet
-async function checkFileExists(fileName: string, parentFolderId: number | null) {
+async function checkFileExists(fileName: string, parentFolderId: string | null) {
 	try {
 		const { data: fileData, error: fileError } = await supabase
 			.from('file')
 			.select('name')
+			.eq('name', fileName)
 			.is('folder_id', parentFolderId)
-			.select();
-		// problem it gives back error when error but also when file doesnt exist
-		//todo | need to test this but hope the try catch handles it if not 💀
+			.maybeSingle();
 		if (fileError) {
-			return { data: [], error: fileError.message, exists: false, status: 500 };
+			return { error: fileError.message, exists: false, status: 500 };
+		} else if (fileData) {
+			return {
+				exists: true,
+				status: 409,
+				error: 'File with this name already exists'
+			};
+		} else {
+			return {
+				exists: false,
+				status: 200,
+				error: null
+			};
 		}
-		if (!fileData || fileData.length === 0) {
-			return { data: [], exists: false, status: 200 };
-		}
-
-		const allFileNames: string[] = fileData.map((file) => file.name);
-		const exactMatch = allFileNames.includes(fileName);
-		return {
-			data: allFileNames,
-			error: exactMatch ? 'File with this name already exists' : null,
-			exists: exactMatch,
-			status: exactMatch ? 409 : 200
-		};
 	} catch (error) {
-		return { error: 'Error checking file existence: ' + error, status: 500 };
+		return { exists: false, error: 'Error checking file existence: \n' + error, status: 500 };
 	}
 }
 
@@ -47,7 +46,10 @@ export async function getFileService(parentName: string) {
 			} = await supabase.from('folder').select('id').eq('name', parentName).single();
 			if (folderIdError || !folderIdData) {
 				console.error('Ordner nicht gefunden');
-				return { error: 'couldnt find parent folder \n' + folderIdError, status: statusFolderId };
+				return {
+					error: 'couldnt find parent folder \n' + folderIdError.message,
+					status: statusFolderId
+				};
 			}
 
 			actualId = folderIdData.id;
@@ -63,7 +65,7 @@ export async function getFileService(parentName: string) {
 		const { data: files, error: filesError, status: statusFiles } = await query;
 
 		if (filesError) {
-			return { error: 'couldnt get files \n' + filesError, status: statusFiles };
+			return { error: 'couldnt get files \n' + filesError.message, status: statusFiles };
 		}
 		return { data: files, status: statusFiles };
 	} catch (error) {
@@ -109,7 +111,7 @@ export async function createFileService(
 
 		if (fetchError || !parentFolderData) {
 			return {
-				error: 'Error finding parent folder for file upload: \n' + fetchError,
+				error: 'Error finding parent folder for file upload: \n' + fetchError.message,
 				status: 500
 			};
 		}
@@ -131,7 +133,7 @@ export async function createFileService(
 			])
 			.select();
 		if (fileError) {
-			return { error: 'couldnt create file in db \n' + fileError, status: statusFile };
+			return { error: 'couldnt create file in db \n' + fileError.message, status: statusFile };
 		}
 		// https://github.com/zakjan/node-mime
 		// old is lookup but when done with lookup variable format ist weird
@@ -168,7 +170,7 @@ export async function createFileService(
 			} catch (error) {
 				return { error: 'Error cleaning up pending files: ' + error, status: 500 };
 			}
-			return { error: 'Error updating file metadata: \n' + errorUpdateFile, status: 500 };
+			return { error: 'Error updating file metadata: \n' + errorUpdateFile.message, status: 500 };
 		}
 
 		console.log(storageData);
@@ -184,7 +186,7 @@ export async function createFileService(
 // need to check if still correct
 async function createUploadedFileService(
 	fileName: string,
-	parentFolderId: number | null = null,
+	parentFolderId: string | null,
 	generatedFileId: string,
 	filePath: string,
 	fileUrl: string
@@ -217,7 +219,7 @@ async function createUploadedFileService(
 			])
 			.select();
 		if (fileError) {
-			return { error: 'couldnt create file in db \n' + fileError, status };
+			return { error: 'couldnt create file in db \n' + fileError.message, status };
 		}
 		return { data: fileData, status: status };
 	} catch (error) {
@@ -350,40 +352,40 @@ export async function uploadFileService(
 	parentFolder: string | null = null
 ) {
 	try {
-		//const filePath = `${parentFolder}/${reqFile.originalname}`;
 		// get parent folder id from name
-		// todo put this in separate function
 		const parentFolderId = await getParentFolderId(parentFolder);
 		// create correct file name and type based on input
 		// const fileType = mime.extension(reqFile.mimetype); <--- doesnt need because already in correct format the api detectes the mime type
 		const generatedFileId = crypto.randomUUID();
 		const fileNameWithoutExt = removeLastExtension(reqFile.originalname);
 		// dont know if really needed trim
-		let newFileName = fileNameWithoutExt.trim();
-		let isUnique = false;
+		// let newFileName = fileNameWithoutExt.trim();
+
+		// todo maybe create separate function | creates new name if name already exits with " (copy x)"
+		const oldFileName: string[] = [];
+		oldFileName[0] = fileNameWithoutExt;
+		const newName = await addCopyToName(oldFileName, parentFolderId.id);
+		console.log(newName);
+		if (!newName[0]) {
+			return { error: 'error in creating new Name (copy x)', status: 500 };
+		}
+		/*
+		const baseName = fileNameWithoutExt;
 		let counter = 1;
-		const fileCheck = await checkFileExists(newFileName, parentFolderId.id);
 
-		// todo maybe create separate function
-		if (!fileCheck.exists) {
-			isUnique = true;
-		}
-		while (!isUnique) {
-			newFileName = `${newFileName} (copy ${counter})`;
+		while (await checkFileExists(fileNameWithoutExt, parentFolderId.id)) {
+			fileNameWithoutExt = `${baseName} (copy ${counter})`;
 
-			const secondCheck = await checkFileExists(newFileName, parentFolderId.id);
-			if (!secondCheck.exists) {
-				isUnique = true;
-			} else {
-				counter++;
-			}
+			counter++;
 		}
+		const currentFileName = fileNameWithoutExt;
+		*/
 		// creat url and path after database entry
 		const filePath = `FileStorage//${generatedFileId}`;
 		const fileUrl = `place holder url.com//${generatedFileId}`; //supabase.storage.from('FileStorage').getPublicUrl(id).data.publicUrl; <-- supabase
 
 		const createFileServiceResult = await createUploadedFileService(
-			newFileName,
+			newName[0],
 			parentFolderId.id,
 			generatedFileId,
 			filePath,
@@ -441,7 +443,7 @@ export async function uploadFileService(
 			} catch (error) {
 				return { error: 'Error cleaning up pending files: ' + error, status: 500 };
 			}
-			return { error: 'Error updating file metadata: \n' + errorUpdateFile, status: 500 };
+			return { error: 'Error updating file metadata: \n' + errorUpdateFile.message, status: 500 };
 		}
 
 		return { data: dataUpdateFile, status: 200 };
@@ -505,7 +507,7 @@ async function getParentFolderId(parentFolderName: string | null) {
 		if (fetchError) {
 			return {
 				id: null,
-				error: 'Error finding parent folder for file upload: \n' + fetchError,
+				error: 'Error finding parent folder for file upload: \n' + fetchError.message,
 				status: 500
 			};
 		}
@@ -523,16 +525,41 @@ export async function uploadMultipleFilesService(
 	try {
 		const parentFolderId = await getParentFolderId(parentFolder);
 		const generatedFileId: string[] = [];
-		let fileNameWithoutExt: string[] = [];
+		const fileNameWithoutExt: string[] = [];
 		// maybe use map like {["id": 1234, "name": "name"], etc} with .push
 		//
-		for (let i = 0; i < files.length; i++) {
-			generatedFileId[i] = crypto.randomUUID();
-			// !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-			fileNameWithoutExt[i] = removeLastExtension(files[i]!.originalname);
+		for (const file of files) {
+			generatedFileId.push(crypto.randomUUID());
+
+			const nameWithout = removeLastExtension(file.originalname);
+			fileNameWithoutExt.push(nameWithout);
 		}
+		const newNames = await addCopyToName(fileNameWithoutExt, parentFolderId.id);
+		console.log(newNames);
 	} catch (error) {
 		return { error: 'error upload multiple files \n' + error, status: 500 };
 	}
 	return { error: null, status: 200 };
+}
+
+async function addCopyToName(filenameWithoutExt: string[], parentFolderId: string) {
+	const finalNames: string[] = [];
+
+	for (const originalName of filenameWithoutExt) {
+		let currentName = originalName;
+		let counter = 1;
+
+		let check = await checkFileExists(currentName, parentFolderId);
+
+		while (check.exists) {
+			currentName = `${originalName} (copy ${counter})`;
+
+			check = await checkFileExists(currentName, parentFolderId);
+			counter++;
+		}
+
+		finalNames.push(currentName);
+	}
+
+	return finalNames;
 }
