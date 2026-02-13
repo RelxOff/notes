@@ -90,8 +90,7 @@ export async function getFileService(parentName: string) {
 	}
 }
 
-// create file not from upload instead from the + button in the web
-
+// this function is needed when the + button in frontend is used or maybe the multiple function could do the same
 export async function createFileService(
 	fileNameWithType: string,
 	parentFolder: string | null = null
@@ -197,7 +196,9 @@ export async function createFileService(
 	}
 }
 
-// need to check if still correct
+/*
+idk if still needed
+need to check if still correct 
 async function createUploadedFileService(
 	fileName: string[],
 	parentFolderId: string | null,
@@ -206,17 +207,6 @@ async function createUploadedFileService(
 	fileUrl: string[]
 ) {
 	try {
-		// already checked if file exists
-		/*
-		const fileExists = await checkFileExists(fileName, parentFolderId);
-		if (fileExists.exists) {
-			return {
-				error: fileExists.error,
-				status: fileExists.status,
-				message: 'File already exists'
-			};
-		}
-		*/
 		const {
 			data: fileData,
 			error: fileError,
@@ -245,7 +235,7 @@ async function createUploadedFileService(
 		};
 	}
 }
-
+*/
 export async function deleteFileService(fileIds: Array<number>) {
 	try {
 		// does frontend know ids
@@ -326,7 +316,6 @@ export async function deleteFileService(fileIds: Array<number>) {
 
 // path should change because file name changes but for now ok
 // url doesnt change it is unique like id
-//
 export async function renameFileService(
 	oldName: string,
 	newName: string,
@@ -360,11 +349,8 @@ export async function renameFileService(
 	}
 }
 
-// todo update this so it can handle multiple files
-// i dont know if this can handle more than 1 file in upload
-// what if zip is uploaded?
-// is in process of being update to handle multiple inputs
-export async function uploadFileService(
+// idk if still needed
+/* export async function uploadFileService(
 	reqFile: Express.Multer.File,
 	parentFolder: string | null = null
 ) {
@@ -383,11 +369,6 @@ export async function uploadFileService(
 		const newName = await addCopyToName(oldFileName, parentFolderId.id);
 		console.log(newName);
 		// check if this if statement is needed
-		/*
-		if (!newName) {
-			return { error: 'error in creating new Name (copy x)', status: 500 };
-		}
-		*/
 		// creat url and path after database entry
 		const filePath: string[] = [`FileStorage//${generatedFileId}`];
 		const fileUrl: string[] = [`place holder url.com//${generatedFileId}`]; //supabase.storage.from('FileStorage').getPublicUrl(id).data.publicUrl; <-- supabase
@@ -427,16 +408,6 @@ export async function uploadFileService(
 		// example video/mp4 --> mp4
 		// const fileType = mime.extension(reqFile.mimetype).toString();
 		// const fileSize = reqFile.size;
-		/*
-		const { data: dataUpdateFile, error: errorUpdateFile } = await supabase
-			.from('file')
-			.update({ file_path: filePath, file_url: fileUrl, status: 'complete' })
-			.eq('file_id', fileId)
-			.select();
-		if (errorUpdateFile) {
-			return { error: 'Error updating file metadata: \n' + errorUpdateFile, status: 500 };
-		}
-		*/
 		const { data: dataUpdateFile, error: errorUpdateFile } = await supabase
 			.from('file')
 			.update({ status: 'complete' })
@@ -460,7 +431,7 @@ export async function uploadFileService(
 		return { error: 'Error uploading file: \n' + error, status: 500 };
 	}
 }
-
+*/
 function removeLastExtension(text: string): string {
 	const lastDotIndex = text.lastIndexOf('.');
 
@@ -506,6 +477,7 @@ async function cleanUpPendingFiles() {
 async function getParentFolderId(parentFolderName: string | null) {
 	try {
 		if (parentFolderName === null || parentFolderName === undefined || parentFolderName == '') {
+			// does == needed cause === null = == '' right?
 			return { id: null };
 		}
 		const { data: folderId, error: fetchError } = await supabase
@@ -548,7 +520,10 @@ export async function uploadMultipleFilesService(
 		}
 		const newNames = await addCopyToName(fileNameWithoutExt, parentFolderId.id);
 		if ('error' in newNames) {
-			return { error: 'error while generating new names with (copy x) ' + newNames.error };
+			return {
+				error: 'error while generating new names with (copy x) ' + newNames.error,
+				status: 500
+			};
 		}
 		for (let i = 0; i < files.length; i++) {
 			const newFileEntry: FileUploadData = {
@@ -563,6 +538,12 @@ export async function uploadMultipleFilesService(
 		}
 
 		const uploadedData = await createMultipleDataSets(filesToInsert); // return is data but data set have status pending
+		if (uploadedData.error) {
+			return {
+				error: 'couldnt create data sets in db: \n' + uploadedData.error,
+				status: uploadedData.status
+			};
+		}
 		console.log('name \n', uploadedData);
 		const fileMimeTypes = files.map((file) => file.mimetype); // creates an array with all mimetypes
 		const fileBuffers = files.map((file) => file.buffer); // creates an array with all buffers
@@ -581,12 +562,25 @@ export async function uploadMultipleFilesService(
 			filesToUpload.push(uploadStorageData);
 		}
 		const uploadedFilesToStorage = await uploadMultipleFilesToStorage(filesToUpload);
-		console.log(uploadedFilesToStorage);
-		// todo create function which checks one at a time if the data set is in db and if file is uploaded to storage correct --> then change status to complete
+		if (uploadedFilesToStorage.error || uploadedFilesToStorage.success === false) {
+			return {
+				error: 'couldnt upload files to storage: \n' + uploadedFilesToStorage.error,
+				status: uploadedFilesToStorage.status
+			};
+		}
+
+		const filesId = filesToUpload.map((files) => files.id); // gets ids from object array and puts it in one string array
+		const statusChangeResult = await updateDataSetStatusToComplete(filesId);
+		if (statusChangeResult.error) {
+			return {
+				error: 'couldnt change status to complete \n' + statusChangeResult.error,
+				status: 500
+			};
+		}
+		return { status: 200 };
 	} catch (error) {
 		return { error: 'error upload multiple files \n' + error, status: 500 };
 	}
-	return { error: null, status: 200 };
 }
 
 async function addCopyToName(filenameWithoutExt: string[], parentFolderId: string) {
@@ -630,10 +624,10 @@ async function createMultipleDataSets(fileData: FileUploadData[]) {
 		if (uploadFileError) {
 			return {
 				error: 'couldnt create data sets in database \n' + uploadFileError.message,
-				uploadFileStatus
+				status: uploadFileStatus
 			};
 		}
-		return { data: uploadFileData, uploadFileStatus };
+		return { data: uploadFileData, status: uploadFileStatus };
 	} catch (error) {
 		return {
 			error: 'couldnt create data sets in database \n' + error,
@@ -654,7 +648,11 @@ async function uploadMultipleFilesToStorage(metadata: FileStorageData[]) {
 				});
 
 			if (error) {
-				return { success: false, error: `Upload failed for ${file.id}: ${error.message}` };
+				return {
+					success: false,
+					error: `Upload failed for ${file.id}: ${error.message}`,
+					status: 500
+				};
 			}
 
 			return data;
@@ -662,7 +660,7 @@ async function uploadMultipleFilesToStorage(metadata: FileStorageData[]) {
 
 		const results = await Promise.all(uploadPromises); // execute all the request at once so i can see if there is an error (thrown to catch) and no for loop
 
-		return { success: true, data: results };
+		return { success: true, data: results, status: 200 };
 	} catch (error) {
 		return {
 			success: false,
@@ -672,24 +670,27 @@ async function uploadMultipleFilesToStorage(metadata: FileStorageData[]) {
 	}
 }
 
-async function updateDataSetStatusToComplete() {
+async function updateDataSetStatusToComplete(filesId: string[]) {
 	// rewrite so it can handle multiple
-	/*		const { data: dataUpdateFile, error: errorUpdateFile } = await supabase
-			.from('file')
-			.update({ status: 'complete' })
-			.eq('id', generatedFileId)
-			.select();
-		if (errorUpdateFile) {
-			// this deletes the data set in db if storage upload is not ok
-			try {
-				const { error } = await supabase.from('file').delete().eq('status', 'pending');
-				if (error) {
-					return { error: 'Error cleaning up pending files: ' + error.message, status: 500 };
-				}
-			} catch (error) {
-				return { error: 'Error cleaning up pending files: ' + error, status: 500 };
+	const { data: dataUpdateFile, error: errorUpdateFile } = await supabase
+		.from('file')
+		.update({ status: 'complete' })
+		.in('id', filesId)
+		.select();
+	console.log(dataUpdateFile);
+	if (errorUpdateFile) {
+		// this deletes the data set in db if storage upload is not ok
+		try {
+			const { error } = await supabase.from('file').delete().eq('status', 'pending');
+			if (error) {
+				return { error: 'Error cleaning up pending files: ' + error.message, status: 500 };
 			}
-			return { error: 'Error updating file metadata: \n' + errorUpdateFile.message, status: 500 };
+		} catch (error) {
+			return { error: 'Error cleaning up pending files: ' + error, status: 500 };
 		}
-	*/
+		return { error: 'Error updating file metadata: \n' + errorUpdateFile.message, status: 500 };
+	}
+	return { error: null, status: 200 };
 }
+
+// todo i need a function which repetitively checks for pending or failed

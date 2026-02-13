@@ -11,7 +11,7 @@ import {
 	deleteFiles,
 	getFiles,
 	renameFile,
-	uploadFile,
+	//uploadFile,
 	uploadMultipleFiles
 } from '../controllers/fileController.js';
 import { getAllData } from '../controllers/otherController.js';
@@ -28,12 +28,12 @@ router.delete('/delete-folders', deleteFolder);
 router.put('/rename-folder', renameFolder);
 //file
 router.get('/get-files', getFiles);
-router.post('/create-file', createFile);
+router.post('/create-file', createFile); // for + button in frontend
 router.delete('/delete-files', deleteFiles);
 router.put('/rename-file', renameFile);
 
 //router.post('/upload-file', uploadFile);
-router.post('/upload-file', uploadMiddleware.single('file'), uploadFile);
+//router.post('/upload-file', uploadMiddleware.single('file'), uploadFile);
 router.post('/upload-multiple-files', uploadMiddleware.array('files'), uploadMultipleFiles);
 
 //other

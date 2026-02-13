@@ -5,7 +5,7 @@ import {
 	createFileService,
 	deleteFileService,
 	renameFileService,
-	uploadFileService,
+	//uploadFileService,
 	uploadMultipleFilesService
 } from '../services/fileService.js';
 
@@ -32,8 +32,7 @@ export async function getFiles(req: Request, res: Response) {
 	}
 }
 
-// when file is given calculate file size and file type in backend
-// need to find out what the parent folder is (in backend) less user input = more secure
+// need to find out what the parent folder is (in backend) less user input = more secure (check if possible to do in backend)
 export async function createFile(req: Request, res: Response) {
 	try {
 		if (!req.body.fileName || !req.body.parentFolder) {
@@ -110,7 +109,7 @@ export async function renameFile(req: Request, res: Response) {
 		return throwError('fileController-renameFile', 'couldnt rename file \n' + error, 500, res);
 	}
 }
-
+/*
 export async function uploadFile(req: Request, res: Response) {
 	try {
 		if (!req.file || !req.body.data) {
@@ -132,7 +131,7 @@ export async function uploadFile(req: Request, res: Response) {
 		return throwError('fileController-uploadFile', 'couldnt upload file \n' + error, 500, res);
 	}
 }
-
+*/
 // todo upload of single and multiple files merge into 1 function
 export async function uploadMultipleFiles(req: Request, res: Response) {
 	try {
