@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import { throwError } from '../middlewares/errorHandler.js';
-import { getAllDataService } from '../services/otherService.js';
+import { getAllDataService, deleteAnyService } from '../services/otherService.js';
 
 export async function getAllData(req: Request, res: Response) {
 	try {
@@ -22,6 +22,27 @@ export async function getAllData(req: Request, res: Response) {
 		}
 		return res.status(allData.status).json(allData.data);
 	} catch (error) {
-		return throwError('otherController-getAllData', 'couldnt get data \n' + error, 500, res);
+		return throwError('otherController-getAllData', 'couldnt get data: ' + error, 500, res);
+	}
+}
+
+export async function deleteAny(req: Request, res: Response) {
+	try {
+		const ids: string[] = req.body.ids;
+		if (!ids || !Array.isArray(ids) || ids.length === 0) {
+			return throwError('fileController-deleteFile', 'No file IDs provided', 400, res);
+		}
+		const deleteAnyResult = await deleteAnyService(ids);
+		if (deleteAnyResult.error) {
+			throwError(
+				'otherController-deleteAny',
+				'couldnt delete data: ' + deleteAnyResult.error,
+				deleteAnyResult.status,
+				res
+			);
+		}
+		return res.status(deleteAnyResult.status).json(deleteAnyResult.data);
+	} catch (error) {
+		return throwError('otherController-deleteAny', 'couldnt delete data: ' + error, 500, res);
 	}
 }

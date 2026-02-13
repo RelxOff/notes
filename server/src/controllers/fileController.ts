@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import { throwError } from '../middlewares/errorHandler.js';
 import {
-	getFileService,
+	getFilesService,
 	createFileService,
 	deleteFileService,
 	renameFileService,
@@ -17,7 +17,7 @@ export async function getFiles(req: Request, res: Response) {
 		if (!req.body.name) {
 			return throwError('fileController-getFiles', 'parent folder name is required', 400, res);
 		}
-		const allFiles = await getFileService(req.body.name);
+		const allFiles = await getFilesService(req.body.name);
 		if (allFiles.error) {
 			throwError(
 				'fileController-getFiles',
@@ -60,7 +60,7 @@ export async function createFile(req: Request, res: Response) {
 
 export async function deleteFiles(req: Request, res: Response) {
 	try {
-		const fileIds: number[] = req.body.ids;
+		const fileIds: string[] = req.body.ids;
 		if (!fileIds || !Array.isArray(fileIds) || fileIds.length === 0) {
 			return throwError('fileController-deleteFile', 'No file IDs provided', 400, res);
 		}

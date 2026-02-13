@@ -1,5 +1,6 @@
 import { getFolderService } from './folderService';
-import { getFileService } from './fileService';
+import { getFilesService } from './fileService';
+import { supabase } from '..';
 
 // get all folders and files with the gatallfolders and getallfiles function
 export async function getAllDataService(parentName: string) {
@@ -9,7 +10,7 @@ export async function getAllDataService(parentName: string) {
 			return { error: 'coudlnt get folders \n' + allFolders.error, status: allFolders.status };
 		}
 
-		const allFiles = await getFileService(parentName);
+		const allFiles = await getFilesService(parentName);
 		if (allFiles.error) {
 			return { error: 'couldnt get files \n' + allFiles.error, status: allFiles.status };
 		}
@@ -20,5 +21,214 @@ export async function getAllDataService(parentName: string) {
 			error: 'couldnt get data \n' + error,
 			status: 500
 		};
+	}
+}
+interface DeleteResult {
+	id: string;
+	error: string | null;
+	deleted: boolean;
+}
+export async function deleteAnyService(ids: string[]) {
+	try {
+		if (!ids || ids.length < 0 || ids === null) {
+			return {
+				status: 400,
+				error: 'No IDs provided for deletion'
+			};
+		}
+		const results: DeleteResult[] = [];
+		const [filesQuery, foldersQuery] = await Promise.all([
+			supabase.from('file').select('id').in('id', ids),
+			supabase.from('folder').select('id').in('id', ids)
+		]);
+
+		const foundFileIds = filesQuery.data?.map((f) => f.id) || [];
+		const foundFolderIds = foldersQuery.data?.map((f) => f.id) || [];
+
+		const identifiedResults = ids.map((id) => {
+			if (foundFileIds.includes(id)) {
+				return { id, type: 'file' as const };
+			}
+			if (foundFolderIds.includes(id)) {
+				return { id, type: 'folder' as const };
+			}
+			return { id, type: 'unknown' as const };
+		});
+		const fileIds = identifiedResults.filter((item) => item.type === 'file').map((item) => item.id);
+
+		const folderIds = identifiedResults
+			.filter((item) => item.type === 'folder')
+			.map((item) => item.id);
+
+		const unknownIds = identifiedResults
+			.filter((item) => item.type === 'unknown')
+			.map((item) => item.id);
+		console.log('lol', identifiedResults);
+		for (const id of unknownIds) {
+			results.push({ id: id, error: 'id doesnt exist', deleted: false });
+		}
+
+		//const fileDeleteResult = await deleteFiles(fileIds);
+		//const folderDeleteResult = await deleteFolders(folderIds);
+		const test = await getFullTree(folderIds);
+		const { allFileIds, allFolderIds } = test;
+		if (test.error || !allFileIds || !allFolderIds) {
+			return { error: 'error getting full tree' + test.error, status: 500 };
+		}
+		const cleanFolderIds = allFolderIds.filter((id) => !allFileIds.includes(id));
+		const fileDeleteResult = await deleteFiles(fileIds); // only needs to delete files in root folder (root = folder which is given)
+		const folderDeleteResult = await deleteFolders(cleanFolderIds); // deletes all other files because of CASCADE
+		if (fileDeleteResult.error || folderDeleteResult.error) {
+			return {
+				// idk if i should return data
+				data: {
+					deletedFilesDB: fileDeleteResult.data?.database,
+					deletedFilesStorage: fileDeleteResult.data?.storage,
+					deletedFoldersDB: folderDeleteResult.data,
+					unkown: unknownIds
+				},
+				error:
+					'error with deleting folders and/ or files! ' +
+					fileDeleteResult.error +
+					folderDeleteResult.error,
+				status: 500
+			};
+		}
+		return {
+			data: {
+				deletedFilesDB: fileDeleteResult.data?.database,
+				deletedFilesStorage: fileDeleteResult.data?.storage,
+				deletedFoldersDB: folderDeleteResult.data,
+				unkown: unknownIds
+			},
+			error: null,
+			status: 200
+		};
+	} catch (error) {
+		return {
+			error: 'couldnt delete data' + error,
+			status: 500
+		};
+	}
+}
+
+async function deleteFiles(ids: string[]) {
+	try {
+		const db = await deleteFilesData(ids);
+		if (db.error) {
+			return { error: 'couldnt delete files in database' + db.error, status: db.status };
+		}
+		const storage = await deleteFilesStorage(ids);
+		if (storage.error) {
+			return {
+				data: { database: db.data, storage: storage.data },
+				error: 'couldnt delete files in storage' + storage.error,
+				status: storage.status
+			};
+		}
+
+		return {
+			data: { database: db.data, storage: storage.data },
+			status: { dbStatus: db.status, storageStatus: storage.status }
+		};
+	} catch (error) {
+		return {
+			error: 'deleteFiles - couldnt delete files' + error,
+			status: 500
+		};
+	}
+}
+
+async function deleteFilesData(ids: string[]) {
+	try {
+		const { data, error } = await supabase.from('file').delete().in('id', ids);
+
+		if (error) {
+			return { error: error.message, status: 500 };
+		}
+		return { data, status: 200 };
+	} catch (error) {
+		return {
+			error: 'deleteFilesData - couldnt delete files' + error,
+			status: 500
+		};
+	}
+}
+
+async function deleteFilesStorage(ids: string[]) {
+	try {
+		const { data, error } = await supabase.storage.from('FileStorage').remove(ids);
+
+		if (error) {
+			return { data: null, error: error.message, status: 500 };
+		}
+		return { data, status: 200 };
+	} catch (error) {
+		return {
+			error: 'deleteFilesStorage - couldnt delete files' + error,
+			status: 500
+		};
+	}
+}
+
+async function deleteFolders(ids: string[]) {
+	try {
+		const db = await deleteFoldersData(ids);
+		if (db.error) {
+			return { error: 'couldnt delete folders in database' + db.error, status: db.status };
+		}
+		return { data: db.data, status: db.status };
+	} catch (error) {
+		return {
+			error: 'deleteFolders - couldnt delete folders' + error,
+			status: 500
+		};
+	}
+}
+async function deleteFoldersData(ids: string[]) {
+	try {
+		const { data, error } = await supabase.from('folder').delete().in('id', ids);
+
+		if (error) {
+			return { error: error.message, status: 500 };
+		}
+
+		return { data, status: 200 };
+	} catch (error) {
+		return {
+			error: 'deleteFoldersData | couldnt delete folders' + error,
+			status: 500
+		};
+	}
+}
+
+async function getFullTree(initialFolderIds: string[]) {
+	try {
+		const allFileIds: string[] = [];
+		const allFolderIds: string[] = [...initialFolderIds];
+		let foldersToScan = [...initialFolderIds];
+		// gets every child object
+		while (foldersToScan.length > 0) {
+			const [files, subFolders] = await Promise.all([
+				supabase.from('file').select('id').in('folder_id', foldersToScan),
+				supabase.from('folder').select('id').in('parent_folder', foldersToScan)
+			]);
+
+			if (files.data) {
+				allFileIds.push(...files.data.map((f) => f.id));
+			}
+
+			if (subFolders.data && subFolders.data.length > 0) {
+				const nextLevelIds = subFolders.data.map((sf) => sf.id);
+				allFolderIds.push(...nextLevelIds);
+				foldersToScan = nextLevelIds;
+			} else {
+				foldersToScan = [];
+			}
+		}
+
+		return { allFileIds, allFolderIds };
+	} catch (error) {
+		return { error: 'something went wrong while getting full tree' + error, status: 500 };
 	}
 }

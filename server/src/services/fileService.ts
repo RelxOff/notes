@@ -17,8 +17,6 @@ interface FileStorageData {
 	buffer: Buffer;
 }
 
-// todo remove \n from error messages it only works in console not postman 🤯
-
 async function checkFileExists(fileName: string, parentFolderId: string | null) {
 	try {
 		const { data: fileData, error: fileError } = await supabase
@@ -43,13 +41,12 @@ async function checkFileExists(fileName: string, parentFolderId: string | null) 
 			};
 		}
 	} catch (error) {
-		return { exists: false, error: 'Error checking file existence: \n' + error, status: 500 };
+		return { exists: false, error: 'Error checking file existence: ' + error, status: 500 };
 	}
 }
 
-// get all files in a parent folder
 // dont worry you need to give a folder name and then you receive all files in this folder with their data
-export async function getFileService(parentName: string) {
+export async function getFilesService(parentName: string) {
 	try {
 		let actualId;
 		if (parentName !== null) {
@@ -61,7 +58,7 @@ export async function getFileService(parentName: string) {
 			if (folderIdError || !folderIdData) {
 				console.error('Ordner nicht gefunden');
 				return {
-					error: 'couldnt find parent folder \n' + folderIdError.message,
+					error: 'couldnt find parent folder ' + folderIdError.message,
 					status: statusFolderId
 				};
 			}
@@ -79,12 +76,12 @@ export async function getFileService(parentName: string) {
 		const { data: files, error: filesError, status: statusFiles } = await query;
 
 		if (filesError) {
-			return { error: 'couldnt get files \n' + filesError.message, status: statusFiles };
+			return { error: 'couldnt get files ' + filesError.message, status: statusFiles };
 		}
 		return { data: files, status: statusFiles };
 	} catch (error) {
 		return {
-			error: 'couldnt get file \n' + error,
+			error: 'couldnt get file ' + error,
 			status: 500
 		};
 	}
@@ -124,7 +121,7 @@ export async function createFileService(
 
 		if (fetchError || !parentFolderData) {
 			return {
-				error: 'Error finding parent folder for file upload: \n' + fetchError.message,
+				error: 'Error finding parent folder for file upload: ' + fetchError.message,
 				status: 500
 			};
 		}
@@ -146,7 +143,7 @@ export async function createFileService(
 			])
 			.select();
 		if (fileError) {
-			return { error: 'couldnt create file in db \n' + fileError.message, status: statusFile };
+			return { error: 'couldnt create file in db ' + fileError.message, status: statusFile };
 		}
 		// https://github.com/zakjan/node-mime
 		// old is lookup but when done with lookup variable format ist weird
@@ -163,7 +160,7 @@ export async function createFileService(
 			});
 		if (storageError) {
 			return {
-				error: 'Error creating empty file in storage: \n' + storageError.message,
+				error: 'Error creating empty file in storage: ' + storageError.message,
 				status: 500
 			};
 		}
@@ -183,21 +180,20 @@ export async function createFileService(
 			} catch (error) {
 				return { error: 'Error cleaning up pending files: ' + error, status: 500 };
 			}
-			return { error: 'Error updating file metadata: \n' + errorUpdateFile.message, status: 500 };
+			return { error: 'Error updating file metadata: ' + errorUpdateFile.message, status: 500 };
 		}
 
 		console.log(storageData);
 		return { data: { storage: storageData, file: fileData }, status: 200 };
 	} catch (error) {
 		return {
-			error: 'couldnt create file \n' + error,
+			error: 'couldnt create file ' + error,
 			status: 500
 		};
 	}
 }
 
-/*
-idk if still needed
+/* idk if still needed
 need to check if still correct 
 async function createUploadedFileService(
 	fileName: string[],
@@ -225,28 +221,29 @@ async function createUploadedFileService(
 			])
 			.select();
 		if (fileError) {
-			return { error: 'couldnt create file in db \n' + fileError.message, status };
+			return { error: 'couldnt create file in db ' + fileError.message, status };
 		}
 		return { data: fileData, status: status };
 	} catch (error) {
 		return {
-			error: 'couldnt create file \n' + error,
+			error: 'couldnt create file ' + error,
 			status: 500
 		};
 	}
 }
 */
-export async function deleteFileService(fileIds: Array<number>) {
+export async function deleteFileService(fileIds: Array<string>) {
 	try {
 		// does frontend know ids
+		// for now it does if not in future need to create get file id function
 		if (!fileIds || fileIds.length < 0 || fileIds === null) {
 			return {
 				status: 400,
-				error: 'No  file IDs provided for deletion'
+				error: 'No file IDs provided for deletion'
 			};
 		}
 
-		const results: (number | boolean)[] = [];
+		const results: (string | boolean)[] = [];
 		const anyDeleted: boolean[] = [];
 		// 1. gets  file 2. test if exists 3. deletes  file 4. give result in array
 		for (let i = 0; i < fileIds.length; i++) {
@@ -255,21 +252,11 @@ export async function deleteFileService(fileIds: Array<number>) {
 			if (currentId === undefined || currentId === null) {
 				continue;
 			}
-			// check if correct
-			const { data: file, error: fetchError } = await supabase
-				.from('file')
-				.select('file_id')
-				.eq('file_id', currentId)
-				.single();
-			if (fetchError || !file || file === null || file === undefined) {
-				results.push(currentId, false);
-				anyDeleted.push(false);
-				continue;
-			}
+			// delete file in db
 			const { data: deleteData, error: deleteError } = await supabase
 				.from('file')
 				.delete()
-				.eq('file_id', currentId)
+				.eq('id', currentId)
 				.single();
 			console.log(deleteData);
 			if (deleteError) {
@@ -294,12 +281,12 @@ export async function deleteFileService(fileIds: Array<number>) {
 			return {
 				ids: results,
 				status: 207,
-				message: 'Some  files were deleted, some were not.'
+				message: 'Some files were deleted, some were not.'
 			};
 		} else if (delted === true && notDeleted === undefined) {
-			return { ids: results, status: 200, message: 'All  files were deleted successfully.' };
+			return { ids: results, status: 200, message: 'All files were deleted successfully.' };
 		} else if (notDeleted === false && delted === undefined) {
-			return { ids: results, status: 404, message: 'No  files were deleted.' };
+			return { ids: results, status: 404, message: 'No files were deleted.' };
 		}
 		return {
 			status: 500,
@@ -308,7 +295,7 @@ export async function deleteFileService(fileIds: Array<number>) {
 	} catch (error) {
 		const status = (error as SupabaseError).status || 500;
 		return {
-			error: 'couldnt delete files \n' + error,
+			error: 'couldnt delete files ' + error,
 			status: status
 		};
 	}
@@ -343,7 +330,7 @@ export async function renameFileService(
 	} catch (error) {
 		const status = (error as SupabaseError).status || 500;
 		return {
-			error: 'couldnt rename file \n' + error,
+			error: 'couldnt rename file ' + error,
 			status: status
 		};
 	}
@@ -386,7 +373,7 @@ export async function renameFileService(
 			createFileServiceResult.error
 		) {
 			return {
-				error: 'Error creating file entry in database: \n' + createFileServiceResult.error,
+				error: 'Error creating file entry in database: ' + createFileServiceResult.error,
 				status: 500
 			};
 		}
@@ -403,7 +390,7 @@ export async function renameFileService(
 			});
 		console.log(data);
 		if (error) {
-			return { error: 'Error uploading file to storage: \n' + error.message, status: 500 };
+			return { error: 'Error uploading file to storage: ' + error.message, status: 500 };
 		}
 		// example video/mp4 --> mp4
 		// const fileType = mime.extension(reqFile.mimetype).toString();
@@ -423,12 +410,12 @@ export async function renameFileService(
 			} catch (error) {
 				return { error: 'Error cleaning up pending files: ' + error, status: 500 };
 			}
-			return { error: 'Error updating file metadata: \n' + errorUpdateFile.message, status: 500 };
+			return { error: 'Error updating file metadata: ' + errorUpdateFile.message, status: 500 };
 		}
 
 		return { data: dataUpdateFile, status: 200 };
 	} catch (error) {
-		return { error: 'Error uploading file: \n' + error, status: 500 };
+		return { error: 'Error uploading file: ' + error, status: 500 };
 	}
 }
 */
@@ -488,13 +475,13 @@ async function getParentFolderId(parentFolderName: string | null) {
 		if (fetchError) {
 			return {
 				id: null,
-				error: 'Error finding parent folder for file upload: \n' + fetchError.message,
+				error: 'Error finding parent folder for file upload: ' + fetchError.message,
 				status: 500
 			};
 		}
 		return { id: folderId ? folderId.id : null };
 	} catch (error) {
-		return { id: null, error: 'Error getting parent folder id: \n' + error, status: 500 };
+		return { id: null, error: 'Error getting parent folder id: ' + error, status: 500 };
 	}
 }
 
@@ -540,11 +527,11 @@ export async function uploadMultipleFilesService(
 		const uploadedData = await createMultipleDataSets(filesToInsert); // return is data but data set have status pending
 		if (uploadedData.error) {
 			return {
-				error: 'couldnt create data sets in db: \n' + uploadedData.error,
+				error: 'couldnt create data sets in db: ' + uploadedData.error,
 				status: uploadedData.status
 			};
 		}
-		console.log('name \n', uploadedData);
+		console.log('name ', uploadedData);
 		const fileMimeTypes = files.map((file) => file.mimetype); // creates an array with all mimetypes
 		const fileBuffers = files.map((file) => file.buffer); // creates an array with all buffers
 		const filesToUpload: FileStorageData[] = [];
@@ -564,7 +551,7 @@ export async function uploadMultipleFilesService(
 		const uploadedFilesToStorage = await uploadMultipleFilesToStorage(filesToUpload);
 		if (uploadedFilesToStorage.error || uploadedFilesToStorage.success === false) {
 			return {
-				error: 'couldnt upload files to storage: \n' + uploadedFilesToStorage.error,
+				error: 'couldnt upload files to storage: ' + uploadedFilesToStorage.error,
 				status: uploadedFilesToStorage.status
 			};
 		}
@@ -573,13 +560,13 @@ export async function uploadMultipleFilesService(
 		const statusChangeResult = await updateDataSetStatusToComplete(filesId);
 		if (statusChangeResult.error) {
 			return {
-				error: 'couldnt change status to complete \n' + statusChangeResult.error,
+				error: 'couldnt change status to complete ' + statusChangeResult.error,
 				status: 500
 			};
 		}
 		return { status: 200 };
 	} catch (error) {
-		return { error: 'error upload multiple files \n' + error, status: 500 };
+		return { error: 'error upload multiple files ' + error, status: 500 };
 	}
 }
 
@@ -623,14 +610,14 @@ async function createMultipleDataSets(fileData: FileUploadData[]) {
 
 		if (uploadFileError) {
 			return {
-				error: 'couldnt create data sets in database \n' + uploadFileError.message,
+				error: 'couldnt create data sets in database ' + uploadFileError.message,
 				status: uploadFileStatus
 			};
 		}
 		return { data: uploadFileData, status: uploadFileStatus };
 	} catch (error) {
 		return {
-			error: 'couldnt create data sets in database \n' + error,
+			error: 'couldnt create data sets in database ' + error,
 			status: 500
 		};
 	}
@@ -688,7 +675,7 @@ async function updateDataSetStatusToComplete(filesId: string[]) {
 		} catch (error) {
 			return { error: 'Error cleaning up pending files: ' + error, status: 500 };
 		}
-		return { error: 'Error updating file metadata: \n' + errorUpdateFile.message, status: 500 };
+		return { error: 'Error updating file metadata: ' + errorUpdateFile.message, status: 500 };
 	}
 	return { error: null, status: 200 };
 }
