@@ -485,7 +485,7 @@ async function getParentFolderId(parentFolderName: string | null) {
 	}
 }
 
-// todo upload of single and multiple files merge into 1 function
+// todo update so folders can be uploaded
 export async function uploadMultipleFilesService(
 	files: Express.Multer.File[],
 	parentFolder: string | null = null
@@ -524,7 +524,7 @@ export async function uploadMultipleFilesService(
 			filesToInsert.push(newFileEntry);
 		}
 
-		const uploadedData = await createMultipleDataSets(filesToInsert); // return is data but data set have status pending
+		const uploadedData = await createMultipleDataSets(filesToInsert); // return is data but data sets have status pending
 		if (uploadedData.error) {
 			return {
 				error: 'couldnt create data sets in db: ' + uploadedData.error,

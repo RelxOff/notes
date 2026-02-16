@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import { throwError } from '../middlewares/errorHandler.js';
-import { getAllDataService, deleteAnyService } from '../services/otherService.js';
+import { getAllDataService, deleteAnyService, moveDataService } from '../services/otherService.js';
 
 export async function getAllData(req: Request, res: Response) {
 	try {
@@ -44,5 +44,22 @@ export async function deleteAny(req: Request, res: Response) {
 		return res.status(deleteAnyResult.status).json(deleteAnyResult.data);
 	} catch (error) {
 		return throwError('otherController-deleteAny', 'couldnt delete data: ' + error, 500, res);
+	}
+}
+
+export async function moveData(req: Request, res: Response) {
+	try {
+		const idsToMove: string[] = req.body.idsToMove;
+		if (!idsToMove || !Array.isArray(idsToMove)) {
+			return throwError('fileController-moveFiles', 'incorrect data in body', 400, res);
+		}
+		const moveResult = await moveDataService(
+			req.body.oldParentFolderId,
+			req.body.newParentFolderId,
+			idsToMove
+		);
+		return res.status(moveResult.status).json(moveResult.data);
+	} catch (error) {
+		return throwError('fileController-moveFiles', 'couldnt move files \n' + error, 500, res);
 	}
 }

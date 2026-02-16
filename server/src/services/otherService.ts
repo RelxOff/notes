@@ -28,6 +28,8 @@ interface DeleteResult {
 	error: string | null;
 	deleted: boolean;
 }
+
+// maybe update it so you get name not id and the get id from db request via name
 export async function deleteAnyService(ids: string[]) {
 	try {
 		if (!ids || ids.length < 0 || ids === null) {
@@ -232,3 +234,108 @@ async function getFullTree(initialFolderIds: string[]) {
 		return { error: 'something went wrong while getting full tree' + error, status: 500 };
 	}
 }
+
+// const generatedFileId = crypto.randomUUID(); for later maybe
+export async function moveDataService(
+	oldParentFolderId: string,
+	newParentFolderId: string,
+	idsToMove: string[]
+) {
+	try {
+		console.log(oldParentFolderId, newParentFolderId);
+		if (oldParentFolderId === newParentFolderId) {
+			return { data: [], message: 'Source and destination are the same', status: 200 };
+		}
+		const test = await getFullTree(idsToMove);
+		const { allFileIds, allFolderIds } = test;
+		if (test.error || !allFileIds || !allFolderIds) {
+			return { error: 'error getting full tree' + test.error, status: 500 };
+		}
+		const checkIfTargetInChild = allFolderIds.includes(newParentFolderId);
+		if (checkIfTargetInChild) {
+			return {
+				error: 'you cant move data into its own child data',
+				status: 400
+			};
+		}
+
+		const [fileUpdate, folderUpdate] = await Promise.all([
+			supabase.from('file').update({ folder_id: newParentFolderId }).in('id', idsToMove).select(),
+			supabase
+				.from('folder')
+				.update({ parent_folder: newParentFolderId })
+				.in('id', idsToMove)
+				.select()
+		]);
+
+		if (fileUpdate.error || folderUpdate.error) {
+			return {
+				error: 'Update failed: ' + (fileUpdate.error?.message || folderUpdate.error?.message),
+				status: 500
+			};
+		}
+
+		return {
+			data: {
+				file: fileUpdate,
+				folder: folderUpdate
+			},
+			error: null,
+			status: 200
+		};
+	} catch (error) {
+		return {
+			error: 'something went wrong while moving data (moveDataService)' + error,
+			status: 500
+		};
+	}
+}
+
+/* for another time (just for now)
+async function getId(names: string[]) {
+	const [filesQuery, foldersQuery] = await Promise.all([
+		supabase.from('file').select('id, name').in('name', names),
+		supabase.from('folder').select('id, name').in('name', names)
+	]);
+
+	const foundFileIds = filesQuery.data?.map((f) => f.id) || [];
+	const foundFolderIds = foldersQuery.data?.map((f) => f.id) || [];
+
+	const identifiedResults = names.map((id) => {
+		if (foundFileIds.includes(id)) {
+			return { id, type: 'file' as const };
+		}
+		if (foundFolderIds.includes(id)) {
+			return { id, type: 'folder' as const };
+		}
+		return { id, type: 'unknown' as const };
+	});
+
+	const fileIds = identifiedResults.filter((item) => item.type === 'file').map((item) => item.id);
+
+	const folderIds = identifiedResults
+		.filter((item) => item.type === 'folder')
+		.map((item) => item.id);
+
+	const unknownIds = identifiedResults
+		.filter((item) => item.type === 'unknown')
+		.map((item) => item.id);
+
+	console.log(fileIds);
+	console.log('------------------------------------------');
+	console.log(folderIds);
+	console.log('------------------------------------------');
+	console.log(unknownIds);
+	console.log('------------------------------------------');
+	console.log(identifiedResults);
+
+	return { identifiedResults };
+	
+	const dbRequestResult { data, error, status } = await supabase
+		.from('folder')
+		.select('id')
+		.eq('name', parentName)
+		.single();
+		
+}
+*/
