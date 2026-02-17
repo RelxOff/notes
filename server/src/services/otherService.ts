@@ -1,6 +1,7 @@
 import { getFolderService } from './folderService';
 import { getFilesService } from './fileService';
 import { supabase } from '..';
+import { type DeleteResult } from '../interfaces/interface';
 
 // get all folders and files with the gatallfolders and getallfiles function
 export async function getAllDataService(parentName: string) {
@@ -23,13 +24,10 @@ export async function getAllDataService(parentName: string) {
 		};
 	}
 }
-interface DeleteResult {
-	id: string;
-	error: string | null;
-	deleted: boolean;
-}
 
-// maybe update it so you get name not id and the get id from db request via name
+// todo first check how many should be deleted then either delete only one file or one folder ...
+// todo if only one folder is deleted you dont need to check children because CASCADE --> check if all is needed because of CASCADE
+// maybe update it so you get name not id and then get id from db request via name
 export async function deleteAnyService(ids: string[]) {
 	try {
 		if (!ids || ids.length < 0 || ids === null) {
@@ -212,7 +210,7 @@ async function getFullTree(initialFolderIds: string[]) {
 		// gets every child object
 		while (foldersToScan.length > 0) {
 			const [files, subFolders] = await Promise.all([
-				supabase.from('file').select('id').in('folder_id', foldersToScan),
+				supabase.from('file').select('id').in('parent_folder', foldersToScan),
 				supabase.from('folder').select('id').in('parent_folder', foldersToScan)
 			]);
 
@@ -260,7 +258,11 @@ export async function moveDataService(
 		}
 
 		const [fileUpdate, folderUpdate] = await Promise.all([
-			supabase.from('file').update({ folder_id: newParentFolderId }).in('id', idsToMove).select(),
+			supabase
+				.from('file')
+				.update({ parent_folder: newParentFolderId })
+				.in('id', idsToMove)
+				.select(),
 			supabase
 				.from('folder')
 				.update({ parent_folder: newParentFolderId })

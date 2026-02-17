@@ -1,21 +1,12 @@
 import { supabase } from '..';
-//dont use supabase error | remove it than remove interfae
-import { type SupabaseError } from '../interfaces/interface';
+//dont use supabase error | remove it than remove interface
+import {
+	type SupabaseError,
+	type FileUploadData,
+	type FileStorageData
+} from '../interfaces/interface';
 import crypto from 'crypto';
 import mime from 'mime';
-
-interface FileUploadData {
-	id: string;
-	name: string;
-	folder_id: string | null;
-	file_path: string;
-	file_url: string;
-}
-interface FileStorageData {
-	id: string;
-	mimetype: string;
-	buffer: Buffer;
-}
 
 async function checkFileExists(fileName: string, parentFolderId: string | null) {
 	try {
@@ -23,7 +14,7 @@ async function checkFileExists(fileName: string, parentFolderId: string | null) 
 			.from('file')
 			.select('name')
 			.eq('name', fileName)
-			.is('folder_id', parentFolderId)
+			.is('parent_folder', parentFolderId)
 			.maybeSingle();
 		if (fileError) {
 			return { error: fileError.message, exists: false, status: 500 };
@@ -69,9 +60,9 @@ export async function getFilesService(parentName: string) {
 		}
 		let query = supabase.from('file').select('*');
 		if (actualId === null) {
-			query = query.is('folder_id', null);
+			query = query.is('parent_folder', null);
 		} else {
-			query = query.eq('folder_id', actualId);
+			query = query.eq('parent_folder', actualId);
 		}
 		const { data: files, error: filesError, status: statusFiles } = await query;
 
@@ -135,7 +126,7 @@ export async function createFileService(
 				{
 					id: generatedFileId,
 					name: fileName,
-					folder_id: parentFolderData.id,
+					parent_folder: parentFolderData.id,
 					file_path: filePath,
 					file_url: fileUrl,
 					status: 'pending'
@@ -213,7 +204,7 @@ async function createUploadedFileService(
 				{
 					id: generatedFileId,
 					name: fileName,
-					folder_id: parentFolderId,
+					parent_folder: parentFolderId,
 					file_path: filePath,
 					file_url: fileUrl,
 					status: 'pending'
@@ -516,7 +507,7 @@ export async function uploadMultipleFilesService(
 			const newFileEntry: FileUploadData = {
 				id: generatedFileId[i] ?? '',
 				name: newNames[i] ?? '',
-				folder_id: parentFolder,
+				parent_folder: parentFolder,
 				file_path: `FileStorage//${generatedFileId[i]}`, //place holder
 				file_url: `place holder url.com//${generatedFileId[i]}` //place holder
 			};

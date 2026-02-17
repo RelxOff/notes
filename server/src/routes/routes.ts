@@ -1,10 +1,5 @@
 import { Router } from 'express';
-import {
-	createFolder,
-	getFolders,
-	deleteFolder,
-	renameFolder
-} from '../controllers/folderController.js';
+import { createFolder, deleteFolder, renameFolder } from '../controllers/folderController.js';
 import authorizeMe from '../middlewares/authentication.js';
 import {
 	createFile,
@@ -22,7 +17,7 @@ const router = Router();
 router.use(authorizeMe);
 
 //folder
-router.get('/get-folders', getFolders);
+// router.get('/get-folders', getFolders);
 router.post('/create-folders', createFolder);
 router.delete('/delete-folders', deleteFolder);
 router.put('/rename-folder', renameFolder);

@@ -4,6 +4,7 @@ import routes from './routes/routes';
 import * as dotenv from 'dotenv';
 import { createClient } from '@supabase/supabase-js';
 
+// idk if the component should be in another folder
 // create supabase client function
 dotenv.config();
 const getSupabase = () => {
@@ -15,9 +16,11 @@ const getSupabase = () => {
 	}
 	return createClient(url, secretKey as string);
 };
+
 // export so it can be used in other files
 export const supabase = getSupabase();
 
+// define app and port
 const app: Application = express();
 const PORT = process.env.SERVER_PORT;
 
@@ -34,4 +37,5 @@ app.listen(PORT, () => {
 
 app.use('/api', routes);
 
+// logs method an path of request in console
 app.use(logger);

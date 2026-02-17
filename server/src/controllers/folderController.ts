@@ -1,20 +1,17 @@
 import { type Request, type Response } from 'express';
 import {
 	createFolderSevice,
-	getFolderService,
 	deleteFolderService,
 	renameFolderService
 } from '../services/folderService';
 import { throwError } from '../middlewares/errorHandler.js';
 
 // all without data saved only datasets in database changes no storage attached yet
+/* irrelevant cause why only get folders when you can do get all and then you could filter files and folders
 export async function getFolders(req: Request, res: Response) {
 	try {
 		const parentFolderName = req.body.folderName;
-		if (!parentFolderName) {
-			return throwError('folderController-getFolders', 'parent folder name is required', 400, res);
-		}
-
+		// no if undefined check because parent folder can be null --> root
 		const allFolders = await getFolderService(parentFolderName);
 		if (allFolders.error) {
 			throwError(
@@ -29,6 +26,7 @@ export async function getFolders(req: Request, res: Response) {
 		return throwError('folderController-getFolders', 'couldnt get folders \n' + error, 500, res);
 	}
 }
+*/
 
 export async function createFolder(req: Request, res: Response) {
 	try {
@@ -56,9 +54,10 @@ export async function createFolder(req: Request, res: Response) {
 	}
 }
 
+// really needed if deleteany exists
 export async function deleteFolder(req: Request, res: Response) {
 	try {
-		const folderIds: number[] = req.body.ids;
+		const folderIds: string[] = req.body.ids;
 		if (!folderIds || !Array.isArray(folderIds) || folderIds.length === 0) {
 			return throwError('folderController-deleteFolder', 'No folder IDs provided', 400, res);
 		}
@@ -85,25 +84,23 @@ export async function deleteFolder(req: Request, res: Response) {
 
 export async function renameFolder(req: Request, res: Response) {
 	try {
-		//should change to oldName because frontend doesnt know folderId
 		if (!req.body.folderId || !req.body.newName) {
-			return throwError(
-				'folderController-renameFolder',
-				'old name and new name are required',
-				400,
-				res
-			);
+			return throwError('folderController-renameFolder', 'id new name are required', 400, res);
 		}
-		const serviceResult = await renameFolderService(req.body.oldName, req.body.newName);
+		const serviceResult = await renameFolderService(
+			req.body.folderId,
+			req.body.newName,
+			req.body.parentFolderId
+		);
 		if (serviceResult.error) {
 			return throwError(
 				'folderController-renameFolder',
 				'Error renaming folder: ' + serviceResult.error,
-				serviceResult.statusCode,
+				serviceResult.status,
 				res
 			);
 		}
-		return res.status(serviceResult.statusCode).json(serviceResult.data);
+		return res.status(serviceResult.status).json(serviceResult.data);
 	} catch (error) {
 		return throwError(
 			'folderController-renameFolder',

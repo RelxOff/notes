@@ -1,43 +1,36 @@
 import { supabase } from '..';
-//dont use supabase error | remove it than remove interfae
+//dont use supabase error | remove it than remove interface
 import { type SupabaseError } from '../interfaces/interface';
 
 // all without data saved only datasets in database changes no storage attached yet
-async function checkFolderExists(folderName: string) {
+async function checkFolderExists(folderName: string, parentId: string | null) {
 	const {
 		data: folder,
 		error,
 		status
-	} = await supabase.from('folder').select('name').eq('name', folderName).single();
+	} = await supabase
+		.from('folder')
+		.select('name')
+		.eq('parent_folder', parentId)
+		.eq('name', folderName)
+		.maybeSingle();
 	if (error) {
-		throw Object.assign(new Error(error.message), { status }) as SupabaseError;
+		return { error: error, statusCode: status };
 	}
-	if (folder.name != folderName) {
-		return { error: null, exists: false, statusCode: 200 };
-	} else if (folder.name == folderName) {
-		return { error: 'folder with this name already exists', exists: true, statusCode: 409 };
-	} else {
-		return { error: 'could not determine folder existence', exists: undefined, statusCode: 500 };
-	}
-}
-/*
-export async function getAllFoldersService() {
-	try {
-		const { data: folder, error, status } = await supabase.from('folder').select('*');
-
-		if (error) {
-			throw Object.assign(new Error(error.message), { status }) as SupabaseError;
-		}
-		return { data: folder, statusCode: status };
-	} catch (error) {
-		const statusCode = (error as SupabaseError).status || 500;
+	if (!folder) {
 		return {
-			statusCode: statusCode,
-			error: 'couldnt get folders \n' + error
+			error: null,
+			exists: false,
+			statusCode: 200
 		};
 	}
+
+	return {
+		error: 'A folder with this name already exists in this directory',
+		exists: true,
+		statusCode: 409
+	};
 }
-*/
 export async function getFolderService(parentName: string) {
 	try {
 		let actualId;
@@ -47,9 +40,9 @@ export async function getFolderService(parentName: string) {
 				error: folderIdError,
 				status: statusFolderId
 			} = await supabase.from('folder').select('id').eq('name', parentName).single();
-			if (folderIdError || !folderIdData) {
-				console.error(folderIdError);
-				return { error: 'couldnt find parent folder \n' + folderIdError, status: statusFolderId };
+			if (folderIdError) {
+				console.log(folderIdError);
+				return { error: 'couldnt find parent folder: ' + folderIdError, status: statusFolderId };
 			}
 
 			actualId = folderIdData.id;
@@ -66,20 +59,19 @@ export async function getFolderService(parentName: string) {
 		const { data: foldersData, error: foldersError, status: statusFolders } = await query;
 
 		if (foldersError) {
-			return { error: 'couldnt get folders \n' + foldersError, status: statusFolders };
+			return { error: 'couldnt get folders: ' + foldersError, status: statusFolders };
 		}
 		return { data: foldersData, status: statusFolders };
 	} catch (error) {
 		return {
-			error: 'couldnt get folder \n' + error,
+			error: 'couldnt get folder: ' + error,
 			status: 500
 		};
 	}
 }
-
-export async function createFolderSevice(name: string, parentId: number | null) {
+export async function createFolderSevice(name: string, parentId: string | null) {
 	try {
-		const folderExists = await checkFolderExists(name);
+		const folderExists = await checkFolderExists(name, parentId);
 		if (folderExists.exists) {
 			console.log('Folder already exists');
 			return {
@@ -109,12 +101,13 @@ export async function createFolderSevice(name: string, parentId: number | null) 
 		const statusCode = (error as SupabaseError).status || 500;
 		return {
 			statusCode: statusCode,
-			error: 'couldnt create folder \n' + error
+			error: 'couldnt create folder: ' + error
 		};
 	}
 }
 
-export async function deleteFolderService(folderId: Array<number>) {
+// really needed if deleteany exists
+export async function deleteFolderService(folderId: Array<string>) {
 	try {
 		if (!folderId || folderId.length < 0 || folderId === null) {
 			return {
@@ -123,7 +116,7 @@ export async function deleteFolderService(folderId: Array<number>) {
 			};
 		}
 
-		const results: (number | boolean)[] = [];
+		const results: (string | boolean)[] = [];
 		const anyDeleted: boolean[] = [];
 		// 1. gets folder 2. test if exists 3. deletes folder 4. give result in array
 		for (let i = 0; i < folderId.length; i++) {
@@ -134,8 +127,8 @@ export async function deleteFolderService(folderId: Array<number>) {
 			// check if correct
 			const { data: folder, error: fetchError } = await supabase
 				.from('folder')
-				.select('folder_id')
-				.eq('folder_id', currentId)
+				.select('id')
+				.eq('id', currentId)
 				.single();
 
 			if (fetchError || !folder) {
@@ -143,10 +136,7 @@ export async function deleteFolderService(folderId: Array<number>) {
 				anyDeleted.push(false);
 				continue;
 			}
-			const { error: deleteError } = await supabase
-				.from('folder')
-				.delete()
-				.eq('folder_id', currentId);
+			const { error: deleteError } = await supabase.from('folder').delete().eq('id', currentId);
 
 			if (deleteError) {
 				results.push(currentId, false);
@@ -175,6 +165,7 @@ export async function deleteFolderService(folderId: Array<number>) {
 		} else if (delted === true && notDeleted === undefined) {
 			return { ids: results, statusCode: 200, message: 'All folders were deleted successfully.' };
 		} else if (notDeleted === false && delted === undefined) {
+			console.log(results);
 			return { ids: results, statusCode: 404, message: 'No folders were deleted.' };
 		}
 		return {
@@ -185,44 +176,48 @@ export async function deleteFolderService(folderId: Array<number>) {
 		const statusCode = (error as SupabaseError).status || 500;
 		return {
 			statusCode: statusCode,
-			error: 'couldnt delete folders \n' + error
+			error: 'couldnt delete folders: ' + error
 		};
 	}
 }
 
-export async function renameFolderService(oldName: string, newName: string) {
+export async function renameFolderService(
+	id: number,
+	newName: string,
+	parentFolderId: string | null
+) {
 	try {
-		const folderExists = await checkFolderExists(newName);
+		// checks for existing name | if new name = old name --> error 409
+
+		const folderExists = await checkFolderExists(newName, parentFolderId);
 		if (folderExists.exists) {
-			return { error: folderExists.error, statusCode: folderExists.statusCode };
+			return { error: folderExists.error, status: folderExists.statusCode };
 		} else if (!folderExists.exists) {
 			// continue
 		} else {
-			return { error: folderExists.error, statusCode: folderExists.statusCode };
+			return { error: folderExists.error, status: folderExists.statusCode };
 		}
-
+		// rename query
 		const { data, error, status } = await supabase
 			.from('folder')
 			.update({ name: newName })
-			.eq('name', oldName)
+			.eq('id', id)
 			.select();
 		if (error) {
-			throw Object.assign(new Error(error.message), { status }) as SupabaseError;
+			return { error: error, status: status };
 		}
 		if (!data || data.length === 0) {
 			return {
-				statusCode: 404,
+				status: 404,
 				error: 'Folder not found/ FolderId invalid'
 			};
 		}
 		const updatedFolder = data[0];
-		// idk how to identify if the name was the same before or not so i just return the updated folder even if the name didnt change
-		return { data: updatedFolder, statusCode: status };
+		return { data: updatedFolder, status: status };
 	} catch (error) {
-		const statusCode = (error as SupabaseError).status || 500;
 		return {
-			statusCode: statusCode,
-			error: 'couldnt rename Folder \n' + error
+			status: 500,
+			error: 'couldnt rename Folder: ' + error
 		};
 	}
 }
