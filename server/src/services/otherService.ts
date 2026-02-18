@@ -1,7 +1,7 @@
 import { getFolderService } from './folderService';
 import { getFilesService } from './fileService';
 import { supabase } from '..';
-import { type DeleteResult } from '../interfaces/interface';
+import { type DeleteResult, type StorageMetrics } from '../interfaces/interface';
 
 // get all folders and files with the gatallfolders and getallfiles function
 export async function getAllDataService(parentName: string) {
@@ -291,6 +291,59 @@ export async function moveDataService(
 		};
 	}
 }
+
+export async function getStorageMetadataService() {
+	const { data, error, status } = await supabase.rpc('get_filestorage_metrics');
+	if (error) {
+		console.error('Error fetching metrics:', error);
+		return { data: null, error, status: status };
+	}
+
+	const row = data[0];
+
+	//add calculate mb
+	const metrics: StorageMetrics = {
+		...row,
+		used_mb: (row.bytes_used / 1024 / 1024).toFixed(2),
+		remaining_mb: (row.bytes_remaining / 1024 / 1024).toFixed(2)
+	};
+
+	return { data: metrics, error: null, status: status };
+}
+
+/* SQL Query needed for function above
+CREATE OR REPLACE FUNCTION get_filestorage_metrics()
+RETURNS TABLE (
+    files_count BIGINT,
+    bytes_used BIGINT,
+    bytes_remaining BIGINT,
+    percent_used NUMERIC
+) 
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+    quota_limit BIGINT := 52428800; 
+    current_usage BIGINT;
+BEGIN
+    SELECT COALESCE(SUM((metadata->>'size')::bigint), 0)
+    INTO current_usage
+    FROM storage.objects
+    WHERE bucket_id = 'FileStorage'
+      AND name NOT LIKE '%.emptyFolderPlaceholder%';
+
+    RETURN QUERY
+    SELECT 
+        COUNT(*)::BIGINT,
+        current_usage::BIGINT,
+        (quota_limit - current_usage)::BIGINT,
+        ROUND((current_usage::NUMERIC / quota_limit::NUMERIC) * 100, 2)
+    FROM storage.objects
+    WHERE bucket_id = 'FileStorage'
+      AND name NOT LIKE '%.emptyFolderPlaceholder%';
+END;
+$$;
+*/
 
 /* for another time (just for now)
 async function getId(names: string[]) {

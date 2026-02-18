@@ -22,3 +22,11 @@ export interface DeleteResult {
 	error: string | null;
 	deleted: boolean;
 }
+export interface StorageMetrics {
+	files_count: number;
+	bytes_used: number;
+	bytes_remaining: number;
+	percent_used: number;
+	used_mb: string;
+	remaining_mb: string;
+}

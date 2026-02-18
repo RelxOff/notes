@@ -7,7 +7,12 @@ import {
 	//uploadFile,
 	uploadMultipleFiles
 } from '../controllers/fileController.js';
-import { getAllData, deleteAny, moveData } from '../controllers/otherController.js';
+import {
+	getAllData,
+	deleteAny,
+	moveData,
+	getStorageMetadata
+} from '../controllers/otherController.js';
 import { uploadMiddleware } from '../middlewares/multer.js';
 
 const router = Router();
@@ -26,13 +31,13 @@ router.post('/create-file', createFile); // for + button in frontend
 // router.delete('/delete-files', deleteFiles);
 router.put('/rename-file', renameFile);
 
+//other
 //router.post('/upload-file', uploadFile);
 //router.post('/upload-file', uploadMiddleware.single('file'), uploadFile);
 router.post('/upload-multiple-files', uploadMiddleware.array('files'), uploadMultipleFiles);
 router.delete('/delete-any', deleteAny); // maybe rename to delete
 router.post('/move-data', moveData);
-
-//other
 router.get('/getAll', getAllData);
+router.get('/getStorageMetadata', getStorageMetadata);
 
 export default router;
