@@ -72,9 +72,6 @@ export async function moveData(req: Request, res: Response) {
 export async function getStorageMetadata(req: Request, res: Response) {
 	try {
 		const result = await getStorageMetadataService();
-		console.log(result.error);
-		console.log('-------------------');
-		console.log(result.data);
 		return res.status(result.status).json(result.data);
 	} catch (error) {
 		return throwError(

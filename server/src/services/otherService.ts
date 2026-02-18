@@ -63,21 +63,19 @@ export async function deleteAnyService(ids: string[]) {
 		const unknownIds = identifiedResults
 			.filter((item) => item.type === 'unknown')
 			.map((item) => item.id);
-		console.log('lol', identifiedResults);
 		for (const id of unknownIds) {
 			results.push({ id: id, error: 'id doesnt exist', deleted: false });
 		}
-
-		//const fileDeleteResult = await deleteFiles(fileIds);
-		//const folderDeleteResult = await deleteFolders(folderIds);
+		/* needed? forgein key is on CASCADE
 		const test = await getFullTree(folderIds);
 		const { allFileIds, allFolderIds } = test;
 		if (test.error || !allFileIds || !allFolderIds) {
 			return { error: 'error getting full tree' + test.error, status: 500 };
 		}
 		const cleanFolderIds = allFolderIds.filter((id) => !allFileIds.includes(id));
+		*/
 		const fileDeleteResult = await deleteFiles(fileIds); // only needs to delete files in root folder (root = folder which is given)
-		const folderDeleteResult = await deleteFolders(cleanFolderIds); // deletes all other files because of CASCADE
+		const folderDeleteResult = await deleteFolders(folderIds); // deletes all other files because of CASCADE (foreign key is on CASCADE)
 		if (fileDeleteResult.error || folderDeleteResult.error) {
 			return {
 				// idk if i should return data
