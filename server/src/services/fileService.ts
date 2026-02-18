@@ -36,7 +36,6 @@ async function checkFileExists(fileName: string, parentFolderId: string | null) 
 	}
 }
 
-// dont worry you need to give a folder name and then you receive all files in this folder with their data
 export async function getFilesService(parentName: string) {
 	try {
 		let actualId;
@@ -184,114 +183,6 @@ export async function createFileService(
 	}
 }
 
-/* idk if still needed
-need to check if still correct 
-async function createUploadedFileService(
-	fileName: string[],
-	parentFolderId: string | null,
-	generatedFileId: string[],
-	filePath: string[],
-	fileUrl: string[]
-) {
-	try {
-		const {
-			data: fileData,
-			error: fileError,
-			status: status
-		} = await supabase
-			.from('file')
-			.insert([
-				{
-					id: generatedFileId,
-					name: fileName,
-					parent_folder: parentFolderId,
-					file_path: filePath,
-					file_url: fileUrl,
-					status: 'pending'
-				}
-			])
-			.select();
-		if (fileError) {
-			return { error: 'couldnt create file in db ' + fileError.message, status };
-		}
-		return { data: fileData, status: status };
-	} catch (error) {
-		return {
-			error: 'couldnt create file ' + error,
-			status: 500
-		};
-	}
-}
-*/
-export async function deleteFileService(fileIds: Array<string>) {
-	try {
-		// does frontend know ids
-		// for now it does if not in future need to create get file id function
-		if (!fileIds || fileIds.length < 0 || fileIds === null) {
-			return {
-				status: 400,
-				error: 'No file IDs provided for deletion'
-			};
-		}
-
-		const results: (string | boolean)[] = [];
-		const anyDeleted: boolean[] = [];
-		// 1. gets  file 2. test if exists 3. deletes  file 4. give result in array
-		for (let i = 0; i < fileIds.length; i++) {
-			const currentId = fileIds[i];
-			// why not currentid replace with fileids[i] why doesnt it work
-			if (currentId === undefined || currentId === null) {
-				continue;
-			}
-			// delete file in db
-			const { data: deleteData, error: deleteError } = await supabase
-				.from('file')
-				.delete()
-				.eq('id', currentId)
-				.single();
-			console.log(deleteData);
-			if (deleteError) {
-				results.push(currentId, false);
-				anyDeleted.push(false);
-			} else {
-				results.push(currentId, true);
-				anyDeleted.push(true);
-			}
-		}
-		// logic for which status code to return
-		let delted: boolean | undefined;
-		let notDeleted: boolean | undefined;
-		for (let i = 0; i < anyDeleted.length; i++) {
-			if (anyDeleted[i] === true) {
-				delted = true;
-			} else if (anyDeleted[i] === false) {
-				notDeleted = false;
-			}
-		}
-		if (delted === true && notDeleted === false) {
-			return {
-				ids: results,
-				status: 207,
-				message: 'Some files were deleted, some were not.'
-			};
-		} else if (delted === true && notDeleted === undefined) {
-			return { ids: results, status: 200, message: 'All files were deleted successfully.' };
-		} else if (notDeleted === false && delted === undefined) {
-			return { ids: results, status: 404, message: 'No files were deleted.' };
-		}
-		return {
-			status: 500,
-			error: 'Unknown error occurred during file deletion'
-		};
-	} catch (error) {
-		const status = (error as SupabaseError).status || 500;
-		return {
-			error: 'couldnt delete files ' + error,
-			status: status
-		};
-	}
-}
-
 // path should change because file name changes but for now ok
 // url doesnt change it is unique like id
 export async function renameFileService(
@@ -432,15 +323,14 @@ function removeName(text: string): string {
 	return text.substring(lastDotIndex);
 }
 
-// create function for inserting url and path into already existing file entry
+// todo create function for inserting url and path into already existing file entry
 
-// create function which retrieves file size and type
+// todo create function which retrieves file size and type
 
 // create function which checks for pending dataset and deletes them after a certain time period
 // this function should have a pattern in which it repeats itself
 // const { data } = await supabase.from('file').delete().eq('status', 'pending')
-/*
-async function cleanUpPendingFiles() {
+/* async function cleanUpPendingFiles() {
 	try {
 		const { error } = await supabase.from('file').delete().eq('status', 'pending');
 		if (error) {
@@ -454,8 +344,7 @@ async function cleanUpPendingFiles() {
 
 async function getParentFolderId(parentFolderName: string | null) {
 	try {
-		if (parentFolderName === null || parentFolderName === undefined || parentFolderName == '') {
-			// does == needed cause === null = == '' right?
+		if (parentFolderName === null || parentFolderName === undefined) {
 			return { id: null };
 		}
 		const { data: folderId, error: fetchError } = await supabase

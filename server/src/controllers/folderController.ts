@@ -1,32 +1,8 @@
 import { type Request, type Response } from 'express';
-import {
-	createFolderSevice,
-	deleteFolderService,
-	renameFolderService
-} from '../services/folderService';
+import { createFolderSevice, renameFolderService } from '../services/folderService';
 import { throwError } from '../middlewares/errorHandler.js';
 
 // all without data saved only datasets in database changes no storage attached yet
-/* irrelevant cause why only get folders when you can do get all and then you could filter files and folders
-export async function getFolders(req: Request, res: Response) {
-	try {
-		const parentFolderName = req.body.folderName;
-		// no if undefined check because parent folder can be null --> root
-		const allFolders = await getFolderService(parentFolderName);
-		if (allFolders.error) {
-			throwError(
-				'folderController-getFolders',
-				'couldnt get folders!\n' + allFolders.error,
-				allFolders.status,
-				res
-			);
-		}
-		return res.status(allFolders.status).json(allFolders.data);
-	} catch (error) {
-		return throwError('folderController-getFolders', 'couldnt get folders \n' + error, 500, res);
-	}
-}
-*/
 
 export async function createFolder(req: Request, res: Response) {
 	try {
@@ -48,34 +24,6 @@ export async function createFolder(req: Request, res: Response) {
 		return throwError(
 			'folderController-createFolder',
 			'couldnt create folder \n' + error,
-			500,
-			res
-		);
-	}
-}
-
-// really needed if deleteany exists
-export async function deleteFolder(req: Request, res: Response) {
-	try {
-		const folderIds: string[] = req.body.ids;
-		if (!folderIds || !Array.isArray(folderIds) || folderIds.length === 0) {
-			return throwError('folderController-deleteFolder', 'No folder IDs provided', 400, res);
-		}
-		const deletedFolder = await deleteFolderService(folderIds);
-		if (deletedFolder.error) {
-			return throwError(
-				'folderController-deleteFolder',
-				'Error deleting folders: ' + deletedFolder.error,
-				deletedFolder.statusCode,
-				res
-			);
-		}
-		// could write which were delted which not
-		return res.status(deletedFolder.statusCode).json({ message: deletedFolder.message });
-	} catch (error) {
-		return throwError(
-			'folderController-deleteFolder',
-			'couldnt delete folders \n' + error,
 			500,
 			res
 		);

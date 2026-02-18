@@ -1,10 +1,8 @@
 import { Router } from 'express';
-import { createFolder, deleteFolder, renameFolder } from '../controllers/folderController.js';
+import { createFolder, renameFolder } from '../controllers/folderController.js';
 import authorizeMe from '../middlewares/authentication.js';
 import {
 	createFile,
-	deleteFiles,
-	getFiles,
 	renameFile,
 	//uploadFile,
 	uploadMultipleFiles
@@ -19,18 +17,19 @@ router.use(authorizeMe);
 //folder
 // router.get('/get-folders', getFolders);
 router.post('/create-folders', createFolder);
-router.delete('/delete-folders', deleteFolder);
+// router.delete('/delete-folders', deleteFolder); --> delete any exists
 router.put('/rename-folder', renameFolder);
+
 //file
-router.get('/get-files', getFiles);
+// router.get('/get-files', getFiles);
 router.post('/create-file', createFile); // for + button in frontend
-router.delete('/delete-files', deleteFiles); // need to test if still relevant after creating delete any
+// router.delete('/delete-files', deleteFiles);
 router.put('/rename-file', renameFile);
 
 //router.post('/upload-file', uploadFile);
 //router.post('/upload-file', uploadMiddleware.single('file'), uploadFile);
 router.post('/upload-multiple-files', uploadMiddleware.array('files'), uploadMultipleFiles);
-router.delete('/delete-any', deleteAny);
+router.delete('/delete-any', deleteAny); // maybe rename to delete
 router.post('/move-data', moveData);
 
 //other

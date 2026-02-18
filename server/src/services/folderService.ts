@@ -106,89 +106,12 @@ export async function createFolderSevice(name: string, parentId: string | null) 
 	}
 }
 
-// really needed if deleteany exists
-export async function deleteFolderService(folderId: Array<string>) {
-	try {
-		if (!folderId || folderId.length < 0 || folderId === null) {
-			return {
-				statusCode: 400,
-				error: 'No folder IDs provided for deletion'
-			};
-		}
-
-		const results: (string | boolean)[] = [];
-		const anyDeleted: boolean[] = [];
-		// 1. gets folder 2. test if exists 3. deletes folder 4. give result in array
-		for (let i = 0; i < folderId.length; i++) {
-			const currentId = folderId[i];
-			if (currentId === undefined || currentId === null) {
-				continue;
-			}
-			// check if correct
-			const { data: folder, error: fetchError } = await supabase
-				.from('folder')
-				.select('id')
-				.eq('id', currentId)
-				.single();
-
-			if (fetchError || !folder) {
-				results.push(currentId, false);
-				anyDeleted.push(false);
-				continue;
-			}
-			const { error: deleteError } = await supabase.from('folder').delete().eq('id', currentId);
-
-			if (deleteError) {
-				results.push(currentId, false);
-				anyDeleted.push(false);
-			} else {
-				results.push(currentId, true);
-				anyDeleted.push(true);
-			}
-		}
-		// logic for which status code to return
-		let delted: boolean | undefined = undefined;
-		let notDeleted: boolean | undefined = undefined;
-		for (let i = 0; i < anyDeleted.length; i++) {
-			if (anyDeleted[i] === true) {
-				delted = true;
-			} else if (anyDeleted[i] === false) {
-				notDeleted = false;
-			}
-		}
-		if (delted === true && notDeleted === false) {
-			return {
-				ids: results,
-				statusCode: 207,
-				message: 'Some folders were deleted, some were not.'
-			};
-		} else if (delted === true && notDeleted === undefined) {
-			return { ids: results, statusCode: 200, message: 'All folders were deleted successfully.' };
-		} else if (notDeleted === false && delted === undefined) {
-			console.log(results);
-			return { ids: results, statusCode: 404, message: 'No folders were deleted.' };
-		}
-		return {
-			statusCode: 500,
-			error: 'Unknown error occurred during folder deletion'
-		};
-	} catch (error) {
-		const statusCode = (error as SupabaseError).status || 500;
-		return {
-			statusCode: statusCode,
-			error: 'couldnt delete folders: ' + error
-		};
-	}
-}
-
 export async function renameFolderService(
 	id: number,
 	newName: string,
 	parentFolderId: string | null
 ) {
 	try {
-		// checks for existing name | if new name = old name --> error 409
-
 		const folderExists = await checkFolderExists(newName, parentFolderId);
 		if (folderExists.exists) {
 			return { error: folderExists.error, status: folderExists.statusCode };

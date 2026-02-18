@@ -233,7 +233,6 @@ async function getFullTree(initialFolderIds: string[]) {
 	}
 }
 
-// const generatedFileId = crypto.randomUUID(); for later maybe
 export async function moveDataService(
 	oldParentFolderId: string,
 	newParentFolderId: string,
