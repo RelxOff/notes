@@ -24,14 +24,14 @@ export async function createFile(req: Request, res: Response) {
 		if (newFile.error) {
 			return throwError(
 				'fileController-createFile',
-				'couldnt create file!\n' + newFile.error,
+				'couldnt create file!' + newFile.error,
 				newFile.status,
 				res
 			);
 		}
 		return res.status(newFile.status).json(newFile.data);
 	} catch (error) {
-		return throwError('fileController-createFile', 'couldnt create file \n' + error, 500, res);
+		return throwError('fileController-createFile', 'couldnt create file ' + error, 500, res);
 	}
 }
 
@@ -61,7 +61,7 @@ export async function renameFile(req: Request, res: Response) {
 		}
 		return res.status(renamedFile.status).json(renamedFile.data);
 	} catch (error) {
-		return throwError('fileController-renameFile', 'couldnt rename file \n' + error, 500, res);
+		return throwError('fileController-renameFile', 'couldnt rename file ' + error, 500, res);
 	}
 }
 /*
@@ -76,14 +76,14 @@ export async function uploadFile(req: Request, res: Response) {
 		if (uploadedFile.error) {
 			return throwError(
 				'fileController-uploadFile',
-				'couldnt upload file \n' + uploadedFile.error,
+				'couldnt upload file ' + uploadedFile.error,
 				uploadedFile.status,
 				res
 			);
 		}
 		return res.status(uploadedFile.status).json({ message: 'File uploaded successfully!' });
 	} catch (error) {
-		return throwError('fileController-uploadFile', 'couldnt upload file \n' + error, 500, res);
+		return throwError('fileController-uploadFile', 'couldnt upload file ' + error, 500, res);
 	}
 }
 */
@@ -100,13 +100,13 @@ export async function uploadMultipleFiles(req: Request, res: Response) {
 		if (uploadedFile.error) {
 			return throwError(
 				'fileController-uploadFile',
-				'couldnt upload file \n' + uploadedFile.error,
+				'couldnt upload file ' + uploadedFile.error,
 				uploadedFile.status,
 				res
 			);
 		}
 		return res.status(uploadedFile.status).json({ message: 'File uploaded successfully!' });
 	} catch (error) {
-		return throwError('fileController-uploadFile', 'couldnt upload file \n' + error, 500, res);
+		return throwError('fileController-uploadFile', 'couldnt upload file ' + error, 500, res);
 	}
 }

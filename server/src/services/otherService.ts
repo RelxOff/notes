@@ -8,26 +8,25 @@ export async function getAllDataService(parentName: string) {
 	try {
 		const allFolders = await getFolderService(parentName);
 		if (allFolders.error) {
-			return { error: 'coudlnt get folders \n' + allFolders.error, status: allFolders.status };
+			return { error: 'coudlnt get folders ' + allFolders.error, status: allFolders.status };
 		}
 
 		const allFiles = await getFilesService(parentName);
 		if (allFiles.error) {
-			return { error: 'couldnt get files \n' + allFiles.error, status: allFiles.status };
+			return { error: 'couldnt get files ' + allFiles.error, status: allFiles.status };
 		}
 
 		return { data: { folder: allFolders.data, files: allFiles.data }, status: 200 };
 	} catch (error) {
 		return {
-			error: 'couldnt get data \n' + error,
+			error: 'couldnt get data ' + error,
 			status: 500
 		};
 	}
 }
 
 // todo first check how many should be deleted then either delete only one file or one folder ...
-// todo if only one folder is deleted you dont need to check children because CASCADE --> check if all is needed because of CASCADE
-// maybe update it so you get name not id and then get id from db request via name
+// like check if fileid.length and folderid.length are = 1 then either deletefile() or deletefolder() but is this better or would this increase compute
 export async function deleteAnyService(ids: string[]) {
 	try {
 		if (!ids || ids.length < 0 || ids === null) {
@@ -139,7 +138,7 @@ async function deleteFiles(ids: string[]) {
 
 async function deleteFilesData(ids: string[]) {
 	try {
-		const { data, error } = await supabase.from('file').delete().in('id', ids);
+		const { data, error } = await supabase.from('file').delete().in('id', ids).select();
 
 		if (error) {
 			return { error: error.message, status: 500 };
@@ -185,7 +184,7 @@ async function deleteFolders(ids: string[]) {
 }
 async function deleteFoldersData(ids: string[]) {
 	try {
-		const { data, error } = await supabase.from('folder').delete().in('id', ids);
+		const { data, error } = await supabase.from('folder').delete().in('id', ids).select();
 
 		if (error) {
 			return { error: error.message, status: 500 };

@@ -21,12 +21,7 @@ export async function createFolder(req: Request, res: Response) {
 		}
 		return res.status(newFolder.statusCode).json(newFolder.data);
 	} catch (error) {
-		return throwError(
-			'folderController-createFolder',
-			'couldnt create folder \n' + error,
-			500,
-			res
-		);
+		return throwError('folderController-createFolder', 'couldnt create folder ' + error, 500, res);
 	}
 }
 
@@ -50,11 +45,6 @@ export async function renameFolder(req: Request, res: Response) {
 		}
 		return res.status(serviceResult.status).json(serviceResult.data);
 	} catch (error) {
-		return throwError(
-			'folderController-renameFolder',
-			'couldnt rename folder \n' + error,
-			500,
-			res
-		);
+		return throwError('folderController-renameFolder', 'couldnt rename folder ' + error, 500, res);
 	}
 }
