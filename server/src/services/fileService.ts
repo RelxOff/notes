@@ -371,9 +371,9 @@ export async function uploadMultipleFilesService(
 	parentFolder: string | null = null
 ) {
 	try {
-		// creat url and path after database entry
-		// const filePath: string[] = [`FileStorage//${generatedFileId}`];
-		// const fileUrl: string[] = [`place holder url.com//${generatedFileId}`]; //supabase.storage.from('FileStorage').getPublicUrl(id).data.publicUrl; <-- supabase
+		if (!files || files.length === 0) {
+			return { error: 'no file to upload', status: 400 };
+		}
 		const parentFolderId = await getParentFolderId(parentFolder);
 		const generatedFileId: string[] = [];
 		const fileNameWithoutExt: string[] = [];

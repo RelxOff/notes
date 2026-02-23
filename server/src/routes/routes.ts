@@ -11,7 +11,8 @@ import {
 	getAllData,
 	deleteAny,
 	moveData,
-	getStorageMetadata
+	getStorageMetadata,
+	getId
 } from '../controllers/otherController.js';
 import { uploadMiddleware } from '../middlewares/multer.js';
 
@@ -39,5 +40,7 @@ router.delete('/delete-any', deleteAny); // maybe rename to delete
 router.post('/move-data', moveData);
 router.get('/getAll', getAllData);
 router.get('/getStorageMetadata', getStorageMetadata);
+
+router.get('/getId/:id', getId);
 
 export default router;

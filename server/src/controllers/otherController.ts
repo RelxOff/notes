@@ -10,10 +10,7 @@ import {
 export async function getAllData(req: Request, res: Response) {
 	try {
 		let parentFolderName = req.body.parentFolderName;
-		/*
-		if (!parentFolderName) {
-			throwError('otherController-getAllData', 'parent folder name is required', 400, res);
-		} else */ if (parentFolderName == '') {
+		if (parentFolderName == '') {
 			parentFolderName = null;
 		}
 		const allData = await getAllDataService(parentFolderName);
@@ -81,4 +78,15 @@ export async function getStorageMetadata(req: Request, res: Response) {
 			res
 		);
 	}
+}
+
+export async function getId(req: Request, res: Response) {
+	console.log(req);
+	const { id } = req.params;
+
+	if (!id) {
+		return res.status(400).json({ error: 'No ID provided in path' });
+	}
+	console.log('Gesuchte ID:', id);
+	return res.status(200).json({ id: id });
 }

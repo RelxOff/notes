@@ -6,8 +6,9 @@ export function throwError(
 	statusCode: number,
 	res: Response
 ) {
+	// get error data
 	const status = statusCode || 500;
 	console.error(`[${origin}]:`, errorMessage);
-
+	// return error data
 	return res?.status(status).json({ error: errorMessage });
 }

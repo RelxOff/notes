@@ -64,30 +64,7 @@ export async function renameFile(req: Request, res: Response) {
 		return throwError('fileController-renameFile', 'couldnt rename file ' + error, 500, res);
 	}
 }
-/*
-export async function uploadFile(req: Request, res: Response) {
-	try {
-		if (!req.file || !req.body.data) {
-			return throwError('fileController-uploadFile', 'No file uploaded', 400, res);
-		}
-		// data from body is string when sent from frontend as form-data so convert it to json
-		const metadata = typeof req.body.data === 'string' ? JSON.parse(req.body.data) : req.body.data;
-		const uploadedFile = await uploadFileService(req.file, metadata.parentFolder);
-		if (uploadedFile.error) {
-			return throwError(
-				'fileController-uploadFile',
-				'couldnt upload file ' + uploadedFile.error,
-				uploadedFile.status,
-				res
-			);
-		}
-		return res.status(uploadedFile.status).json({ message: 'File uploaded successfully!' });
-	} catch (error) {
-		return throwError('fileController-uploadFile', 'couldnt upload file ' + error, 500, res);
-	}
-}
-*/
-// todo upload of single and multiple files merge into 1 function
+
 export async function uploadMultipleFiles(req: Request, res: Response) {
 	try {
 		if (!req.files || !req.body.data) {
@@ -97,6 +74,7 @@ export async function uploadMultipleFiles(req: Request, res: Response) {
 		const files = req.files as Express.Multer.File[];
 		const metadata = typeof req.body.data === 'string' ? JSON.parse(req.body.data) : req.body.data;
 		const uploadedFile = await uploadMultipleFilesService(files, metadata.parentFolder);
+		console.log(uploadedFile.error);
 		if (uploadedFile.error) {
 			return throwError(
 				'fileController-uploadFile',
@@ -105,6 +83,7 @@ export async function uploadMultipleFiles(req: Request, res: Response) {
 				res
 			);
 		}
+
 		return res.status(uploadedFile.status).json({ message: 'File uploaded successfully!' });
 	} catch (error) {
 		return throwError('fileController-uploadFile', 'couldnt upload file ' + error, 500, res);
