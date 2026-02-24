@@ -42,6 +42,11 @@
         --willow-text: #dcdcdc;   
         --willow-accent: #4a90e2;
     }
+    :global(html, body) {
+        height: 100%; /* Wichtig für die Prozent-Referenz */
+        margin: 0;
+        padding: 0;
+    }
     :global(body) {
         margin: 0;
         padding: 0;

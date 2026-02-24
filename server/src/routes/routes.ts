@@ -12,7 +12,7 @@ import {
 	deleteAny,
 	moveData,
 	getStorageMetadata,
-	getId
+	getFolderInfo
 } from '../controllers/otherController.js';
 import { uploadMiddleware } from '../middlewares/multer.js';
 
@@ -41,6 +41,7 @@ router.post('/move-data', moveData);
 router.get('/getAll', getAllData);
 router.get('/getStorageMetadata', getStorageMetadata);
 
-router.get('/getId/:id', getId);
+router.get('/geFolderInfo/:id', getFolderInfo);
+router.get('/geFolderInfo/', getFolderInfo); //so /:id can be null
 
 export default router;

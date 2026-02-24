@@ -4,7 +4,8 @@ import {
 	getAllDataService,
 	deleteAnyService,
 	moveDataService,
-	getStorageMetadataService
+	getStorageMetadataService,
+	getFolderInfoService
 } from '../services/otherService.js';
 
 export async function getAllData(req: Request, res: Response) {
@@ -80,13 +81,17 @@ export async function getStorageMetadata(req: Request, res: Response) {
 	}
 }
 
-export async function getId(req: Request, res: Response) {
-	console.log(req);
-	const { id } = req.params;
-
-	if (!id) {
-		return res.status(400).json({ error: 'No ID provided in path' });
+export async function getFolderInfo(req: Request, res: Response) {
+	try {
+		const id = (req.params.id as string) || null;
+		const folderInfoResult = await getFolderInfoService(id);
+		return res.status(200).json(folderInfoResult);
+	} catch (error) {
+		return throwError(
+			'otherController-getFolderInfo',
+			'couldnt get folder info: ' + error,
+			500,
+			res
+		);
 	}
-	console.log('Gesuchte ID:', id);
-	return res.status(200).json({ id: id });
 }

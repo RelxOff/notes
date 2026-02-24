@@ -298,6 +298,7 @@ export async function getStorageMetadataService() {
 
 	const row = data[0];
 
+	// todo only calculates to mb not to gb and more
 	//add calculate mb
 	const metrics: StorageMetrics = {
 		...row,
@@ -390,3 +391,124 @@ async function getId(names: string[]) {
 		
 }
 */
+
+export async function getFolderInfoService(folderId: string | null) {
+	try {
+		const numberOfChildItems = await getItemCountInFolder(folderId);
+		if (numberOfChildItems.data) {
+			const fullTree = await getFullTree(numberOfChildItems.data.folders.ids);
+
+			// merges 2 arrays into 1 with fallback || and ... is so it is an array not an object array
+			// set is no duplicates and array.from is so its an array
+			const finalFolderIds = Array.from(
+				new Set([
+					...(numberOfChildItems.data?.folders?.ids || []),
+					...(fullTree?.allFolderIds || [])
+				])
+			);
+			const finalFileIds = Array.from(
+				new Set([...(numberOfChildItems.data?.files?.ids || []), ...(fullTree?.allFileIds || [])])
+			);
+
+			const sum = finalFileIds.length + finalFolderIds.length;
+			const sizeResult = await getStorageFileSize(finalFileIds);
+			if (sizeResult.error) {
+				return { error: sizeResult.error, status: sizeResult.status };
+			}
+			return { data: { folderSize: sizeResult, childrenCount: sum } };
+		}
+	} catch (error) {
+		return {
+			error: 'something went wrong while getting folder info (getFolderInfoService) ' + error,
+			status: 500
+		};
+	}
+}
+// : is default value
+function formatBytes(bytes: number, decimals: number = 2): string {
+	if (bytes === 0) return '0 Bytes';
+	// 1KB = 1024 bits
+	const k = 1024;
+	// if decimals less than 0 --> 0 (following is after the ?) if decimals = 0 --> if decimals > 0 --> decimals
+	const dm = decimals < 0 ? 0 : decimals;
+	// interface
+	const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB', 'PB'];
+	// calculates how oft bytes can be divided by 1024 so bytes/ 1024 and then the result of this / 1024 an so on
+	// and then based on how oft it can be divided the size tag is given (--> in sizes array)
+	const i = Math.floor(Math.log(bytes) / Math.log(k));
+	// math.pow --> divides bytes by 10124 by the power of i (size)
+	// --> removes numbers to desired decimal
+	// --> add size interface
+	return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+}
+
+async function getStorageFileSize(fileIds: string[]) {
+	try {
+		const { data, error } = await supabase.storage.from('FileStorage').list();
+
+		if (error) throw error;
+		if (!data) return { total: 0, formatted: '0 Bytes' };
+		// data is reduced to the ids	which are also in fileIds
+		// acc (accumulator | temporary variable) is a variable which starts on 0 and then to it is added every size of the file
+		// acc = totalSizeBytes at the end
+		// file is the object in the data array which is currently edited/ used
+		const totalSizeBytes = data.reduce((acc, file) => {
+			if (fileIds.includes(file.name)) {
+				return acc + (file.metadata?.size || 0);
+			}
+			return acc;
+		}, 0);
+		// format size to readable format
+		return {
+			total: totalSizeBytes,
+			formatted: formatBytes(totalSizeBytes),
+			status: 200
+		};
+	} catch (error) {
+		return { error, status: 500 };
+	}
+}
+
+async function getItemCountInFolder(folderId: string | null) {
+	try {
+		// count exact counts the rows with the given filter in the database
+		const fileQuery = supabase.from('file').select('id', { count: 'exact' });
+		const folderQuery = supabase.from('folder').select('id', { count: 'exact' });
+
+		if (folderId === null) {
+			fileQuery.is('parent_folder', null);
+			folderQuery.is('parent_folder', null);
+		} else {
+			fileQuery.eq('parent_folder', folderId);
+			folderQuery.eq('parent_folder', folderId);
+		}
+		// execute all queries at once
+		const [filesResult, foldersResult] = await Promise.all([fileQuery, folderQuery]);
+
+		if (filesResult.error) throw filesResult.error;
+		if (foldersResult.error) throw foldersResult.error;
+
+		// extract ids
+		const fileIds = filesResult.data?.map((f) => f.id) || [];
+		const folderIds = foldersResult.data?.map((f) => f.id) || [];
+
+		const totalItems = (filesResult.count || 0) + (foldersResult.count || 0);
+
+		return {
+			data: {
+				total: totalItems,
+				files: {
+					count: filesResult.count || 0,
+					ids: fileIds
+				},
+				folders: {
+					count: foldersResult.count || 0,
+					ids: folderIds
+				}
+			},
+			status: 200
+		};
+	} catch (error) {
+		return { data: null, error: 'Could not get items: ' + error, status: 500 };
+	}
+}
