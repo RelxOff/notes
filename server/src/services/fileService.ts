@@ -365,7 +365,12 @@ async function getParentFolderId(parentFolderName: string | null) {
 	}
 }
 
-// todo update so folders can be uploaded
+// todo update so folders can be uploaded (--> idk if you can from svar tool / idk if they accept folders)
+// todo upadte response format
+/*{
+    "id": "/original-5033763-2.jpg", // create own id and / is for file path
+    "name": "original-5033763-2.jpg"
+}*/
 export async function uploadMultipleFilesService(
 	files: Express.Multer.File[],
 	parentFolder: string | null = null

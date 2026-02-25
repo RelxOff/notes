@@ -7,9 +7,13 @@ import {
 	uploadMultipleFilesService
 } from '../services/fileService.js';
 
-// all without data saved only datasets in database changes no storage attached yet
-
 // need to find out what the parent folder is (in backend) less user input = more secure (check if possible to do in backend)
+
+// todo update req format id is in path (parameter) name and type is payload (mimetype get based on name bc name always with .txt )
+/*{ payload example dont forgett parameter 
+  name: "New name",
+  type: "file"
+}*/
 export async function createFile(req: Request, res: Response) {
 	try {
 		if (!req.body.fileName || !req.body.parentFolder) {
@@ -64,7 +68,14 @@ export async function renameFile(req: Request, res: Response) {
 		return throwError('fileController-renameFile', 'couldnt rename file ' + error, 500, res);
 	}
 }
+// todo update req format id in path (parameter) file(binary) and name are in payload
+// example idk what this is and idk what is meant with this "If you want to upload multiple files simultaneously, they will be sent one file per request."
+/*------WebKitFormBoundarylGvmmaWylhmBcS80
+Content-Disposition: form-data; name="file"; filename="original-5033763-2.jpg"
+Content-Type: image/jpeg
 
+
+------WebKitFormBoundarylGvmmaWylhmBcS80*/
 export async function uploadMultipleFiles(req: Request, res: Response) {
 	try {
 		if (!req.files || !req.body.data) {

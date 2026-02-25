@@ -8,11 +8,12 @@ import {
 	uploadMultipleFiles
 } from '../controllers/fileController.js';
 import {
-	getAllData,
+	getAllDataInFolder,
 	deleteAny,
 	moveData,
 	getStorageMetadata,
-	getFolderInfo
+	getFolderInfo,
+	getAllData
 } from '../controllers/otherController.js';
 import { uploadMiddleware } from '../middlewares/multer.js';
 
@@ -38,7 +39,8 @@ router.put('/rename-file', renameFile);
 router.post('/upload-multiple-files', uploadMiddleware.array('files'), uploadMultipleFiles);
 router.delete('/delete-any', deleteAny); // maybe rename to delete
 router.post('/move-data', moveData);
-router.get('/getAll', getAllData);
+router.get('/get-all-data-in-folder', getAllDataInFolder);
+router.get('/get-all-data', getAllData);
 router.get('/getStorageMetadata', getStorageMetadata);
 
 router.get('/geFolderInfo/:id', getFolderInfo);

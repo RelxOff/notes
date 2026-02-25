@@ -1,0 +1,1180 @@
+{
+  "info": {
+    "_postman_id": "768ebbe0-012a-44d0-9cf3-c83a46ae512e",
+    "name": "Notes_API_Tester",
+    "description": "Filemanager API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "folderRequests",
+      "item": [
+        {
+          "name": "createFolder",
+          "id": "403a6a9b-e657-4786-973e-23ebf8902f5c",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IlRlc3RVc2VyIn0.7nFQ7vaW8z-ulvBVDCtQcT-4reLByWCH9gZLwGeiZaQ",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"Mein neuer Ordnerd1122221\",\r\n    \"parentId\": null\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:3000/api/create-folders",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "create-folders"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "renameFolder",
+          "id": "ffcf4ed7-ea5f-415f-9e44-634fddc3706a",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IlRlc3RVc2VyIn0.7nFQ7vaW8z-ulvBVDCtQcT-4reLByWCH9gZLwGeiZaQ",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"folderId\": \"429c0663-3031-402e-b40e-e7bc6db1f0ea\",\r\n    \"newName\": \"newNameTest112\",\r\n    \"parentFolderId\": null\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:3000/api/rename-folder",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "rename-folder"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "moveFolders",
+          "id": "c4d80419-716a-4e41-ab7e-56d3553a4e42",
+          "request": {
+            "method": "POST",
+            "header": []
+          },
+          "response": []
+        }
+      ],
+      "id": "a8ba224d-9cf4-48f7-af33-355dcc0c6b80"
+    },
+    {
+      "name": "fileRequests",
+      "item": [
+        {
+          "name": "upload",
+          "item": [
+            {
+              "name": "uploadFiles_mp4_1",
+              "id": "8dd181f6-19d0-425d-93e4-11691cdaa37e",
+              "protocolProfileBehavior": {
+                "disabledSystemHeaders": {}
+              },
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IlRlc3RVc2VyIn0.7nFQ7vaW8z-ulvBVDCtQcT-4reLByWCH9gZLwGeiZaQ",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "data",
+                      "value": "{ \"parentFolder\":  null}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "file",
+                      "value": "",
+                      "type": "text"
+                    },
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "src": [
+                        "/C:/$Santis/notes/test_data/Big_Buck_Bunny_1080_10s_1MB.mp4",
+                        "/C:/$Santis/notes/test_data/Big_Buck_Bunny_1080_10s_1MB.mp4"
+                      ]
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "http://localhost:3000/api/upload-multiple-files",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "3000",
+                  "path": [
+                    "api",
+                    "upload-multiple-files"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "uploadFiles_mp4_2",
+              "id": "ad322ac6-9c9d-46c6-9c0c-d908fa90c1b7",
+              "protocolProfileBehavior": {
+                "disabledSystemHeaders": {}
+              },
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IlRlc3RVc2VyIn0.7nFQ7vaW8z-ulvBVDCtQcT-4reLByWCH9gZLwGeiZaQ",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "data",
+                      "value": "{ \"parentFolder\": \"parentFolder\" }",
+                      "type": "text"
+                    },
+                    {
+                      "key": "file",
+                      "value": "",
+                      "type": "text"
+                    },
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "src": "/C:/Users/doeme/Downloads/test_data/Big_Buck_Bunny_1080_10s_1MB_test2.mp4"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "http://localhost:3000/api/upload-multiple-files",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "3000",
+                  "path": [
+                    "api",
+                    "upload-multiple-files"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "uploadFiles_mp4_3",
+              "id": "3f33faf3-b3a9-4071-8158-57a09947d074",
+              "protocolProfileBehavior": {
+                "disabledSystemHeaders": {}
+              },
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IlRlc3RVc2VyIn0.7nFQ7vaW8z-ulvBVDCtQcT-4reLByWCH9gZLwGeiZaQ",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "data",
+                      "value": "{ \"parentFolder\": \"parentFolder\" }",
+                      "type": "text"
+                    },
+                    {
+                      "key": "file",
+                      "value": "",
+                      "type": "text"
+                    },
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "src": "/C:/Users/doeme/Downloads/test_data/Big_Buck_Bunny_1080_10s_1MB_test3.mp4"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "http://localhost:3000/api/upload-multiple-files",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "3000",
+                  "path": [
+                    "api",
+                    "upload-multiple-files"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "uploadFiles_mp4_4",
+              "id": "d4caf902-ab1b-4a26-9c9d-7ee9b92f1adb",
+              "protocolProfileBehavior": {
+                "disabledSystemHeaders": {}
+              },
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IlRlc3RVc2VyIn0.7nFQ7vaW8z-ulvBVDCtQcT-4reLByWCH9gZLwGeiZaQ",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "data",
+                      "value": "{ \"parentFolder\": \"\" }",
+                      "type": "text"
+                    },
+                    {
+                      "key": "file",
+                      "value": "",
+                      "type": "text"
+                    },
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "src": []
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "http://localhost:3000/api/upload-multiple-files",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "3000",
+                  "path": [
+                    "api",
+                    "upload-multiple-files"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "uploadFiles_mp4_5",
+              "id": "5ee820c2-167d-413d-9ca0-9de98141d3ec",
+              "protocolProfileBehavior": {
+                "disabledSystemHeaders": {}
+              },
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IlRlc3RVc2VyIn0.7nFQ7vaW8z-ulvBVDCtQcT-4reLByWCH9gZLwGeiZaQ",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "data",
+                      "value": "{ \"parentFolder\": \"parentFolder\" }",
+                      "type": "text"
+                    },
+                    {
+                      "key": "file",
+                      "value": "",
+                      "type": "text"
+                    },
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "src": "/C:/Users/doeme/Downloads/test_data/Big_Buck_Bunny_1080_10s_1MB_test5.mp4"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "http://localhost:3000/api/upload-multiple-files",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "3000",
+                  "path": [
+                    "api",
+                    "upload-multiple-files"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "uploadFiles_txt_1",
+              "id": "391fb951-f644-4e24-9c24-448020811e9e",
+              "protocolProfileBehavior": {
+                "disabledSystemHeaders": {}
+              },
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IlRlc3RVc2VyIn0.7nFQ7vaW8z-ulvBVDCtQcT-4reLByWCH9gZLwGeiZaQ",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "data",
+                      "value": "{ \"parentFolder\": \"parentFolder\" }",
+                      "type": "text"
+                    },
+                    {
+                      "key": "file",
+                      "value": "",
+                      "type": "text"
+                    },
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "src": "/C:/Users/doeme/Downloads/test_data/textdokument_1.txt"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "http://localhost:3000/api/upload-multiple-files",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "3000",
+                  "path": [
+                    "api",
+                    "upload-multiple-files"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "uploadFiles_zip_1",
+              "id": "9aa416c6-8c9b-42ba-8bed-44bda274000e",
+              "protocolProfileBehavior": {
+                "disabledSystemHeaders": {}
+              },
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IlRlc3RVc2VyIn0.7nFQ7vaW8z-ulvBVDCtQcT-4reLByWCH9gZLwGeiZaQ",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "data",
+                      "value": "{ \"parentFolder\": \"parentFolder\" }",
+                      "type": "text"
+                    },
+                    {
+                      "key": "file",
+                      "value": "",
+                      "type": "text"
+                    },
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "src": "/C:/Users/doeme/Downloads/test_data/zip_1.zip"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "http://localhost:3000/api/upload-multiple-files",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "3000",
+                  "path": [
+                    "api",
+                    "upload-multiple-files"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "upload multiple",
+              "id": "94ddf876-bfb4-45fd-a838-67d89d1f9154",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IlRlc3RVc2VyIn0.7nFQ7vaW8z-ulvBVDCtQcT-4reLByWCH9gZLwGeiZaQ",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "data",
+                      "value": "{ \"parentFolder\": null }",
+                      "type": "text"
+                    },
+                    {
+                      "key": "files",
+                      "value": "",
+                      "type": "text"
+                    },
+                    {
+                      "key": "files",
+                      "type": "file",
+                      "src": []
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "http://localhost:3000/api/upload-multiple-files",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "3000",
+                  "path": [
+                    "api",
+                    "upload-multiple-files"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ],
+          "id": "a20f4d32-f387-4250-a749-f492765b2eda"
+        },
+        {
+          "name": "createFile",
+          "id": "45902be8-979f-4baf-8bf8-68a7d2e4dde9",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IlRlc3RVc2VyIn0.7nFQ7vaW8z-ulvBVDCtQcT-4reLByWCH9gZLwGeiZaQ",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"fileName\": \"test.txt\",\r\n    \"parentFolder\": \"parentFolder\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:3000/api/create-file",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "create-file"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "renameFile",
+          "id": "88267f73-e0a6-4dec-8532-cbff741831b2",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IlRlc3RVc2VyIn0.7nFQ7vaW8z-ulvBVDCtQcT-4reLByWCH9gZLwGeiZaQ",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"oldName\": \"test\",\r\n    \"newName\": \"test1\",\r\n    \"parentFolderName\": \"9d6ec3dd-5db9-433d-8eae-67692f270c49\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:3000/api/rename-file",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "rename-file"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "copyFiles",
+          "id": "d4cae9d5-a9ab-46ce-9b2c-123fcce7eb47",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IlRlc3RVc2VyIn0.7nFQ7vaW8z-ulvBVDCtQcT-4reLByWCH9gZLwGeiZaQ",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": []
+          },
+          "response": []
+        }
+      ],
+      "id": "5d5645e7-65b3-4d55-a6fe-1800e4aca921"
+    },
+    {
+      "name": "archive",
+      "item": [
+        {
+          "name": "getAllFolders",
+          "id": "c83bad0d-7eee-41d0-a499-0029da40c327",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IlRlc3RVc2VyIn0.7nFQ7vaW8z-ulvBVDCtQcT-4reLByWCH9gZLwGeiZaQ",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"folderName\": \"9d6ec3dd-5db9-433d-8eae-67692f270c49\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:3000/api/get-folders",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "get-folders"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "deleteFolders",
+          "id": "ec5e47af-371c-4a6f-9bb8-d7f9583e4af1",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IlRlc3RVc2VyIn0.7nFQ7vaW8z-ulvBVDCtQcT-4reLByWCH9gZLwGeiZaQ",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"ids\":[\"75ba20a4-e005-462f-8204-668dcf2ba0fc\"]\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:3000/api/delete-folders",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "delete-folders"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "getAllFiles",
+          "id": "b6fd843f-c259-42ce-9443-74458f96faf1",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IlRlc3RVc2VyIn0.7nFQ7vaW8z-ulvBVDCtQcT-4reLByWCH9gZLwGeiZaQ",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"Big_Buck_Bunny_1080_10s_1MB\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:3000/api/get-files",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "get-files"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "deleteFiles",
+          "id": "1cbc8115-aa3d-477f-a375-8680cb5e8740",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IlRlc3RVc2VyIn0.7nFQ7vaW8z-ulvBVDCtQcT-4reLByWCH9gZLwGeiZaQ",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"ids\":[\"296ac4d9-deab-4b62-ac30-854ad916d090\", \"1e08dad8-138d-41af-ac1a-b111d17e9acf\"]\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:3000/api/delete-files",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "delete-files"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "uploadFolder",
+          "id": "2591f45d-38d6-4212-84c8-13bd00ab051d",
+          "request": {
+            "method": "POST",
+            "header": []
+          },
+          "response": []
+        },
+        {
+          "name": "copyFolders",
+          "id": "d779d147-2a34-438d-8f40-ebaec0a6673f",
+          "request": {
+            "method": "POST",
+            "header": []
+          },
+          "response": []
+        }
+      ],
+      "id": "d35691a3-e579-4f9f-9a92-386c365c36ed"
+    },
+    {
+      "name": "getFodlerInfo",
+      "item": [
+        {
+          "name": "getFolderInfo Null",
+          "id": "a6437944-6692-4086-91b1-86afd03bc9e9",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IlRlc3RVc2VyIn0.7nFQ7vaW8z-ulvBVDCtQcT-4reLByWCH9gZLwGeiZaQ",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": ""
+            },
+            "url": {
+              "raw": "http://localhost:3000/api/geFolderInfo/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "geFolderInfo",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "getFolderInfo",
+          "id": "371eaa22-674d-4c18-837a-fcccaba4362d",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IlRlc3RVc2VyIn0.7nFQ7vaW8z-ulvBVDCtQcT-4reLByWCH9gZLwGeiZaQ",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": ""
+            },
+            "url": {
+              "raw": "http://localhost:3000/api/geFolderInfo/:var",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "geFolderInfo",
+                ":var"
+              ],
+              "variable": [
+                {
+                  "key": "var",
+                  "value": "fa017847-1f3e-4606-a45c-bac37c7974d9"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "id": "c1d86114-0362-4737-ae02-5584b3773c3d"
+    },
+    {
+      "name": "moveData",
+      "id": "d9fb3d3f-d16b-4002-ac72-c2327db69576",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IlRlc3RVc2VyIn0.7nFQ7vaW8z-ulvBVDCtQcT-4reLByWCH9gZLwGeiZaQ",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"oldParentFolderId\": \"9d6ec3dd-5db9-433d-8eae-67692f270c49\",\r\n    \"newParentFolderId\": null,\r\n    \"idsToMove\": [\"296ac4d9-deab-4b62-ac30-854ad916d090\"]\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/move-data",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "move-data"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "getStorageData",
+      "id": "883b0bd3-defc-47b1-85a9-794c202b3ad2",
+      "protocolProfileBehavior": {
+        "disableBodyPruning": true
+      },
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IlRlc3RVc2VyIn0.7nFQ7vaW8z-ulvBVDCtQcT-4reLByWCH9gZLwGeiZaQ",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": ""
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/getStorageMetadata",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "getStorageMetadata"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "delete any",
+      "id": "20a756a5-5e29-406d-8f9f-61fc2244462d",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IlRlc3RVc2VyIn0.7nFQ7vaW8z-ulvBVDCtQcT-4reLByWCH9gZLwGeiZaQ",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "DELETE",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"ids\":[\"b354b925-a474-4346-9817-22d6415e54c0\", \"a0204195-f93e-4fdd-aa55-e9af3d232d16\"]\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/delete-any",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "delete-any"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "getAllDataInFolder",
+      "id": "23e971dc-2030-4ece-aaac-9acd3971beed",
+      "protocolProfileBehavior": {
+        "disableBodyPruning": true
+      },
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IlRlc3RVc2VyIn0.7nFQ7vaW8z-ulvBVDCtQcT-4reLByWCH9gZLwGeiZaQ",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"parentFolderName\": \"\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/get-all-data-in-folder",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "get-all-data-in-folder"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "getAllData",
+      "id": "6a199ebf-8853-42d3-914f-29d48f0a9839",
+      "protocolProfileBehavior": {
+        "disableBodyPruning": true
+      },
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IlRlc3RVc2VyIn0.7nFQ7vaW8z-ulvBVDCtQcT-4reLByWCH9gZLwGeiZaQ",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"parentFolderName\": \"\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/get-all-data",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "get-all-data"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IlRlc3RVc2VyIn0.7nFQ7vaW8z-ulvBVDCtQcT-4reLByWCH9gZLwGeiZaQ",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "id": "701b7ef8-fb8f-4d29-a497-6a56896ccc53",
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "id": "def60ecc-ca65-489e-9265-ef3e39b7a48a",
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "id": "3c31672b-5c89-49f1-893a-98255d8bbe23",
+      "key": "supabase_secret_key",
+      "value": ""
+    },
+    {
+      "id": "3bb129ac-54f1-43c9-abab-b81723a17cfd",
+      "key": "serete_jwt_key",
+      "value": ""
+    }
+  ]
+}

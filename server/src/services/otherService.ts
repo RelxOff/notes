@@ -3,8 +3,55 @@ import { getFilesService } from './fileService';
 import { supabase } from '..';
 import { type DeleteResult, type StorageMetrics } from '../interfaces/interface';
 
+// todo response format
+/*[
+    { // the folder object
+        "count": 17,
+        "lazy": true,
+        "date": "2024-04-03 16:24:52",
+        "value": "Books",
+        "id": "/Books", //<-- its a path as id need to create it instead of just giving back id //todo create function for this
+        "type": "folder"
+    },
+    { // the file object
+      "size": 234,
+      "date": "2024-04-03 16:24:53",
+      "value": "Info.txt",
+      "id": "/Info.txt",//<-- its a path as id need to create it instead of just giving back id
+      "type": "file"
+    }
+]*/
+export async function getAllData() {
+	try {
+		return;
+	} catch (error) {
+		return {
+			error: 'couldnt get all data ' + error,
+			status: 500
+		};
+	}
+}
+
 // get all folders and files with the gatallfolders and getallfiles function
-export async function getAllDataService(parentName: string) {
+// todo update response format
+/*[
+    { // the folder object
+        "count": 17,
+        "lazy": true,
+        "date": "2024-04-03 16:24:52",
+        "value": "Books",
+        "id": "/Books",//<-- its a path as id need to create it instead of just giving back id
+        "type": "folder"
+    },
+    { // the file object
+      "size": 234,
+      "date": "2024-04-03 16:24:53",
+      "value": "Info.txt",
+      "id": "/Info.txt",//<-- its a path as id need to create it instead of just giving back id
+      "type": "file"
+    }
+]*/
+export async function getAllDataInFolderService(parentName: string) {
 	try {
 		const allFolders = await getFolderService(parentName);
 		if (allFolders.error) {
@@ -19,12 +66,12 @@ export async function getAllDataService(parentName: string) {
 		return { data: { folder: allFolders.data, files: allFiles.data }, status: 200 };
 	} catch (error) {
 		return {
-			error: 'couldnt get data ' + error,
+			error: 'couldnt get data in folder ' + error,
 			status: 500
 		};
 	}
 }
-
+// todo if req is successful return empty json object
 // todo first check how many should be deleted then either delete only one file or one folder ...
 // like check if fileid.length and folderid.length are = 1 then either deletefile() or deletefolder() but is this better or would this increase compute
 export async function deleteAnyService(ids: string[]) {
@@ -288,7 +335,12 @@ export async function moveDataService(
 		};
 	}
 }
-
+// todo idk if just give back bits and not formatted version (example is as below)
+/*{
+    "free": 23181557760,
+    "total": 83204141056,
+    "used": 60022583296
+}*/
 export async function getStorageMetadataService() {
 	const { data, error, status } = await supabase.rpc('get_filestorage_metrics');
 	if (error) {
@@ -392,6 +444,11 @@ async function getId(names: string[]) {
 }
 */
 
+// todo update response format (instead of formating bits give back raw bits)
+/*{ response example
+    "Size": 47597382, //  the folder size
+    "Count": 17 // the number of items in a folder
+}*/
 export async function getFolderInfoService(folderId: string | null) {
 	try {
 		const numberOfChildItems = await getItemCountInFolder(folderId);
@@ -512,3 +569,42 @@ async function getItemCountInFolder(folderId: string | null) {
 		return { data: null, error: 'Could not get items: ' + error, status: 500 };
 	}
 }
+
+// todo create rename function with reposne:
+/*{
+  result:
+   {
+    id:"/New name",
+    name:"New name"
+   }
+}*/
+
+// todo create copy function with response:
+/*{
+  result:
+  [
+    {
+      id: "/Code/Music",
+      name:"/Music"
+    },
+    {
+      id: "/Code/Cards",
+      name:"/Cards"
+    },
+  ]
+}*/
+
+// todo create move function with response:
+/*{
+  result:
+  [
+    {
+      id: "/Code/Music",
+      name:"/Music"
+    },
+    {
+      id: "/Code/Cards",
+      name:"/Cards"
+    },
+  ]
+}*/

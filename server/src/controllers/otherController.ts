@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import { throwError } from '../middlewares/errorHandler.js';
 import {
-	getAllDataService,
+	getAllDataInFolderService,
 	deleteAnyService,
 	moveDataService,
 	getStorageMetadataService,
@@ -10,14 +10,22 @@ import {
 
 export async function getAllData(req: Request, res: Response) {
 	try {
+		return;
+	} catch (error) {
+		return throwError('otherController-getAllData', 'couldnt get all data: ' + error, 500, res);
+	}
+}
+// todo get id from path like :var
+export async function getAllDataInFolder(req: Request, res: Response) {
+	try {
 		let parentFolderName = req.body.parentFolderName;
 		if (parentFolderName == '') {
 			parentFolderName = null;
 		}
-		const allData = await getAllDataService(parentFolderName);
+		const allData = await getAllDataInFolderService(parentFolderName);
 		if (allData.error) {
 			throwError(
-				'otherController-getFiles',
+				'otherController-getAllDataInFolder',
 				'couldnt get all data!' + allData.error,
 				allData.status,
 				res
@@ -25,10 +33,22 @@ export async function getAllData(req: Request, res: Response) {
 		}
 		return res.status(allData.status).json(allData.data);
 	} catch (error) {
-		return throwError('otherController-getAllData', 'couldnt get data: ' + error, 500, res);
+		return throwError(
+			'otherController-getAllDataInFolder',
+			'couldnt get data in folder: ' + error,
+			500,
+			res
+		);
 	}
 }
-
+// todo upadte req format
+/*{ 
+  ids: 
+  [
+    "/Code/file1",
+    "/Code/file2",
+  ]
+}*/
 export async function deleteAny(req: Request, res: Response) {
 	try {
 		const ids: string[] = req.body.ids;
@@ -81,6 +101,7 @@ export async function getStorageMetadata(req: Request, res: Response) {
 	}
 }
 
+// todo get id from path like :var
 export async function getFolderInfo(req: Request, res: Response) {
 	try {
 		const id = (req.params.id as string) || null;
@@ -95,3 +116,18 @@ export async function getFolderInfo(req: Request, res: Response) {
 		);
 	}
 }
+
+// todo create PUT Method controller (rename, copy, move)
+// todo id as parameter and operation and name in payload
+// for rename req ist like this:
+/*{ 
+  operation: "rename",
+  name: "New name"  
+}*/
+
+// for copy and move req is like this:
+/*{
+  operation: "move",
+  target: "/Code",
+  ids: ["/Music", "/Cards"] 
+}*/
