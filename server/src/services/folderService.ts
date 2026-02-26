@@ -31,30 +31,14 @@ async function checkFolderExists(folderName: string, parentId: string | null) {
 		statusCode: 409
 	};
 }
-export async function getFolderService(parentName: string) {
+export async function getFolderService(parentId: string | null) {
 	try {
-		let actualId;
-		if (parentName !== null) {
-			const {
-				data: folderIdData,
-				error: folderIdError,
-				status: statusFolderId
-			} = await supabase.from('folder').select('id').eq('name', parentName).single();
-			if (folderIdError) {
-				console.log(folderIdError);
-				return { error: 'couldnt find parent folder: ' + folderIdError, status: statusFolderId };
-			}
-
-			actualId = folderIdData.id;
-		} else {
-			actualId = null;
-		}
 		let query = supabase.from('folder').select('*');
 
-		if (actualId === null) {
+		if (parentId === null) {
 			query = query.is('parent_folder', null);
 		} else {
-			query = query.eq('parent_folder', actualId);
+			query = query.eq('parent_folder', parentId);
 		}
 		const { data: foldersData, error: foldersError, status: statusFolders } = await query;
 

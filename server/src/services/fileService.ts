@@ -36,32 +36,13 @@ async function checkFileExists(fileName: string, parentFolderId: string | null) 
 	}
 }
 
-export async function getFilesService(parentName: string) {
+export async function getFilesService(parentId: string | null) {
 	try {
-		let actualId;
-		if (parentName !== null) {
-			const {
-				data: folderIdData,
-				error: folderIdError,
-				status: statusFolderId
-			} = await supabase.from('folder').select('id').eq('name', parentName).single();
-			if (folderIdError || !folderIdData) {
-				console.error('Ordner nicht gefunden');
-				return {
-					error: 'couldnt find parent folder ' + folderIdError.message,
-					status: statusFolderId
-				};
-			}
-
-			actualId = folderIdData.id;
-		} else {
-			actualId = null;
-		}
 		let query = supabase.from('file').select('*');
-		if (actualId === null) {
+		if (parentId === null) {
 			query = query.is('parent_folder', null);
 		} else {
-			query = query.eq('parent_folder', actualId);
+			query = query.eq('parent_folder', parentId);
 		}
 		const { data: files, error: filesError, status: statusFiles } = await query;
 
@@ -78,6 +59,7 @@ export async function getFilesService(parentName: string) {
 }
 
 // this function is needed when the + button in frontend is used or maybe the multiple function could do the same
+// todo add mimetype and size in db (to db insert)
 export async function createFileService(
 	fileNameWithType: string,
 	parentFolder: string | null = null
@@ -218,89 +200,6 @@ export async function renameFileService(
 	}
 }
 
-// idk if still needed
-/* export async function uploadFileService(
-	reqFile: Express.Multer.File,
-	parentFolder: string | null = null
-) {
-	try {
-		// get parent folder id from name
-		const parentFolderId = await getParentFolderId(parentFolder);
-		// create correct file name and type based on input
-		// const fileType = mime.extension(reqFile.mimetype); <--- doesnt need because already in correct format the api detectes the mime type
-		const generatedFileId: string[] = [crypto.randomUUID()];
-		const fileNameWithoutExt = removeLastExtension(reqFile.originalname);
-		// dont know if really needed trim
-		// let newFileName = fileNameWithoutExt.trim();
-
-		const oldFileName: string[] = [];
-		oldFileName[0] = fileNameWithoutExt;
-		const newName = await addCopyToName(oldFileName, parentFolderId.id);
-		console.log(newName);
-		// check if this if statement is needed
-		// creat url and path after database entry
-		const filePath: string[] = [`FileStorage//${generatedFileId}`];
-		const fileUrl: string[] = [`place holder url.com//${generatedFileId}`]; //supabase.storage.from('FileStorage').getPublicUrl(id).data.publicUrl; <-- supabase
-
-		const createFileServiceResult = await createUploadedFileService(
-			newName,
-			parentFolderId.id,
-			generatedFileId,
-			filePath,
-			fileUrl
-		);
-		if (
-			!createFileServiceResult.data ||
-			createFileServiceResult.data.length === 0 ||
-			createFileServiceResult.error
-		) {
-			return {
-				error: 'Error creating file entry in database: ' + createFileServiceResult.error,
-				status: 500
-			};
-		}
-		// const fileId = createFileServiceResult.data[0].file_id;
-
-		// upload to storage
-		// upsert false = upload fail | upsert true = overwrite
-		// todo put this in seperate function
-		const { data, error } = await supabase.storage
-			.from('FileStorage')
-			.upload(generatedFileId, reqFile.buffer, {
-				contentType: reqFile.mimetype,
-				upsert: false
-			});
-		console.log(data);
-		if (error) {
-			return { error: 'Error uploading file to storage: ' + error.message, status: 500 };
-		}
-		// example video/mp4 --> mp4
-		// const fileType = mime.extension(reqFile.mimetype).toString();
-		// const fileSize = reqFile.size;
-		const { data: dataUpdateFile, error: errorUpdateFile } = await supabase
-			.from('file')
-			.update({ status: 'complete' })
-			.eq('id', generatedFileId)
-			.select();
-		if (errorUpdateFile) {
-			// this deletes the data set in db if storage upload is not ok
-			try {
-				const { error } = await supabase.from('file').delete().eq('status', 'pending');
-				if (error) {
-					return { error: 'Error cleaning up pending files: ' + error.message, status: 500 };
-				}
-			} catch (error) {
-				return { error: 'Error cleaning up pending files: ' + error, status: 500 };
-			}
-			return { error: 'Error updating file metadata: ' + errorUpdateFile.message, status: 500 };
-		}
-
-		return { data: dataUpdateFile, status: 200 };
-	} catch (error) {
-		return { error: 'Error uploading file: ' + error, status: 500 };
-	}
-}
-*/
 function removeLastExtension(text: string): string {
 	const lastDotIndex = text.lastIndexOf('.');
 
@@ -365,12 +264,14 @@ async function getParentFolderId(parentFolderName: string | null) {
 	}
 }
 
-// todo update so folders can be uploaded (--> idk if you can from svar tool / idk if they accept folders)
+// todo update so folders can be uploaded (--> svar doesnt let you selevt folders to be uploaded
 // todo upadte response format
 /*{
     "id": "/original-5033763-2.jpg", // create own id and / is for file path
     "name": "original-5033763-2.jpg"
 }*/
+// todo add mimetype and size in db (to db insert)
+
 export async function uploadMultipleFilesService(
 	files: Express.Multer.File[],
 	parentFolder: string | null = null

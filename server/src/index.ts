@@ -3,7 +3,7 @@ import { logger } from './middlewares/logger';
 import routes from './routes/routes';
 import * as dotenv from 'dotenv';
 import { createClient } from '@supabase/supabase-js';
-
+import cors from 'cors';
 // idk if the component should be in another folder
 // create supabase client function
 dotenv.config();
@@ -23,6 +23,14 @@ export const supabase = getSupabase();
 // define app and port
 const app: Application = express();
 const PORT = process.env.SERVER_PORT;
+
+app.use(
+	cors({
+		origin: 'http://localhost:5173', // Your SvelteKit port
+		allowedHeaders: ['Content-Type', 'Authorization'],
+		methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS']
+	})
+);
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));

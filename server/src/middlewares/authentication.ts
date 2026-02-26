@@ -10,8 +10,12 @@ dotenv.config();
 
 export default async function authorizeMe(req: Request, res: Response, next: NextFunction) {
 	try {
+		if (req.method === 'OPTIONS') {
+			return next();
+		}
 		//check header
 		const authHeader = req.headers.authorization;
+
 		if (!authHeader || authHeader === null || authHeader === '' || authHeader === 'null') {
 			return throwError('authenticationMiddleware', 'No token provided ' + error, 401, res);
 		}
@@ -20,7 +24,6 @@ export default async function authorizeMe(req: Request, res: Response, next: Nex
 		const token = authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : authHeader;
 		//console.log('Authorization Header:', authHeader);
 		//console.log('Extracted Token:', token);
-
 		if (!token) {
 			return throwError('authenticationMiddleware', 'No token provided ' + error, 401, res);
 		}

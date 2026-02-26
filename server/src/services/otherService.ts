@@ -2,6 +2,7 @@ import { getFolderService } from './folderService';
 import { getFilesService } from './fileService';
 import { supabase } from '..';
 import { type DeleteResult, type StorageMetrics } from '../interfaces/interface';
+import mime from 'mime-types';
 
 // todo response format
 /*[
@@ -33,7 +34,7 @@ export async function getAllData() {
 }
 
 // get all folders and files with the gatallfolders and getallfiles function
-// todo update response format
+// todo update response format (check if the / for the id is needed)
 /*[
     { // the folder object
         "count": 17,
@@ -51,19 +52,40 @@ export async function getAllData() {
       "type": "file"
     }
 ]*/
-export async function getAllDataInFolderService(parentName: string) {
+export async function getAllDataInFolderService(parentId: string | null) {
 	try {
-		const allFolders = await getFolderService(parentName);
+		const allFolders = await getFolderService(parentId);
 		if (allFolders.error) {
 			return { error: 'coudlnt get folders ' + allFolders.error, status: allFolders.status };
 		}
+		const formattedFolders = (allFolders.data || []).map((f) => ({
+			id: f.id,
+			value: f.name,
+			parent: f.parent_folder ?? 0,
+			type: 'folder',
+			date: f.created_at
+		}));
 
-		const allFiles = await getFilesService(parentName);
+		const allFiles = await getFilesService(parentId);
 		if (allFiles.error) {
 			return { error: 'couldnt get files ' + allFiles.error, status: allFiles.status };
 		}
+		const formattedFiles = (allFiles.data ?? []).map((file) => {
+			const extension = mime.extension(file.mimetype) || 'file';
 
-		return { data: { folder: allFolders.data, files: allFiles.data }, status: 200 };
+			return {
+				id: file.id,
+				value: `${file.name}.${extension}`,
+				parent: file.parent_folder ?? 0,
+				type: extension,
+				size: file.size,
+				date: file.created_at
+			};
+		});
+
+		const mergedData = [...formattedFolders, ...formattedFiles];
+
+		return { data: mergedData, status: 200 };
 	} catch (error) {
 		return {
 			error: 'couldnt get data in folder ' + error,
@@ -71,6 +93,7 @@ export async function getAllDataInFolderService(parentName: string) {
 		};
 	}
 }
+
 // todo if req is successful return empty json object
 // todo first check how many should be deleted then either delete only one file or one folder ...
 // like check if fileid.length and folderid.length are = 1 then either deletefile() or deletefolder() but is this better or would this increase compute

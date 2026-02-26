@@ -15,14 +15,10 @@ export async function getAllData(req: Request, res: Response) {
 		return throwError('otherController-getAllData', 'couldnt get all data: ' + error, 500, res);
 	}
 }
-// todo get id from path like :var
 export async function getAllDataInFolder(req: Request, res: Response) {
 	try {
-		let parentFolderName = req.body.parentFolderName;
-		if (parentFolderName == '') {
-			parentFolderName = null;
-		}
-		const allData = await getAllDataInFolderService(parentFolderName);
+		const parentFolderId = (req.params.id as string) || null;
+		const allData = await getAllDataInFolderService(parentFolderId);
 		if (allData.error) {
 			throwError(
 				'otherController-getAllDataInFolder',
