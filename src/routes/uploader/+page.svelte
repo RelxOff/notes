@@ -45,7 +45,26 @@
         });
       }
     } catch (error) {
-      console.error("Error loading:", error);
+      console.error("Error loading: ", error);
+    }
+  }
+
+  async function loadDriveInfo() {
+    try {
+      const response = await fetch("http://localhost:3000/api/getStorageMetadata", {
+        method: "GET",
+        headers: { "Authorization": `Bearer ${env.PUBLIC_BEARER_TOKEN}` }
+      });
+      if (response.ok) {
+        const result = await response.json();
+        // get bytes SVAR formats bytes to kb, mb, gb etc
+        return drive = {
+          used: result.bytes_used,
+          total: result.bytes_used + result.bytes_remaining
+        };
+      }
+    } catch (error) {
+      console.error("Error loading drive info: ", error);
     }
   }
 
@@ -98,22 +117,6 @@
     api.on("rename-file", ({ id, name }: {id: string, name: string}) => {
       console.log(`${id} was renamed to ${name}`);
     });
-  }
-
-  async function loadDriveInfo() {
-    try {
-      const response = await fetch("http://localhost:3000/api/get-storage-info");
-      if (response.ok) {
-        const result = await response.json();
-        // get bytes SVAR formats bytes to kb, mb, gb etc
-        drive = {
-          used: result.used,
-          total: result.total
-        };
-      }
-    } catch (error) {
-      console.error("Error loading drive info:", error);
-    }
   }
 
   // onMount waits till basics are loaded(html frame) and then executes the functions
