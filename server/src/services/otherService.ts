@@ -22,9 +22,71 @@ import mime from 'mime-types';
       "type": "file"
     }
 ]*/
-export async function getAllData() {
+export async function getAllDataService() {
 	try {
-		return;
+		const { data: allFiles, error: fileError } = await supabase.from('file').select('*');
+		if (fileError) throw fileError;
+
+		const { data: allFolders, error: folderError } = await supabase.from('folder').select('*');
+		if (folderError) throw folderError;
+
+		//for creating path
+		const folderMap = new Map(
+			allFolders.map((f) => [f.id, { name: f.name, parentId: f.parent_folder }])
+		);
+		function getFullPath(name: string, parentId: string | number | null): string {
+			let path = name;
+			let currentParentId = parentId;
+
+			while (currentParentId && currentParentId !== 0) {
+				const parent = folderMap.get(currentParentId as string);
+				if (!parent) break;
+
+				path = `${parent.name}/${path}`;
+				currentParentId = parent.parentId;
+			}
+
+			return path;
+		}
+
+		const mappedFolders = allFolders.map((item) => {
+			const folderNameWithExt = `${item.name}`;
+			const test = getFullPath(folderNameWithExt, item.parent_folder);
+
+			return {
+				// nam with path
+				id: test,
+				// for idk
+				uuid: item.id,
+				// name
+				value: item.name,
+				// for folder icon and bredcrumb thing on the left
+				type: 'folder',
+				parent: item.parent_folder || 0,
+				size: 0,
+				date: item.created_at
+			};
+		});
+
+		const mappedFiles = allFiles.map((item) => {
+			const fileNameWithExt = `${item.name}.${mime.extension(item.mimetype)}`;
+			const test = getFullPath(fileNameWithExt, item.parent_folder);
+			return {
+				// name with path and extension
+				id: test,
+				// for idk
+				uuid: item.id,
+				//name
+				value: item.name + '.' + mime.extension(item.mimetype),
+				parent: item.parent_folder || 0,
+				// for file icon
+				type: mime.extension(item.mimetype),
+				size: item.size || 0,
+				date: item.created_at
+			};
+		});
+
+		return { data: [...mappedFolders, ...mappedFiles], error: null };
 	} catch (error) {
 		return {
 			error: 'couldnt get all data ' + error,
@@ -85,7 +147,7 @@ export async function getAllDataInFolderService(parentId: string | null) {
 
 		const mergedData = [...formattedFolders, ...formattedFiles];
 
-		return { data: mergedData, status: 200 };
+		return { data: mergedData, status: 200, error: null };
 	} catch (error) {
 		return {
 			error: 'couldnt get data in folder ' + error,

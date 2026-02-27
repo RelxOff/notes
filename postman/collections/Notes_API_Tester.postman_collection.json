@@ -1065,8 +1065,8 @@
       "response": []
     },
     {
-      "name": "getAllDataInFolder",
-      "id": "23e971dc-2030-4ece-aaac-9acd3971beed",
+      "name": "getAllDataInFolder null",
+      "id": "03ad8b3c-3ae4-4c5c-aac4-b61c95dcc984",
       "protocolProfileBehavior": {
         "disableBodyPruning": true
       },
@@ -1108,6 +1108,57 @@
       "response": []
     },
     {
+      "name": "getAllDataInFolder",
+      "id": "23e971dc-2030-4ece-aaac-9acd3971beed",
+      "protocolProfileBehavior": {
+        "disableBodyPruning": true
+      },
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IlRlc3RVc2VyIn0.7nFQ7vaW8z-ulvBVDCtQcT-4reLByWCH9gZLwGeiZaQ",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/get-all-data-in-folder/:var",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "get-all-data-in-folder",
+            ":var"
+          ],
+          "variable": [
+            {
+              "key": "var",
+              "value": "fa017847-1f3e-4606-a45c-bac37c7974d9",
+              "uuid": "8ba5e3a9-055e-49ce-b86d-785d68b2dbfa"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
       "name": "getAllData",
       "id": "6a199ebf-8853-42d3-914f-29d48f0a9839",
       "protocolProfileBehavior": {
@@ -1128,7 +1179,7 @@
         "header": [],
         "body": {
           "mode": "raw",
-          "raw": "{\r\n    \"parentFolderName\": \"\"\r\n}",
+          "raw": "",
           "options": {
             "raw": {
               "language": "json"

@@ -1,6 +1,5 @@
 <script lang="ts">
   import { env } from '$env/dynamic/public';
-  // OR: import { PUBLIC_BEARER_TOKEN } from '$env/static/public';
 </script>
 <h1>editor</h1>
 <button on:click={async () => {

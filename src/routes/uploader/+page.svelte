@@ -1,18 +1,82 @@
 <script lang="ts">
-  import { Filemanager } from "@svar-ui/svelte-filemanager";
-  import { WillowDark } from "@svar-ui/svelte-filemanager"; 
-  import { Willow } from "@svar-ui/svelte-filemanager";
-import { browser } from "$app/environment";
+  import { onMount } from 'svelte';
+  import { Filemanager, WillowDark } from "@svar-ui/svelte-filemanager";
+  import { env } from '$env/dynamic/public';
 
+  interface MappedFile {
+    id: string;
+    parent: string | number;
+    name: string;
+    type: "folder" | "file";
+    size: number;
+    date: Date;
+    ext: string;
+  }
+
+  let files = $state<MappedFile[]>([]);
+
+  async function loadFiles() {
+    try {
+      const response = await fetch("http://localhost:3000/api/get-all-data", {
+        method: "GET",
+        headers: { "Authorization": `Bearer ${env.PUBLIC_BEARER_TOKEN}` }
+      });
+      
+      if (response.ok) {
+        const result = await response.json();
+        const rawData = result.data || result;
+
+        files = rawData.map((item: any) => {
+          const isFolder = item.type === 'folder';
+          return {
+            id: item.id,
+            parent: item.parent || 0,
+            date: new Date(item.date),
+            size: isFolder ? 0 : item.size,
+            name: item.value,
+            type: isFolder ? "folder" : "file",
+            ext: isFolder ? "" : item.type
+          } as MappedFile;
+        });
+      }
+    } catch (error) {
+      console.error("Error loading:", error);
+    }
+  }
+
+  function handleInit(api: any) {
+  // just for logging
+  api.on("set-path", ({ id }: { id: string }) => {
+    if (id === "0") {
+      console.log("Returned to Root");
+    } else {
+      const folder = files.find(f => f.id === id);
+      console.log("View changed to folder:", folder?.name || id);
+    }
+  });
+  // idk for now but could be used for download when file double clicked
+  api.on("open-file", ({ id }: { id: string }) => {
+    const item = files.find(f => f.id === id);
+    if (item && item.type === "file") {
+      console.log("File opened/downloaded:", item.name);
+    }
+  });
+  }
+
+  onMount(loadFiles);
 </script>
 
-<div class="filemanager-container">
+<div class="filemanager-container" style="height: 600px; width: 100%;">
   <WillowDark>
-    <Filemanager/>
+    <Filemanager 
+      data={files} 
+      init={handleInit} 
+    />
   </WillowDark>
 </div>
 
 <style>
+
   :global(html, body) {
     margin: 0;
     padding: 0;

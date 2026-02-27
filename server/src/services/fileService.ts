@@ -67,7 +67,9 @@ export async function createFileService(
 	try {
 		const fileType = removeName(fileNameWithType);
 		const fileName = removeLastExtension(fileNameWithType);
-
+		// https://github.com/zakjan/node-mime
+		// old is lookup but when done with lookup variable format ist weird
+		const fileMimeType = mime.getType(fileType);
 		if (!fileType || fileType === '' || fileName === '' || !fileName) {
 			return {
 				error: 'couldnt extract file name and type',
@@ -110,6 +112,8 @@ export async function createFileService(
 					parent_folder: parentFolderData.id,
 					file_path: filePath,
 					file_url: fileUrl,
+					mimetype: fileMimeType,
+					size: 0,
 					status: 'pending'
 				}
 			])
@@ -117,13 +121,12 @@ export async function createFileService(
 		if (fileError) {
 			return { error: 'couldnt create file in db ' + fileError.message, status: statusFile };
 		}
-		// https://github.com/zakjan/node-mime
-		// old is lookup but when done with lookup variable format ist weird
-		const fileMimeType = mime.getType(fileType);
+
 		const emptyBuffer = Buffer.alloc(0);
 		if (!fileMimeType || !emptyBuffer) {
 			return { error: 'file mime type or emptybuffer error', status: 500 };
 		}
+		// upsert gives back error if file already exists
 		const { data: storageData, error: storageError } = await supabase.storage
 			.from('FileStorage')
 			.upload(generatedFileId, emptyBuffer, {

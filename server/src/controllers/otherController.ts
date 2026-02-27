@@ -5,12 +5,22 @@ import {
 	deleteAnyService,
 	moveDataService,
 	getStorageMetadataService,
-	getFolderInfoService
+	getFolderInfoService,
+	getAllDataService
 } from '../services/otherService.js';
 
 export async function getAllData(req: Request, res: Response) {
 	try {
-		return;
+		const data = await getAllDataService();
+		if (data.error) {
+			return throwError(
+				'otherController-getAllData',
+				'couldnt get all data: ' + data.error,
+				500,
+				res
+			);
+		}
+		return res.status(200).json(data);
 	} catch (error) {
 		return throwError('otherController-getAllData', 'couldnt get all data: ' + error, 500, res);
 	}
