@@ -3,6 +3,7 @@
   import { Filemanager, WillowDark } from "@svar-ui/svelte-filemanager";
   import { env } from '$env/dynamic/public';
 
+  // interfaces
   interface MappedFile {
     id: string;
     parent: string | number;
@@ -12,8 +13,12 @@
     date: Date;
     ext: string;
   }
-
+  // reactive variable (if status changed the website is updated with the data)
   let files = $state<MappedFile[]>([]);
+  let drive = $state({
+    used: 0,
+    total: 0
+  });
 
   async function loadFiles() {
     try {
@@ -44,33 +49,86 @@
     }
   }
 
-  function handleInit(api: any) {
-  // just for logging
-  api.on("set-path", ({ id }: { id: string }) => {
-    if (id === "0") {
-      console.log("Returned to Root");
-    } else {
-      const folder = files.find(f => f.id === id);
-      console.log("View changed to folder:", folder?.name || id);
-    }
-  });
-  // idk for now but could be used for download when file double clicked
-  api.on("open-file", ({ id }: { id: string }) => {
-    const item = files.find(f => f.id === id);
-    if (item && item.type === "file") {
-      console.log("File opened/downloaded:", item.name);
-    }
-  });
+  // reacts to the inputs from the website like delete, create etc.
+  async function handleInit(api: any) {
+    // just for logging
+    api.on("set-path", ({ id }: { id: string }) => {
+      if (id === "0") {
+        console.log("Returned to Root");
+      } else {
+        const folder = files.find(f => f.id === id);
+        console.log("View changed to folder:", folder?.name || id);
+      }
+    });
+    // idk for now but could be used for download when file double clicked
+    api.on("open-file", ({ id }: { id: string }) => {
+      const item = files.find(f => f.id === id);
+      if (item && item.type === "file") {
+        console.log("File opened/downloaded:", item.name);
+      }
+    });
+    
+    // download files
+    api.on("download-file", (ev: { id: string }) => {
+      const item = files.find(f => f.id === ev.id);
+      console.log("Attempting to download file:", item?.name || ev.id);
+    });
+
+    // copy files
+    api.on("copy-files", ({ ids, target }: { ids: string[], target: string }) => {
+      console.log(`Files ${ids.join(", ")} were copied to ${target}`);
+    });
+    
+    // createfile (both for manual and upload | also for creatinf folder)
+    // need to figure out how newid is saved in frontend how to pass a whole file
+    api.intercept("create-file", ({ parent, file }: { parent: string, file: MappedFile}) => { 
+      console.log(`${file.name} was created in the ${parent}`);
+    });
+
+    // deleting files (for files and folders)
+    api.on("delete-files", ({ ids }: {ids: string[]}) => {
+      console.log(`${ids.join(", ")} were deleted`);
+    });
+    
+    // moving a file or folder (cutting and pasting)
+    api.on("move-files", ({ ids, target }: {ids: string[], target: string}) =>
+    console.log(`${ids.join(", ")} moved to ${target}`));
+
+    // rename file
+    api.on("rename-file", ({ id, name }: {id: string, name: string}) => {
+      console.log(`${id} was renamed to ${name}`);
+    });
   }
 
-  onMount(loadFiles);
+  async function loadDriveInfo() {
+    try {
+      const response = await fetch("http://localhost:3000/api/get-storage-info");
+      if (response.ok) {
+        const result = await response.json();
+        // get bytes SVAR formats bytes to kb, mb, gb etc
+        drive = {
+          used: result.used,
+          total: result.total
+        };
+      }
+    } catch (error) {
+      console.error("Error loading drive info:", error);
+    }
+  }
+
+  // onMount waits till basics are loaded(html frame) and then executes the functions
+  onMount(() => {
+    loadFiles();
+    loadDriveInfo();
+  });
 </script>
 
 <div class="filemanager-container" style="height: 600px; width: 100%;">
   <WillowDark>
     <Filemanager 
       data={files} 
-      init={handleInit} 
+      init={handleInit}
+      drive={drive} 
     />
   </WillowDark>
 </div>
