@@ -20,6 +20,16 @@
     total: 0
   });
 
+  // adds 2 items (UUID and Path) to the info of an item
+  const getExtraInfo = (file: any) => {
+    return {
+
+      "UUID": file.uuid || "N/A",
+      "Path": file.id
+    };
+  };
+
+
   async function loadFiles() {
     try {
       const response = await fetch("http://localhost:3000/api/get-all-data", {
@@ -35,6 +45,7 @@
           const isFolder = item.type === 'folder';
           return {
             id: item.id,
+            uuid: item.uuid, // need to add function extra info maybe also for url
             parent: item.parent || 0,
             date: new Date(item.date),
             size: isFolder ? 0 : item.size,
@@ -67,12 +78,13 @@
       console.error("Error loading drive info: ", error);
     }
   }
-
+  
+  // todo experiment on what info i can get ------------------------------------------------------------------------------------------------------------------------
   // reacts to the inputs from the website like delete, create etc.
   async function handleInit(api: any) {
     // just for logging
     api.on("set-path", ({ id }: { id: string }) => {
-      if (id === "0") {
+      if (id === "/") { // "/" is root
         console.log("Returned to Root");
       } else {
         const folder = files.find(f => f.id === id);
@@ -132,6 +144,7 @@
       data={files} 
       init={handleInit}
       drive={drive} 
+      extraInfo={getExtraInfo as any}
     />
   </WillowDark>
 </div>

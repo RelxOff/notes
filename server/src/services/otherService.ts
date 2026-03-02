@@ -34,6 +34,8 @@ export async function getAllDataService() {
 		const folderMap = new Map(
 			allFolders.map((f) => [f.id, { name: f.name, parentId: f.parent_folder }])
 		);
+		// full path
+		// todo move into own function not function in function
 		function getFullPath(name: string, parentId: string | number | null): string {
 			let path = name;
 			let currentParentId = parentId;
