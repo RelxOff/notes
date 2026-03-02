@@ -1,0 +1,11 @@
+$kind: http-request
+url: http://localhost:3000/api/getStorageMetadata
+method: GET
+body:
+  type: text
+  content: ""
+auth:
+  type: bearer
+  credentials:
+    token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IlRlc3RVc2VyIn0.7nFQ7vaW8z-ulvBVDCtQcT-4reLByWCH9gZLwGeiZaQ
+order: 6000

@@ -10,21 +10,27 @@ import {
 // need to find out what the parent folder is (in backend) less user input = more secure (check if possible to do in backend)
 
 // todo update req format id is in path (parameter) name and type is payload (mimetype get based on name bc name always with .txt )
-/*{ payload example dont forgett parameter 
+/*{ payload example dont forget parameter 
   name: "New name",
   type: "file"
 }*/
+// input ist name (with type extension(.txt), type, date and parent)
 export async function createFile(req: Request, res: Response) {
 	try {
-		if (!req.body.fileName || !req.body.parentFolder) {
+		const payload = req.body;
+		if (!('name' in payload) || !('parent' in payload) || !('date' in payload)) {
 			return throwError(
 				'fileController-createFile',
-				'file name and parent folder are required',
+				'data in the body is missing or wrong',
 				400,
 				res
 			);
 		}
-		const newFile = await createFileService(req.body.fileName, req.body.parentFolder);
+		const nameWithExt = req.body.name;
+		const parentFolder = req.body.parent;
+		const date = req.body.date;
+		const newFile = await createFileService(nameWithExt, parentFolder, date);
+		// validate input
 		if (newFile.error) {
 			return throwError(
 				'fileController-createFile',
@@ -32,8 +38,10 @@ export async function createFile(req: Request, res: Response) {
 				newFile.status,
 				res
 			);
+		} else if (!newFile.error) {
+			return res.status(newFile.status).json(newFile.data);
 		}
-		return res.status(newFile.status).json(newFile.data);
+		return res.status(500).json(newFile.error);
 	} catch (error) {
 		return throwError('fileController-createFile', 'couldnt create file ' + error, 500, res);
 	}

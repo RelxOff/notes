@@ -65,7 +65,7 @@ export async function getAllDataService() {
 				// for folder icon and bredcrumb thing on the left
 				type: 'folder',
 				parent: item.parent_folder || 0,
-				size: 0,
+				size: item.size || 0,
 				date: item.created_at
 			};
 		});

@@ -1,0 +1,15 @@
+$kind: collection
+name: Notes_API_Tester
+description: Filemanager API
+variables:
+  - key: supabase_secret_key
+    value: ""
+  - key: serete_jwt_key
+    value: ""
+auth:
+  - id: ""
+    name: bearer auth
+    credentials:
+      - key: token
+        value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IlRlc3RVc2VyIn0.7nFQ7vaW8z-ulvBVDCtQcT-4reLByWCH9gZLwGeiZaQ
+    type: bearer

@@ -14,23 +14,30 @@ async function checkFileExists(fileName: string, parentFolderId: string | null) 
 			.from('file')
 			.select('name')
 			.eq('name', fileName)
-			.is('parent_folder', parentFolderId)
-			.maybeSingle();
+			.eq('parent_folder', parentFolderId)
+			.select();
+
+		console.log(fileData);
+		console.log('----------------------------');
+		console.log(fileError);
+
 		if (fileError) {
 			return { error: fileError.message, exists: false, status: 500 };
-		} else if (fileData) {
+		}
+
+		if (fileData && fileData.length > 0) {
 			return {
 				exists: true,
 				status: 409,
 				error: 'File with this name already exists'
 			};
-		} else {
-			return {
-				exists: false,
-				status: 200,
-				error: null
-			};
 		}
+
+		return {
+			exists: false,
+			status: 200,
+			error: null
+		};
 	} catch (error) {
 		return { exists: false, error: 'Error checking file existence: ' + error, status: 500 };
 	}
@@ -59,44 +66,29 @@ export async function getFilesService(parentId: string | null) {
 }
 
 // this function is needed when the + button in frontend is used or maybe the multiple function could do the same
-// todo add mimetype and size in db (to db insert)
+// todo fix problem with errorMessage item
 export async function createFileService(
-	fileNameWithType: string,
-	parentFolder: string | null = null
+	nameWithExt: string,
+	parentFolder: string | null = null,
+	date: string
 ) {
 	try {
-		const fileType = removeName(fileNameWithType);
-		const fileName = removeLastExtension(fileNameWithType);
+		const fileName = removeLastExtension(nameWithExt);
 		// https://github.com/zakjan/node-mime
 		// old is lookup but when done with lookup variable format ist weird
-		const fileMimeType = mime.getType(fileType);
-		if (!fileType || fileType === '' || fileName === '' || !fileName) {
-			return {
-				error: 'couldnt extract file name and type',
-				status: 500
-			};
-		}
+		const fileMimeType = mime.getType(removeName(nameWithExt));
+		const generatedFileId = crypto.randomUUID();
+		if (parentFolder === '/') parentFolder = null;
+		const fileUrl = `place holder url.com/${generatedFileId}`; //supabase.storage.from('FileStorage').getPublicUrl(id).data.publicUrl; <-- supabase
+
 		const parentFolderId = await getParentFolderId(parentFolder);
 		const fileExists = await checkFileExists(fileName, parentFolderId.id);
-		if (fileExists.exists) {
-			return { error: fileExists.error, status: fileExists.status };
-		}
 
-		const generatedFileId = crypto.randomUUID();
-
-		const filePath = `FileStorage//${generatedFileId}`;
-		const fileUrl = `place holder url.com/${generatedFileId}`; //supabase.storage.from('FileStorage').getPublicUrl(id).data.publicUrl; <-- supabase
-		// todo | do i even need this what if i just create the entry and it will fail if parentfolderid isnt corret right?
-		const { data: parentFolderData, error: fetchError } = await supabase
-			.from('folder')
-			.select('id')
-			.eq('name', parentFolder)
-			.single();
-
-		if (fetchError || !parentFolderData) {
+		if (fileExists.exists || fileExists.error) {
 			return {
-				error: 'Error finding parent folder for file upload: ' + fetchError.message,
-				status: 500
+				errorMessage: 'file exist error',
+				error: fileExists.error,
+				status: fileExists.status
 			};
 		}
 		const {
@@ -109,24 +101,29 @@ export async function createFileService(
 				{
 					id: generatedFileId,
 					name: fileName,
-					parent_folder: parentFolderData.id,
-					file_path: filePath,
+					parent_folder: parentFolderId.id,
 					file_url: fileUrl,
 					mimetype: fileMimeType,
 					size: 0,
+					created_at: date,
 					status: 'pending'
 				}
 			])
 			.select();
+
 		if (fileError) {
-			return { error: 'couldnt create file in db ' + fileError.message, status: statusFile };
+			return {
+				errorMessage: 'couldnt create file in db',
+				error: fileError.message,
+				status: statusFile
+			};
 		}
 
 		const emptyBuffer = Buffer.alloc(0);
 		if (!fileMimeType || !emptyBuffer) {
-			return { error: 'file mime type or emptybuffer error', status: 500 };
+			return { errorMessage: 'file mime type or emptybuffer error', status: 500 };
 		}
-		// upsert gives back error if file already exists
+		// upsert (false) gives back error if file already exists
 		const { data: storageData, error: storageError } = await supabase.storage
 			.from('FileStorage')
 			.upload(generatedFileId, emptyBuffer, {
@@ -135,7 +132,8 @@ export async function createFileService(
 			});
 		if (storageError) {
 			return {
-				error: 'Error creating empty file in storage: ' + storageError.message,
+				errorMessage: 'Error creating empty file in storage',
+				error: storageError.message,
 				status: 500
 			};
 		}
@@ -150,15 +148,30 @@ export async function createFileService(
 			try {
 				const { error } = await supabase.from('file').delete().eq('status', 'pending');
 				if (error) {
-					return { error: 'Error cleaning up pending files: ' + error.message, status: 500 };
+					return {
+						errorMessage: 'Error cleaning up pending files',
+						error: error.message,
+						status: 500
+					};
 				}
 			} catch (error) {
-				return { error: 'Error cleaning up pending files: ' + error, status: 500 };
+				return { errorMessage: 'Error cleaning up pending files', error: error, status: 500 };
 			}
-			return { error: 'Error updating file metadata: ' + errorUpdateFile.message, status: 500 };
+			return {
+				errorMessage: 'Error updating file metadata',
+				error: errorUpdateFile.message,
+				status: 500
+			};
 		}
 
-		console.log(storageData);
+		/* maybe update (add) response format to inculde this
+		{
+	  	result:
+	  		{
+	    		id:"/New name",
+	    		name:"New name"
+	  		}
+		}*/
 		return { data: { storage: storageData, file: fileData }, status: 200 };
 	} catch (error) {
 		return {

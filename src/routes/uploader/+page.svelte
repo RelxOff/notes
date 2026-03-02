@@ -21,14 +21,14 @@
   });
 
   // adds 2 items (UUID and Path) to the info of an item
-  const getExtraInfo = (file: any) => {
+  function getExtraInfo(file: any) {
     return {
 
       "UUID": file.uuid || "N/A",
       "Path": file.id
     };
   };
-
+  
 
   async function loadFiles() {
     try {
@@ -37,8 +37,8 @@
         headers: { "Authorization": `Bearer ${env.PUBLIC_BEARER_TOKEN}` }
       });
       
+      const result = await response.json();
       if (response.ok) {
-        const result = await response.json();
         const rawData = result.data || result;
 
         files = rawData.map((item: any) => {
@@ -92,6 +92,7 @@
       }
     });
     // idk for now but could be used for download when file double clicked
+    // todo decide wether to open or download the file -------------------------------------------------------------------------------------------------------------
     api.on("open-file", ({ id }: { id: string }) => {
       const item = files.find(f => f.id === id);
       if (item && item.type === "file") {
@@ -112,8 +113,34 @@
     
     // createfile (both for manual and upload | also for creatinf folder)
     // need to figure out how newid is saved in frontend how to pass a whole file
-    api.intercept("create-file", ({ parent, file }: { parent: string, file: MappedFile}) => { 
-      console.log(`${file.name} was created in the ${parent}`);
+    api.intercept("create-file", async ({ parent, file }: { parent: string, file: MappedFile}) => { 
+      // create if for file and folder api call
+      if (file.type === "file") {
+        console.log("file")
+        const response = await fetch("http://localhost:3000/api/create-file", {
+          method: "POST",
+          headers: { 
+            "Authorization": `Bearer ${env.PUBLIC_BEARER_TOKEN}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            name: file.name,
+            parent: parent,
+            date: file.date
+          })
+        });
+        const result = await response.json();
+        // response ok for later idk
+        if (response.ok) {
+          await loadFiles();
+          await loadDriveInfo();
+          return false;
+        }
+      } else if (file.type === "folder") {
+        console.log("folder")
+      } else {
+        console.log("else");
+      }
     });
 
     // deleting files (for files and folders)
