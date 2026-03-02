@@ -1,35 +1,49 @@
 import { supabase } from '..';
 //dont use supabase error | remove it than remove interface
 import { type SupabaseError } from '../interfaces/interface';
+import { getParentFolderId } from './fileService';
 
 // all without data saved only datasets in database changes no storage attached yet
-async function checkFolderExists(folderName: string, parentId: string | null) {
-	const {
-		data: folder,
-		error,
-		status
-	} = await supabase
-		.from('folder')
-		.select('name')
-		.eq('parent_folder', parentId)
-		.eq('name', folderName)
-		.maybeSingle();
-	if (error) {
-		return { error: error, statusCode: status };
-	}
-	if (!folder) {
-		return {
-			error: null,
-			exists: false,
-			statusCode: 200
-		};
-	}
+async function checkFolderExists(folderName: string, parentFolderId: string | null) {
+	try {
+		let query = supabase
+			.from('folder')
+			.select('*', { count: 'exact', head: true })
+			.eq('name', folderName);
 
-	return {
-		error: 'A folder with this name already exists in this directory',
-		exists: true,
-		statusCode: 409
-	};
+		// because of uuid could be null
+		if (parentFolderId === null) {
+			query = query.is('parent_folder', null);
+		} else {
+			query = query.eq('parent_folder', parentFolderId);
+		}
+
+		const { count, error } = await query;
+
+		// count = 1 combination exists if not then not but if null then db request error
+
+		if (error) {
+			return { error: error.message, exists: false, status: 500 };
+		} else if (count === null) {
+			return { error: 'db request unsuccessful', exists: false, status: 500 };
+		}
+
+		if (count > 0) {
+			return {
+				exists: true,
+				status: 200,
+				error: null
+			};
+		}
+
+		return {
+			exists: false,
+			status: 200,
+			error: null
+		};
+	} catch (error) {
+		return { exists: false, error: 'Error checking folder existence: ' + error, status: 500 };
+	}
 }
 export async function getFolderService(parentId: string | null) {
 	try {
@@ -53,38 +67,42 @@ export async function getFolderService(parentId: string | null) {
 		};
 	}
 }
-export async function createFolderSevice(name: string, parentId: string | null) {
+export async function createFolderSevice(
+	name: string,
+	parentFolderName: string | null,
+	date: string
+) {
 	try {
-		const folderExists = await checkFolderExists(name, parentId);
-		if (folderExists.exists) {
-			console.log('Folder already exists');
+		if (parentFolderName === '/') parentFolderName = null;
+		const parentFolderId = await getParentFolderId(parentFolderName);
+		const folderExists = await checkFolderExists(name, parentFolderId.id);
+		if (folderExists.exists || folderExists.error) {
 			return {
+				errorMessage: 'folder exist error',
 				error: folderExists.error,
-				statusCode: folderExists.statusCode,
-				message: 'Folder already exists'
+				status: folderExists.status
 			};
-		} else if (!folderExists.exists) {
-			// continue
-		} else {
-			return { error: folderExists.error, statusCode: folderExists.statusCode };
 		}
-
 		const {
 			data: newFolder,
 			error,
 			status
 		} = await supabase
 			.from('folder')
-			.insert([{ name, created_at: new Date(), parent_id: parentId }])
+			.insert([{ name: name, created_at: date, parent_folder: parentFolderId.id }])
 			.select();
 		if (error) {
-			throw Object.assign(new Error(error.message), { status }) as SupabaseError;
+			return {
+				errorMessage: 'couldnt create file in db',
+				error: error.message,
+				status: status
+			};
 		}
-		return { data: newFolder, statusCode: status };
+		return { data: newFolder, status: status };
 	} catch (error) {
 		const statusCode = (error as SupabaseError).status || 500;
 		return {
-			statusCode: statusCode,
+			status: statusCode,
 			error: 'couldnt create folder: ' + error
 		};
 	}
@@ -98,11 +116,11 @@ export async function renameFolderService(
 	try {
 		const folderExists = await checkFolderExists(newName, parentFolderId);
 		if (folderExists.exists) {
-			return { error: folderExists.error, status: folderExists.statusCode };
+			return { error: folderExists.error, status: folderExists.status };
 		} else if (!folderExists.exists) {
 			// continue
 		} else {
-			return { error: folderExists.error, status: folderExists.statusCode };
+			return { error: folderExists.error, status: folderExists.status };
 		}
 		// rename query
 		const { data, error, status } = await supabase

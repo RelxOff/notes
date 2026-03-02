@@ -130,7 +130,7 @@
           })
         });
         const result = await response.json();
-        // response ok for later idk
+        console.log(result);
         if (response.ok) {
           await loadFiles();
           await loadDriveInfo();
@@ -138,6 +138,25 @@
         }
       } else if (file.type === "folder") {
         console.log("folder")
+        const response = await fetch("http://localhost:3000/api/create-folder", {
+          method: "POST",
+          headers: { 
+            "Authorization": `Bearer ${env.PUBLIC_BEARER_TOKEN}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            name: file.name,
+            parent: parent,
+            date: file.date
+          })
+        });
+        const result = await response.json();
+        console.log(result);
+        if (response.ok) {
+          await loadFiles();
+          await loadDriveInfo();
+          return false;
+        }
       } else {
         console.log("else");
       }

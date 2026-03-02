@@ -29,7 +29,7 @@ export async function createFile(req: Request, res: Response) {
 		const nameWithExt = req.body.name;
 		const parentFolder = req.body.parent;
 		const date = req.body.date;
-		const newFile = await createFileService(nameWithExt, parentFolder, date);
+		const newFile = await createFileService(nameWithExt, parentFolder || null, date);
 		// validate input
 		if (newFile.error) {
 			return throwError(

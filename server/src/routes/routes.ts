@@ -17,7 +17,7 @@ const router = Router();
 router.use(authorizeMe);
 
 //folder
-router.post('/create-folders', createFolder);
+router.post('/create-folder', createFolder);
 router.put('/rename-folder', renameFolder);
 
 //file

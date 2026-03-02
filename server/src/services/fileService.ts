@@ -10,26 +10,33 @@ import mime from 'mime';
 
 async function checkFileExists(fileName: string, parentFolderId: string | null) {
 	try {
-		const { data: fileData, error: fileError } = await supabase
+		let query = supabase
 			.from('file')
-			.select('name')
-			.eq('name', fileName)
-			.eq('parent_folder', parentFolderId)
-			.select();
+			.select('*', { count: 'exact', head: true })
+			.eq('name', fileName);
 
-		console.log(fileData);
-		console.log('----------------------------');
-		console.log(fileError);
-
-		if (fileError) {
-			return { error: fileError.message, exists: false, status: 500 };
+		// because of uuid could be null
+		if (parentFolderId === null) {
+			query = query.is('parent_folder', null);
+		} else {
+			query = query.eq('parent_folder', parentFolderId);
 		}
 
-		if (fileData && fileData.length > 0) {
+		const { count, error } = await query;
+
+		// count = 1 combination exists if not then not but if null then db request error
+
+		if (error) {
+			return { error: error.message, exists: false, status: 500 };
+		} else if (count === null) {
+			return { error: 'db request unsuccessful', exists: false, status: 500 };
+		}
+
+		if (count > 0) {
 			return {
 				exists: true,
-				status: 409,
-				error: 'File with this name already exists'
+				status: 200,
+				error: null
 			};
 		}
 
@@ -69,7 +76,7 @@ export async function getFilesService(parentId: string | null) {
 // todo fix problem with errorMessage item
 export async function createFileService(
 	nameWithExt: string,
-	parentFolder: string | null = null,
+	parentFolder: string | null,
 	date: string
 ) {
 	try {
@@ -257,7 +264,7 @@ function removeName(text: string): string {
 }
 */
 
-async function getParentFolderId(parentFolderName: string | null) {
+export async function getParentFolderId(parentFolderName: string | null) {
 	try {
 		if (parentFolderName === null || parentFolderName === undefined) {
 			return { id: null };
