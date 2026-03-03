@@ -17,11 +17,6 @@ export interface FileStorageData {
 	mimetype: string;
 	buffer: Buffer;
 }
-export interface DeleteResult {
-	id: string;
-	error: string | null;
-	deleted: boolean;
-}
 export interface StorageMetrics {
 	files_count: number;
 	bytes_used: number;

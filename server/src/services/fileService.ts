@@ -8,12 +8,17 @@ import {
 import crypto from 'crypto';
 import mime from 'mime';
 
-async function checkFileExists(fileName: string, parentFolderId: string | null) {
+async function checkFileExists(
+	fileName: string,
+	parentFolderId: string | null,
+	fileMimeType: string
+) {
 	try {
 		let query = supabase
 			.from('file')
 			.select('*', { count: 'exact', head: true })
-			.eq('name', fileName);
+			.eq('name', fileName)
+			.eq('mimetype', fileMimeType);
 
 		// because of uuid could be null
 		if (parentFolderId === null) {
@@ -35,7 +40,7 @@ async function checkFileExists(fileName: string, parentFolderId: string | null) 
 		if (count > 0) {
 			return {
 				exists: true,
-				status: 200,
+				status: 409,
 				error: null
 			};
 		}
@@ -84,13 +89,14 @@ export async function createFileService(
 		// https://github.com/zakjan/node-mime
 		// old is lookup but when done with lookup variable format ist weird
 		const fileMimeType = mime.getType(removeName(nameWithExt));
+		if (fileMimeType === null)
+			return { errorMessage: 'couldnt get mimetype', error: 'couldnt get mimetype', status: 500 };
 		const generatedFileId = crypto.randomUUID();
 		if (parentFolder === '/') parentFolder = null;
 		const fileUrl = `place holder url.com/${generatedFileId}`; //supabase.storage.from('FileStorage').getPublicUrl(id).data.publicUrl; <-- supabase
 
 		const parentFolderId = await getParentFolderId(parentFolder);
-		const fileExists = await checkFileExists(fileName, parentFolderId.id);
-
+		const fileExists = await checkFileExists(fileName, parentFolderId.id, fileMimeType);
 		if (fileExists.exists || fileExists.error) {
 			return {
 				errorMessage: 'file exist error',
@@ -197,7 +203,12 @@ export async function renameFileService(
 ) {
 	try {
 		const parentFolderId = await getParentFolderId(parentFolderName);
-		const fileExists = await checkFileExists(newName, parentFolderId.id);
+		// https://github.com/zakjan/node-mime
+		// old is lookup but when done with lookup variable format ist weird
+		const fileMimeType = mime.getType(removeName(oldName));
+		if (fileMimeType === null)
+			return { errorMessage: 'couldnt get mimetype', error: 'couldnt get mimetype', status: 500 };
+		const fileExists = await checkFileExists(newName, parentFolderId.id, fileMimeType);
 		if (fileExists.exists) {
 			return { error: fileExists.error, status: fileExists.status };
 		} else if (!fileExists.exists) {
@@ -223,7 +234,7 @@ export async function renameFileService(
 	}
 }
 
-function removeLastExtension(text: string): string {
+export function removeLastExtension(text: string): string {
 	const lastDotIndex = text.lastIndexOf('.');
 
 	if (lastDotIndex === -1) {
@@ -236,12 +247,10 @@ function removeLastExtension(text: string): string {
 function removeName(text: string): string {
 	const lastDotIndex = text.lastIndexOf('.');
 
-	// Falls kein Punkt gefunden wurde, geben wir einen leeren String zurück
 	if (lastDotIndex === -1) {
 		return '';
 	}
 
-	// Gibt den Teil ab dem Punkt bis zum Ende zurück (z.B. ".txt")
 	return text.substring(lastDotIndex);
 }
 
@@ -385,13 +394,17 @@ async function addCopyToName(filenameWithoutExt: string[], parentFolderId: strin
 		let currentName = filenameWithoutExt[i];
 		if (currentName) {
 			let counter = 1;
-
-			let check = await checkFileExists(currentName, parentFolderId);
+			// https://github.com/zakjan/node-mime
+			// old is lookup but when done with lookup variable format ist weird
+			const fileMimeType = mime.getType(removeName(currentName));
+			if (fileMimeType === null)
+				return { errorMessage: 'couldnt get mimetype', error: 'couldnt get mimetype', status: 500 };
+			let check = await checkFileExists(currentName, parentFolderId, fileMimeType);
 
 			while (check.exists || finalNames.includes(currentName)) {
 				currentName = `${filenameWithoutExt[i]} (copy ${counter})`;
 
-				check = await checkFileExists(currentName, parentFolderId);
+				check = await checkFileExists(currentName, parentFolderId, fileMimeType);
 				counter++;
 			}
 

@@ -1,7 +1,7 @@
 import { getFolderService } from './folderService';
 import { getFilesService } from './fileService';
 import { supabase } from '..';
-import { type DeleteResult, type StorageMetrics } from '../interfaces/interface';
+import { type StorageMetrics } from '../interfaces/interface';
 import mime from 'mime-types';
 
 // todo response format
@@ -158,66 +158,12 @@ export async function getAllDataInFolderService(parentId: string | null) {
 	}
 }
 
-// todo if req is successful return empty json object
-// todo first check how many should be deleted then either delete only one file or one folder ...
-// like check if fileid.length and folderid.length are = 1 then either deletefile() or deletefolder() but is this better or would this increase compute
-export async function deleteAnyService(ids: string[]) {
+export async function deleteAnyService(fileIds: string[], folderIds: string[]) {
 	try {
-		if (!ids || ids.length < 0 || ids === null) {
-			return {
-				status: 400,
-				error: 'No IDs provided for deletion'
-			};
-		}
-		const results: DeleteResult[] = [];
-		const [filesQuery, foldersQuery] = await Promise.all([
-			supabase.from('file').select('id').in('id', ids),
-			supabase.from('folder').select('id').in('id', ids)
-		]);
-
-		const foundFileIds = filesQuery.data?.map((f) => f.id) || [];
-		const foundFolderIds = foldersQuery.data?.map((f) => f.id) || [];
-
-		const identifiedResults = ids.map((id) => {
-			if (foundFileIds.includes(id)) {
-				return { id, type: 'file' as const };
-			}
-			if (foundFolderIds.includes(id)) {
-				return { id, type: 'folder' as const };
-			}
-			return { id, type: 'unknown' as const };
-		});
-		const fileIds = identifiedResults.filter((item) => item.type === 'file').map((item) => item.id);
-
-		const folderIds = identifiedResults
-			.filter((item) => item.type === 'folder')
-			.map((item) => item.id);
-
-		const unknownIds = identifiedResults
-			.filter((item) => item.type === 'unknown')
-			.map((item) => item.id);
-		for (const id of unknownIds) {
-			results.push({ id: id, error: 'id doesnt exist', deleted: false });
-		}
-		/* needed? forgein key is on CASCADE
-		const test = await getFullTree(folderIds);
-		const { allFileIds, allFolderIds } = test;
-		if (test.error || !allFileIds || !allFolderIds) {
-			return { error: 'error getting full tree' + test.error, status: 500 };
-		}
-		const cleanFolderIds = allFolderIds.filter((id) => !allFileIds.includes(id));
-		*/
-		const fileDeleteResult = await deleteFiles(fileIds); // only needs to delete files in root folder (root = folder which is given)
+		const fileDeleteResult = await deleteFiles(fileIds); // only deletes files in root folder (root = folder which is given)
 		const folderDeleteResult = await deleteFolders(folderIds); // deletes all other files because of CASCADE (foreign key is on CASCADE)
 		if (fileDeleteResult.error || folderDeleteResult.error) {
 			return {
-				// idk if i should return data
-				data: {
-					deletedFilesDB: fileDeleteResult.data?.database,
-					deletedFilesStorage: fileDeleteResult.data?.storage,
-					deletedFoldersDB: folderDeleteResult.data,
-					unkown: unknownIds
-				},
 				error:
 					'error with deleting folders and/ or files! ' +
 					fileDeleteResult.error +
@@ -229,8 +175,7 @@ export async function deleteAnyService(ids: string[]) {
 			data: {
 				deletedFilesDB: fileDeleteResult.data?.database,
 				deletedFilesStorage: fileDeleteResult.data?.storage,
-				deletedFoldersDB: folderDeleteResult.data,
-				unkown: unknownIds
+				deletedFoldersDB: folderDeleteResult.data
 			},
 			error: null,
 			status: 200
@@ -245,6 +190,7 @@ export async function deleteAnyService(ids: string[]) {
 
 async function deleteFiles(ids: string[]) {
 	try {
+		if (!ids || ids.length === 0) return { data: null, status: 204 };
 		const db = await deleteFilesData(ids);
 		if (db.error) {
 			return { error: 'couldnt delete files in database' + db.error, status: db.status };
@@ -656,7 +602,20 @@ async function getItemCountInFolder(folderId: string | null) {
 		return { data: null, error: 'Could not get items: ' + error, status: 500 };
 	}
 }
+/* maybe use later idk
+function removeLastExtension(texts: string[]): string[] {
+	// .map() geht jedes Element durch und wendet die Logik an
+	return texts.map((text) => {
+		const lastDotIndex = text.lastIndexOf('.');
 
+		if (lastDotIndex === -1) {
+			return text;
+		}
+
+		return text.substring(0, lastDotIndex);
+	});
+}
+*/
 // todo create rename function with reposne:
 /*{
   result:

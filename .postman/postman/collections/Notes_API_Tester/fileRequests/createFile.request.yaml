@@ -6,9 +6,9 @@ body:
   type: json
   content: "{\r
 
-    \    \"name\": \"test.docx\",\r
+    \    \"name\": \"New file.txt\",\r
 
-    \    \"parent\": \"parentFolder\",\r
+    \    \"parent\": null,\r
 
     \    \"date\": \"2026-03-02T08:22:49.330Z\"\r
 

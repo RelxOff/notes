@@ -2,6 +2,9 @@
   import { onMount } from 'svelte';
   import { Filemanager, WillowDark } from "@svar-ui/svelte-filemanager";
   import { env } from '$env/dynamic/public';
+  import { getContext } from "svelte";
+  const helpers = getContext("wx-helpers") as any;
+
 
   // interfaces
   interface MappedFile {
@@ -24,11 +27,10 @@
   function getExtraInfo(file: any) {
     return {
 
-      "UUID": file.uuid || "N/A",
-      "Path": file.id
+      "UUID": file.uuid || "N/A"//,
+      //"Path": file.id
     };
   };
-  
 
   async function loadFiles() {
     try {
@@ -111,60 +113,93 @@
       console.log(`Files ${ids.join(", ")} were copied to ${target}`);
     });
     
-    // createfile (both for manual and upload | also for creatinf folder)
+    // createfile (both for manual and upload | also for creat inf folder)
     // need to figure out how newid is saved in frontend how to pass a whole file
     api.intercept("create-file", async ({ parent, file }: { parent: string, file: MappedFile}) => { 
-      // create if for file and folder api call
-      if (file.type === "file") {
-        console.log("file")
-        const response = await fetch("http://localhost:3000/api/create-file", {
-          method: "POST",
-          headers: { 
-            "Authorization": `Bearer ${env.PUBLIC_BEARER_TOKEN}`,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            name: file.name,
-            parent: parent,
-            date: file.date
-          })
-        });
-        const result = await response.json();
-        console.log(result);
-        if (response.ok) {
+      try {
+        // does file need to be array because upload is also handled here -----------------------------------------------------------------------------------
+        // create if for file and folder api call
+        if (file.type === "file") {
+          console.log("file")
+          const response = await fetch("http://localhost:3000/api/create-file", {
+            method: "POST",
+            headers: { 
+              "Authorization": `Bearer ${env.PUBLIC_BEARER_TOKEN}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              name: file.name,
+              parent: parent,
+              date: file.date
+            })
+          });
           await loadFiles();
           await loadDriveInfo();
-          return false;
-        }
-      } else if (file.type === "folder") {
-        console.log("folder")
-        const response = await fetch("http://localhost:3000/api/create-folder", {
-          method: "POST",
-          headers: { 
-            "Authorization": `Bearer ${env.PUBLIC_BEARER_TOKEN}`,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            name: file.name,
-            parent: parent,
-            date: file.date
-          })
-        });
-        const result = await response.json();
-        console.log(result);
-        if (response.ok) {
+          if (response.ok) {
+            //const result = await response.json();
+            return false;
+          } else throw new Error("couldnt create file")
+        } else if (file.type === "folder") {
+          console.log("folder")
+          const response = await fetch("http://localhost:3000/api/create-folder", {
+            method: "POST",
+            headers: { 
+              "Authorization": `Bearer ${env.PUBLIC_BEARER_TOKEN}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              name: file.name,
+              parent: parent,
+              date: file.date
+            })
+          });
           await loadFiles();
           await loadDriveInfo();
-          return false;
+          if (response.ok) {
+            //const result = await response.json();
+            return false;
+          } else throw new Error("couldnt create folder")
+        } else {
+          const errorMsg = "Ein unbekannter Fehler ist aufgetreten.";
+          helpers.showNotice({
+            type: "danger",
+            text: errorMsg,
+            expire: 5000
+          });
         }
-      } else {
-        console.log("else");
+        
+      } catch (error) {
+        alert(error);
+        return false;
       }
     });
 
     // deleting files (for files and folders)
-    api.on("delete-files", ({ ids }: {ids: string[]}) => {
-      console.log(`${ids.join(", ")} were deleted`);
+    // intercept because otherwise i cant use the api.getFiles (because the to be deleted items are marekd as deleted and so therefore not available)
+    api.intercept("delete-files", async ({ ids }: {ids: string[]}) => {
+    // get based in the file path (for SVAR its the id) the uuid with getFile and map them into one array
+    let fileUUID: string[] = [];
+    let folderUUID: string[] = [];
+
+    ids.map(id => {
+        const item = api.getFile(id);
+        if (item.type === "file") fileUUID.push(item ? item.uuid : null);
+        else if (item.type === "folder") folderUUID.push(item ? item.uuid : null);
+      });
+    const response = await fetch("http://localhost:3000/api/delete-any", {
+      method: "DELETE",
+      headers: { 
+        "Authorization": `Bearer ${env.PUBLIC_BEARER_TOKEN}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        fileIds: fileUUID,
+        folderIds: folderUUID
+      })
+    });
+    const result = await response.json();
+    console.log(result);
+
     });
     
     // moving a file or folder (cutting and pasting)

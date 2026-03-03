@@ -57,11 +57,12 @@ export async function getAllDataInFolder(req: Request, res: Response) {
 }*/
 export async function deleteAny(req: Request, res: Response) {
 	try {
-		const ids: string[] = req.body.ids;
-		if (!ids || !Array.isArray(ids) || ids.length === 0) {
-			return throwError('fileController-deleteFile', 'No file IDs provided', 400, res);
+		const fileIds: string[] = req.body.fileIds;
+		const folderIds: string[] = req.body.folderIds;
+		if (!Array.isArray(fileIds) || !Array.isArray(folderIds)) {
+			return throwError('fileController-deleteFile', 'No IDs provided', 400, res);
 		}
-		const deleteAnyResult = await deleteAnyService(ids);
+		const deleteAnyResult = await deleteAnyService(fileIds, folderIds);
 		if (deleteAnyResult.error) {
 			throwError(
 				'otherController-deleteAny',

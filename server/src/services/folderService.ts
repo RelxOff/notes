@@ -31,7 +31,7 @@ async function checkFolderExists(folderName: string, parentFolderId: string | nu
 		if (count > 0) {
 			return {
 				exists: true,
-				status: 200,
+				status: 409,
 				error: null
 			};
 		}
