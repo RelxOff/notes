@@ -296,23 +296,18 @@ export async function getParentFolderId(parentFolderName: string | null) {
 	}
 }
 
-// todo update so folders can be uploaded (--> svar doesnt let you selevt folders to be uploaded
+// todo update so folders can be uploaded (--> svar doesnt let you selevt folders to be uploaded)
 // todo upadte response format
 /*{
     "id": "/original-5033763-2.jpg", // create own id and / is for file path
     "name": "original-5033763-2.jpg"
 }*/
-// todo add mimetype and size in db (to db insert)
 
 export async function uploadMultipleFilesService(
 	files: Express.Multer.File[],
 	parentFolder: string | null = null
 ) {
 	try {
-		if (!files || files.length === 0) {
-			return { error: 'no file to upload', status: 400 };
-		}
-		const parentFolderId = await getParentFolderId(parentFolder);
 		const generatedFileId: string[] = [];
 		const fileNameWithoutExt: string[] = [];
 
@@ -320,10 +315,10 @@ export async function uploadMultipleFilesService(
 
 		for (const file of files) {
 			generatedFileId.push(crypto.randomUUID());
-			const nameWithout = removeLastExtension(file.originalname);
-			fileNameWithoutExt.push(nameWithout);
+			fileNameWithoutExt.push(file.originalname);
 		}
-		const newNames = await addCopyToName(fileNameWithoutExt, parentFolderId.id);
+		const newNames = await addCopyToName(fileNameWithoutExt, parentFolder);
+
 		if ('error' in newNames) {
 			return {
 				error: 'error while generating new names with (copy x) ' + newNames.error,
@@ -331,12 +326,14 @@ export async function uploadMultipleFilesService(
 			};
 		}
 		for (let i = 0; i < files.length; i++) {
+			// todo fix possible undifend problem grrr
 			const newFileEntry: FileUploadData = {
 				id: generatedFileId[i] ?? '',
 				name: newNames[i] ?? '',
 				parent_folder: parentFolder,
-				file_path: `FileStorage//${generatedFileId[i]}`, //place holder
-				file_url: `place holder url.com//${generatedFileId[i]}` //place holder
+				mimetype: mime.getType(removeName(files[i]!.originalname!)) as string,
+				file_url: `place holder url.com//${generatedFileId[i]}`, //place holder
+				size: files[i]!.size
 			};
 
 			filesToInsert.push(newFileEntry);
@@ -388,21 +385,23 @@ export async function uploadMultipleFilesService(
 	}
 }
 
-async function addCopyToName(filenameWithoutExt: string[], parentFolderId: string) {
+async function addCopyToName(fileNames: string[], parentFolderId: string | null) {
 	const finalNames: string[] = [];
-	for (let i = 0; i < filenameWithoutExt.length; i++) {
-		let currentName = filenameWithoutExt[i];
+	for (let i = 0; i < fileNames.length; i++) {
+		let currentName = removeLastExtension(fileNames[i]!);
+		//console.log('currentname', currentName);
 		if (currentName) {
 			let counter = 1;
 			// https://github.com/zakjan/node-mime
 			// old is lookup but when done with lookup variable format ist weird
-			const fileMimeType = mime.getType(removeName(currentName));
+			const fileMimeType = mime.getType(removeName(fileNames[i]!));
+			//console.log(fileMimeType);
 			if (fileMimeType === null)
 				return { errorMessage: 'couldnt get mimetype', error: 'couldnt get mimetype', status: 500 };
 			let check = await checkFileExists(currentName, parentFolderId, fileMimeType);
 
 			while (check.exists || finalNames.includes(currentName)) {
-				currentName = `${filenameWithoutExt[i]} (copy ${counter})`;
+				currentName = `${currentName} (copy ${counter})`;
 
 				check = await checkFileExists(currentName, parentFolderId, fileMimeType);
 				counter++;

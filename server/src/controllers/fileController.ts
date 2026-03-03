@@ -81,18 +81,19 @@ export async function renameFile(req: Request, res: Response) {
 /*------WebKitFormBoundarylGvmmaWylhmBcS80
 Content-Disposition: form-data; name="file"; filename="original-5033763-2.jpg"
 Content-Type: image/jpeg
-
-
 ------WebKitFormBoundarylGvmmaWylhmBcS80*/
 export async function uploadMultipleFiles(req: Request, res: Response) {
 	try {
-		if (!req.files || !req.body.data) {
-			return throwError('fileController-uploadFile', 'No file uploaded', 400, res);
+		let parentFolder = req.body.parentFolder;
+		if (parentFolder === 'null' || parentFolder === 'undefined') {
+			parentFolder = null;
 		}
 		// data from body is string when sent from frontend as form-data so convert it to json
 		const files = req.files as Express.Multer.File[];
-		const metadata = typeof req.body.data === 'string' ? JSON.parse(req.body.data) : req.body.data;
-		const uploadedFile = await uploadMultipleFilesService(files, metadata.parentFolder);
+		if (!req.files || files.length === 0) {
+			return throwError('fileController-uploadFile', 'No file uploaded', 400, res);
+		}
+		const uploadedFile = await uploadMultipleFilesService(files, parentFolder);
 		console.log(uploadedFile.error);
 		if (uploadedFile.error) {
 			return throwError(

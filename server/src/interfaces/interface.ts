@@ -9,8 +9,9 @@ export interface FileUploadData {
 	id: string;
 	name: string;
 	parent_folder: string | null;
-	file_path: string;
+	mimetype: string;
 	file_url: string;
+	size: number;
 }
 export interface FileStorageData {
 	id: string;

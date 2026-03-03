@@ -115,8 +115,27 @@
     
     // createfile (both for manual and upload | also for creat inf folder)
     // need to figure out how newid is saved in frontend how to pass a whole file
-    api.intercept("create-file", async ({ parent, file }: { parent: string, file: MappedFile}) => { 
+    api.intercept("create-file", async ({ parent, file }: { parent: string, file: any}) => { 
       try {
+        // upload files
+        if (file.file) {
+          const parentObject = api.getFile(parent);          
+          const formData = new FormData();
+          formData.append("parentFolder", parentObject.uuid ?? null);
+          formData.append("files", file.file);
+          // SVAR does executes this api.intercept for every file is ulpoaded so technically upload file fetch doesnt need to accept arrays
+          // This is where you would use FormData to upload to your server
+          const response = await fetch("http://localhost:3000/api/upload-multiple-files", {
+            method: "POST",
+            headers: { 
+              "Authorization": `Bearer ${env.PUBLIC_BEARER_TOKEN}`,
+            },
+            body: formData
+          });
+          await loadFiles();
+          await loadDriveInfo();
+          return false;
+        }
         // does file need to be array because upload is also handled here -----------------------------------------------------------------------------------
         // create if for file and folder api call
         if (file.type === "file") {
@@ -160,12 +179,7 @@
             return false;
           } else throw new Error("couldnt create folder")
         } else {
-          const errorMsg = "Ein unbekannter Fehler ist aufgetreten.";
-          helpers.showNotice({
-            type: "danger",
-            text: errorMsg,
-            expire: 5000
-          });
+          console.log("idk put error here"); // help error here todo -------------------------------------------------------------------
         }
         
       } catch (error) {
