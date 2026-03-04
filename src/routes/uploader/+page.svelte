@@ -2,8 +2,6 @@
   import { onMount } from 'svelte';
   import { Filemanager, WillowDark } from "@svar-ui/svelte-filemanager";
   import { env } from '$env/dynamic/public';
-  import { getContext } from "svelte";
-  const helpers = getContext("wx-helpers") as any;
 
 
   // interfaces
@@ -81,10 +79,12 @@
       console.error("Error loading drive info: ", error);
     }
   }
-  
-  // todo experiment on what info i can get ------------------------------------------------------------------------------------------------------------------------
+
   // add router (change url based on which folder user is in) -------------------------------------------------------------------------------
+  // load data based on which folder you are in
   // reacts to the inputs from the website like delete, create etc.
+  // when api.intercept and you return false ui doesnt change but if you do await loadFiles() data is reloaded 
+  // --> so for creating both is needed so that there is no temp file and the uuid updates in the info
   async function handleInit(api: any) {
     // just for logging
     api.on("set-path", ({ id }: { id: string }) => { // maybe dont load everything at once and for every folder is opend only load the items in the folder -------------
@@ -134,6 +134,7 @@
     
     // createfile (both for manual and upload | also for creat inf folder)
     // need to figure out how newid is saved in frontend how to pass a whole file
+    // is intercept to have api.getFile() (--> gets file item based on SVAR id) and return false so no temp items are left
     api.intercept("create-file", async ({ parent, file }: { parent: string, file: any}) => { 
       try {
         // upload files
@@ -151,9 +152,6 @@
             },
             body: formData
           });
-          // reload the data so the item info is up to date and return false is for not creating temp item which doesnt exist after reload 
-          await loadFiles();
-          await loadDriveInfo();
           if (response.ok) {
             //const result = await response.json();
             return false;
@@ -174,12 +172,10 @@
               parent: parent,
               date: file.date
             })
-          });
-          // reload the data so the item info is up to date and return false is for not creating temp item which doesnt exist after reload 
-          await loadFiles();
-          await loadDriveInfo();
+          });    
           if (response.ok) {
             //const result = await response.json();
+            await loadFiles();
             return false;
           } else throw new Error("couldnt create file")
         } else if (file.type === "folder") {
@@ -196,11 +192,9 @@
               date: file.date
             })
           });
-          // reload the data so the item info is up to date and return false is for not creating temp item which doesnt exist after reload 
-          await loadFiles();
-          await loadDriveInfo();
           if (response.ok) {
             //const result = await response.json();
+            await loadFiles();
             return false;
           } else throw new Error("couldnt create folder")
         } else {
@@ -214,43 +208,95 @@
     });
 
     // deleting files (for files and folders)
-    // intercept because otherwise i cant use the api.getFiles (because the to be deleted items are marekd as deleted and so therefore not available)
+    // intercept because otherwise i cant use the api.getFiles (because the to be deleted items are marekd as deleted and so therefore not available) 
+    // and to return false so no temp items are left
     api.intercept("delete-files", async ({ ids }: {ids: string[]}) => {
-    // get based in the file path (for SVAR its the id) the uuid with getFile and map them into one array
-    let fileUUID: string[] = [];
-    let folderUUID: string[] = [];
+      try {
+        // get based in the file path (for SVAR its the id) the uuid with getFile and map them into one array
+        let fileUUID: string[] = [];
+        let folderUUID: string[] = [];
+        
+        ids.map(id => {
+            const item = api.getFile(id);
+            if (item.type === "file") fileUUID.push(item ? item.uuid : null);
+            else if (item.type === "folder") folderUUID.push(item ? item.uuid : null);
+          });
+        const response = await fetch("http://localhost:3000/api/delete-any", {
+          method: "DELETE",
+          headers: { 
+            "Authorization": `Bearer ${env.PUBLIC_BEARER_TOKEN}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            fileIds: fileUUID,
+            folderIds: folderUUID
+          })
+        });
+        //const result = await response.json();
+        //console.log(result);
+        if (response.ok) {
+          //const result = await response.json();
+        } else throw new Error("couldnt create file")
 
-    ids.map(id => {
-        const item = api.getFile(id);
-        if (item.type === "file") fileUUID.push(item ? item.uuid : null);
-        else if (item.type === "folder") folderUUID.push(item ? item.uuid : null);
-      });
-    const response = await fetch("http://localhost:3000/api/delete-any", {
-      method: "DELETE",
-      headers: { 
-        "Authorization": `Bearer ${env.PUBLIC_BEARER_TOKEN}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        fileIds: fileUUID,
-        folderIds: folderUUID
-      })
-    });
-    //const result = await response.json();
-    //console.log(result);
-    if (response.ok) {
-      //const result = await response.json();
-      return false;
-    } else throw new Error("couldnt create file")
+      } catch (error) {
+        alert(error);
+        return false;
+      }
     });
     
+
+
     // moving a file or folder (cutting and pasting)
     api.on("move-files", ({ ids, target }: {ids: string[], target: string}) =>
     console.log(`${ids.join(", ")} moved to ${target}`));
 
     // rename file
-    api.on("rename-file", ({ id, name }: {id: string, name: string}) => {
-      console.log(`${id} was renamed to ${name}`);
+    // intercept because otherwise i cant use the api.getFiles and to reload page so no temp items are left
+    api.intercept("rename-file", async ({ id, name }: {id: string, name: string}) => {
+      try {
+        // id --> folder/file.ext | name --> file.ext
+        const item = api.getFile(id);
+        const parent = api.getFile(item.parent);
+        if (item.type === "file"){
+          const response = await fetch("http://localhost:3000/api/rename-file", {
+            method: "PUT",
+            headers: { 
+              "Authorization": `Bearer ${env.PUBLIC_BEARER_TOKEN}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              id: item.uuid,
+              newNameWithExt: name,
+              parentFolderId: parent.uuid
+            })
+          });
+          if (response.ok) {
+            //onst result = await response.json();
+          } else throw new Error("couldnt rename folder")
+        } else if (item.type === "folder") {
+          const response = await fetch("http://localhost:3000/api/rename-folder", {
+            method: "PUT",
+            headers: { 
+              "Authorization": `Bearer ${env.PUBLIC_BEARER_TOKEN}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              id: item.uuid,
+              newName: name,
+              parentFolderId: parent.uuid
+            })
+          });
+          
+          if (response.ok) {
+            //const result = await response.json();
+          } else throw new Error("couldnt rename folder")
+        } else throw new Error("couldnt rename item")
+        
+      } catch (error) {
+        alert(error);
+        return false
+      }
+
     });
   }
 

@@ -22,8 +22,8 @@ export default async function authorizeMe(req: Request, res: Response, next: Nex
 
 		// split header (split token from name)
 		const token = authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : authHeader;
-		//console.log('Authorization Header:', authHeader);
-		//console.log('Extracted Token:', token);
+		// console.log('Authorization Header:', authHeader);
+		// console.log('Extracted Token:', token);
 		if (!token) {
 			return throwError('authenticationMiddleware', 'No token provided ' + error, 401, res);
 		}

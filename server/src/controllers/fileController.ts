@@ -49,19 +49,10 @@ export async function createFile(req: Request, res: Response) {
 
 export async function renameFile(req: Request, res: Response) {
 	try {
-		// idk if fileId or oldName (but how would i in the frontend get the fileid)
-		if (!req.body.oldName || !req.body.newName) {
-			return throwError(
-				'fileController-renameFile',
-				'Old name and new name are required',
-				400,
-				res
-			);
-		}
 		const renamedFile = await renameFileService(
-			req.body.oldName,
-			req.body.newName,
-			req.body.parentFolderName
+			req.body.id,
+			req.body.newNameWithExt,
+			req.body.parentFolderId
 		);
 		if (renamedFile.error) {
 			return throwError(

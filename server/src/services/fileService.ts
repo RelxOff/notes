@@ -1,10 +1,6 @@
 import { supabase } from '..';
 //dont use supabase error | remove it than remove interface
-import {
-	type SupabaseError,
-	type FileUploadData,
-	type FileStorageData
-} from '../interfaces/interface';
+import { type FileUploadData, type FileStorageData } from '../interfaces/interface';
 import crypto from 'crypto';
 import mime from 'mime';
 
@@ -197,18 +193,21 @@ export async function createFileService(
 // path should change because file name changes but for now ok
 // url doesnt change it is unique like id
 export async function renameFileService(
-	oldName: string,
-	newName: string,
-	parentFolderName: string | null
+	id: string | null,
+	newNameWithExt: string,
+	parentFolderId: string | null
 ) {
 	try {
-		const parentFolderId = await getParentFolderId(parentFolderName);
+		// if parent folder is root then its undefined but i need null
+		if (parentFolderId === undefined) parentFolderId = null;
+
+		const newName = removeLastExtension(newNameWithExt);
 		// https://github.com/zakjan/node-mime
 		// old is lookup but when done with lookup variable format ist weird
-		const fileMimeType = mime.getType(removeName(oldName));
+		const fileMimeType = mime.getType(removeName(newNameWithExt));
 		if (fileMimeType === null)
 			return { errorMessage: 'couldnt get mimetype', error: 'couldnt get mimetype', status: 500 };
-		const fileExists = await checkFileExists(newName, parentFolderId.id, fileMimeType);
+		const fileExists = await checkFileExists(newName, parentFolderId, fileMimeType);
 		if (fileExists.exists) {
 			return { error: fileExists.error, status: fileExists.status };
 		} else if (!fileExists.exists) {
@@ -216,20 +215,20 @@ export async function renameFileService(
 		} else {
 			return { error: fileExists.error, status: fileExists.status };
 		}
+
 		const { data, error, status } = await supabase
 			.from('file')
-			.update({ name: newName })
-			.eq('name', oldName)
+			.update({ name: newName, mimetype: fileMimeType })
+			.eq('id', id)
 			.select();
 		if (error) {
-			throw Object.assign(new Error(error.message), { status }) as SupabaseError;
+			throw new Error('couldnt rename file in database');
 		}
 		return { data: data, status: status };
 	} catch (error) {
-		const status = (error as SupabaseError).status || 500;
 		return {
 			error: 'couldnt rename file ' + error,
-			status: status
+			status: 500
 		};
 	}
 }
@@ -273,6 +272,7 @@ function removeName(text: string): string {
 }
 */
 
+// todo there can be 2 folder named the same but in have different file paths need to fix --------------------------
 export async function getParentFolderId(parentFolderName: string | null) {
 	try {
 		if (parentFolderName === null || parentFolderName === undefined) {

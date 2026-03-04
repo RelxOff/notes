@@ -36,11 +36,8 @@ export async function createFolder(req: Request, res: Response) {
 
 export async function renameFolder(req: Request, res: Response) {
 	try {
-		if (!req.body.folderId || !req.body.newName) {
-			return throwError('folderController-renameFolder', 'id new name are required', 400, res);
-		}
 		const serviceResult = await renameFolderService(
-			req.body.folderId,
+			req.body.id,
 			req.body.newName,
 			req.body.parentFolderId
 		);

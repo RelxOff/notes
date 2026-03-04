@@ -1,6 +1,5 @@
 import { supabase } from '..';
 //dont use supabase error | remove it than remove interface
-import { type SupabaseError } from '../interfaces/interface';
 import { getParentFolderId } from './fileService';
 
 // all without data saved only datasets in database changes no storage attached yet
@@ -100,16 +99,15 @@ export async function createFolderSevice(
 		}
 		return { data: newFolder, status: status };
 	} catch (error) {
-		const statusCode = (error as SupabaseError).status || 500;
 		return {
-			status: statusCode,
-			error: 'couldnt create folder: ' + error
+			error: 'couldnt create folder: ' + error,
+			status: 500
 		};
 	}
 }
 
 export async function renameFolderService(
-	id: number,
+	id: string | null,
 	newName: string,
 	parentFolderId: string | null
 ) {
@@ -122,20 +120,13 @@ export async function renameFolderService(
 		} else {
 			return { error: folderExists.error, status: folderExists.status };
 		}
-		// rename query
 		const { data, error, status } = await supabase
 			.from('folder')
 			.update({ name: newName })
 			.eq('id', id)
 			.select();
-		if (error) {
-			return { error: error, status: status };
-		}
-		if (!data || data.length === 0) {
-			return {
-				status: 404,
-				error: 'Folder not found/ FolderId invalid'
-			};
+		if (error || !data || data.length === 0) {
+			throw new Error('could rename folder in database');
 		}
 		const updatedFolder = data[0];
 		return { data: updatedFolder, status: status };
