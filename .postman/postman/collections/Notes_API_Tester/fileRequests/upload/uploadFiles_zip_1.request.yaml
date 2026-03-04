@@ -12,8 +12,7 @@ body:
       value: ""
     - type: file
       key: file
-      src:
-        - /C:/Users/doeme/Downloads/test_data/zip_1.zip
+      src: /C:/Users/doeme/Downloads/test_data/zip_1.zip
 auth:
   type: bearer
   credentials:

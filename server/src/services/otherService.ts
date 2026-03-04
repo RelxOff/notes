@@ -66,7 +66,8 @@ export async function getAllDataService() {
 				type: 'folder',
 				parent: item.parent_folder || 0,
 				size: item.size || 0,
-				date: item.created_at
+				date: item.created_at,
+				url: item.file_url // need to pass url but dont know how
 			};
 		});
 
@@ -602,6 +603,45 @@ async function getItemCountInFolder(folderId: string | null) {
 		return { data: null, error: 'Could not get items: ' + error, status: 500 };
 	}
 }
+
+// folders cant be download because SVAR Filemanager doesnt let you so no implementation
+export async function downloadDataService(id: string) {
+	try {
+		const { data: dbRequestData, error: dbRequestError } = await supabase
+			.from('file')
+			.select('name, mimetype')
+			.eq('id', id)
+			.single();
+		if (dbRequestError || !dbRequestData) {
+			return {
+				data: null,
+				error: 'couldnt get info from to be downloaded item: ' + dbRequestError.message,
+				status: 500
+			};
+		}
+		const fileExt = mime.extension(dbRequestData.mimetype);
+		const fileName = dbRequestData.name;
+		const fileNameWithExt = fileName + '.' + fileExt;
+		console.log(fileNameWithExt);
+
+		const { data: downloadRequestData, error: downloadRequestError } = await supabase.storage
+			.from('FileStorage')
+			.createSignedUrl(id, 60, {
+				download: fileNameWithExt
+			});
+		if (downloadRequestError || !downloadRequestData) {
+			return {
+				data: null,
+				error: 'couldnt get item from bucket: ' + downloadRequestError.message,
+				status: 500
+			};
+		}
+		return { data: downloadRequestData, error: null, status: 200 };
+	} catch (error) {
+		return { data: null, error: 'couldnt download data: ' + error, status: 500 };
+	}
+}
+
 /* maybe use later idk
 function removeLastExtension(texts: string[]): string[] {
 	// .map() geht jedes Element durch und wendet die Logik an

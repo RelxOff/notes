@@ -1,18 +1,9 @@
 $kind: http-request
-name: createFile
 url: http://localhost:3000/api/create-file
 method: POST
 body:
   type: json
-  content: "{\r
-
-    \    \"name\": \"New file.txt\",\r
-
-    \    \"parent\": null,\r
-
-    \    \"date\": \"2026-03-02T08:22:49.330Z\"\r
-
-    }"
+  content: ""
 auth:
   type: bearer
   credentials:

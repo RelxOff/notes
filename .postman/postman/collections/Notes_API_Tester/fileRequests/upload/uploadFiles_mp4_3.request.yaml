@@ -12,8 +12,7 @@ body:
       value: ""
     - type: file
       key: file
-      src:
-        - /C:/Users/doeme/Downloads/test_data/Big_Buck_Bunny_1080_10s_1MB_test3.mp4
+      src: /C:/Users/doeme/Downloads/test_data/Big_Buck_Bunny_1080_10s_1MB_test3.mp4
 auth:
   type: bearer
   credentials:

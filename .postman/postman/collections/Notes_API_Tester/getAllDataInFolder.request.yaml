@@ -3,11 +3,7 @@ url: http://localhost:3000/api/get-all-data-in-folder
 method: GET
 body:
   type: json
-  content: "{\r
-
-    \    \"parentFolderName\": \"\"\r
-
-    }"
+  content: ""
 auth:
   type: bearer
   credentials:

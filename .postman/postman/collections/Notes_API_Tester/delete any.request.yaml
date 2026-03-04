@@ -3,12 +3,7 @@ url: http://localhost:3000/api/delete-any
 method: DELETE
 body:
   type: json
-  content: "{\r
-
-    \    \"ids\":[\"b354b925-a474-4346-9817-22d6415e54c0\",
-    \"a0204195-f93e-4fdd-aa55-e9af3d232d16\"]\r
-
-    }"
+  content: ""
 auth:
   type: bearer
   credentials:

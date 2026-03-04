@@ -3,15 +3,7 @@ url: http://localhost:3000/api/rename-file
 method: PUT
 body:
   type: json
-  content: "{\r
-
-    \    \"oldName\": \"test\",\r
-
-    \    \"newName\": \"test1\",\r
-
-    \    \"parentFolderName\": \"9d6ec3dd-5db9-433d-8eae-67692f270c49\"\r
-
-    }"
+  content: ""
 auth:
   type: bearer
   credentials:

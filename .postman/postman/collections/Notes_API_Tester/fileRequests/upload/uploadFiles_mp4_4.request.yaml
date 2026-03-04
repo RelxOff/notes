@@ -12,7 +12,7 @@ body:
       value: ""
     - type: file
       key: file
-      src: []
+      src: ""
 auth:
   type: bearer
   credentials:

@@ -1,0 +1,14 @@
+$kind: http-request
+name: downloadData
+url: http://localhost:3000/api/download/:id
+method: GET
+pathVariables:
+  id: 15fa2c1c-b0ca-47d7-b1e7-3dbece952fa3
+body:
+  type: json
+  content: ""
+auth:
+  credentials:
+    token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IlRlc3RVc2VyIn0.7nFQ7vaW8z-ulvBVDCtQcT-4reLByWCH9gZLwGeiZaQ
+  type: bearer
+order: 237389821780301

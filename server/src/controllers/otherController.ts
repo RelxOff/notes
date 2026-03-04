@@ -6,7 +6,8 @@ import {
 	moveDataService,
 	getStorageMetadataService,
 	getFolderInfoService,
-	getAllDataService
+	getAllDataService,
+	downloadDataService
 } from '../services/otherService.js';
 
 export async function getAllData(req: Request, res: Response) {
@@ -108,7 +109,6 @@ export async function getStorageMetadata(req: Request, res: Response) {
 	}
 }
 
-// todo get id from path like :var
 export async function getFolderInfo(req: Request, res: Response) {
 	try {
 		const id = (req.params.id as string) || null;
@@ -138,3 +138,13 @@ export async function getFolderInfo(req: Request, res: Response) {
   target: "/Code",
   ids: ["/Music", "/Cards"] 
 }*/
+
+export async function downloadData(req: Request, res: Response) {
+	try {
+		const id = req.params.id as string;
+		const downloadResult = await downloadDataService(id);
+		return res.status(downloadResult.status).json(downloadResult.data);
+	} catch (error) {
+		return throwError('otherController-downloadData', 'couldnt download data: ' + error, 500, res);
+	}
+}

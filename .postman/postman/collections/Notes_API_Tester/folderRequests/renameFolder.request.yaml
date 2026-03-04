@@ -3,15 +3,7 @@ url: http://localhost:3000/api/rename-folder
 method: PUT
 body:
   type: json
-  content: "{\r
-
-    \    \"folderId\": \"429c0663-3031-402e-b40e-e7bc6db1f0ea\",\r
-
-    \    \"newName\": \"newNameTest112\",\r
-
-    \    \"parentFolderId\": null\r
-
-    }"
+  content: ""
 auth:
   type: bearer
   credentials:

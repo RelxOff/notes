@@ -3,15 +3,7 @@ url: http://localhost:3000/api/move-data
 method: POST
 body:
   type: json
-  content: "{\r
-
-    \    \"oldParentFolderId\": \"9d6ec3dd-5db9-433d-8eae-67692f270c49\",\r
-
-    \    \"newParentFolderId\": null,\r
-
-    \    \"idsToMove\": [\"296ac4d9-deab-4b62-ac30-854ad916d090\"]\r
-
-    }"
+  content: ""
 auth:
   type: bearer
   credentials:

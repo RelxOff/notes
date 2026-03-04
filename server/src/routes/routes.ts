@@ -8,7 +8,8 @@ import {
 	moveData,
 	getStorageMetadata,
 	getFolderInfo,
-	getAllData
+	getAllData,
+	downloadData
 } from '../controllers/otherController.js';
 import { uploadMiddleware } from '../middlewares/multer.js';
 
@@ -29,11 +30,12 @@ router.post('/upload-multiple-files', uploadMiddleware.array('files'), uploadMul
 router.delete('/delete-any', deleteAny); // maybe rename to delete
 router.post('/move-data', moveData);
 router.get('/get-all-data-in-folder/:id', getAllDataInFolder);
-router.get('/get-all-data-in-folder', getAllDataInFolder);
+router.get('/get-all-data-in-folder', getAllDataInFolder); // for root because id = null
 router.get('/get-all-data', getAllData);
 router.get('/getStorageMetadata', getStorageMetadata);
 
 router.get('/geFolderInfo/:id', getFolderInfo);
 router.get('/geFolderInfo/', getFolderInfo); //so /:id can be null
+router.get('/download/:id', downloadData);
 
 export default router;

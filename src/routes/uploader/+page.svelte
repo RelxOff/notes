@@ -9,6 +9,7 @@
   // interfaces
   interface MappedFile {
     id: string;
+    uuid: string;
     parent: string | number;
     name: string;
     type: "folder" | "file";
@@ -23,12 +24,12 @@
     total: 0
   });
 
-  // adds 2 items (UUID and Path) to the info of an item
+  // adds 3 items (Name, URL and UUID) to the info of an item
   function getExtraInfo(file: any) {
     return {
-
-      "UUID": file.uuid || "N/A"//,
-      //"Path": file.id
+      "Name": file.name,
+      "URL": file.url, // <-- need to fix that -------------------------
+      "UUID": file.uuid || "n/a"
     };
   };
 
@@ -46,14 +47,14 @@
         files = rawData.map((item: any) => {
           const isFolder = item.type === 'folder';
           return {
-            id: item.id,
-            uuid: item.uuid, // need to add function extra info maybe also for url
+            id: item.id, //name with path for folder structure
+            uuid: item.uuid,
             parent: item.parent || 0,
             date: new Date(item.date),
             size: isFolder ? 0 : item.size,
-            name: item.value,
+            name: item.value, // name
             type: isFolder ? "folder" : "file",
-            ext: isFolder ? "" : item.type
+            ext: isFolder ? "" : item.type // for icon
           } as MappedFile;
         });
       }
@@ -82,10 +83,11 @@
   }
   
   // todo experiment on what info i can get ------------------------------------------------------------------------------------------------------------------------
+  // add router (change url based on which folder user is in) -------------------------------------------------------------------------------
   // reacts to the inputs from the website like delete, create etc.
   async function handleInit(api: any) {
     // just for logging
-    api.on("set-path", ({ id }: { id: string }) => {
+    api.on("set-path", ({ id }: { id: string }) => { // maybe dont load everything at once and for every folder is opend only load the items in the folder -------------
       if (id === "/") { // "/" is root
         console.log("Returned to Root");
       } else {
@@ -103,13 +105,30 @@
     });
     
     // download files
-    api.on("download-file", (ev: { id: string }) => {
-      const item = files.find(f => f.id === ev.id);
-      console.log("Attempting to download file:", item?.name || ev.id);
+    api.on("download-file", async (ev: { id: string }) => { // idk why named ev but this gets the id of the object like folders/name.ext
+      try {
+        console.log("clicked download");
+        const item = files.find(f => f.id === ev.id); // this searches in the $state files rune for the correct item and gives it as a whole back
+        if (item) {
+          const response = await fetch(`http://localhost:3000/api/download/${item.uuid}`, {
+            method: "GET",
+            headers: { "Authorization": `Bearer ${env.PUBLIC_BEARER_TOKEN}` }
+          });
+  
+          if (response.ok) {
+            const result = await response.json();
+            const downloadURL = result.signedUrl;
+            //window.location.assign(downloadURL);
+          } else throw new Error("couldnt get download url file")
+        } else throw new Error("couldnt get item")
+        
+      } catch (error) {
+        alert(error);
+      }
     });
 
     // copy files
-    api.on("copy-files", ({ ids, target }: { ids: string[], target: string }) => {
+    api.on("copy-files", ({ ids, target }: { ids: string[], target: string }) => { // needs a own path cause every copy shouldd have copy x at the end --------------
       console.log(`Files ${ids.join(", ")} were copied to ${target}`);
     });
     
@@ -132,13 +151,17 @@
             },
             body: formData
           });
+          // reload the data so the item info is up to date and return false is for not creating temp item which doesnt exist after reload 
           await loadFiles();
           await loadDriveInfo();
-          return false;
+          if (response.ok) {
+            //const result = await response.json();
+            return false;
+          } else throw new Error("couldnt create file")
         }
         // does file need to be array because upload is also handled here -----------------------------------------------------------------------------------
         // create if for file and folder api call
-        if (file.type === "file") {
+        else if (file.type === "file") {
           console.log("file")
           const response = await fetch("http://localhost:3000/api/create-file", {
             method: "POST",
@@ -152,6 +175,7 @@
               date: file.date
             })
           });
+          // reload the data so the item info is up to date and return false is for not creating temp item which doesnt exist after reload 
           await loadFiles();
           await loadDriveInfo();
           if (response.ok) {
@@ -172,6 +196,7 @@
               date: file.date
             })
           });
+          // reload the data so the item info is up to date and return false is for not creating temp item which doesnt exist after reload 
           await loadFiles();
           await loadDriveInfo();
           if (response.ok) {
@@ -179,7 +204,7 @@
             return false;
           } else throw new Error("couldnt create folder")
         } else {
-          console.log("idk put error here"); // help error here todo -------------------------------------------------------------------
+          throw new Error("something very wrong")
         }
         
       } catch (error) {
@@ -211,9 +236,12 @@
         folderIds: folderUUID
       })
     });
-    const result = await response.json();
-    console.log(result);
-
+    //const result = await response.json();
+    //console.log(result);
+    if (response.ok) {
+      //const result = await response.json();
+      return false;
+    } else throw new Error("couldnt create file")
     });
     
     // moving a file or folder (cutting and pasting)
@@ -236,10 +264,10 @@
 <div class="filemanager-container" style="height: 600px; width: 100%;">
   <WillowDark>
     <Filemanager 
+      extraInfo={getExtraInfo as any}
       data={files} 
       init={handleInit}
       drive={drive} 
-      extraInfo={getExtraInfo as any}
     />
   </WillowDark>
 </div>

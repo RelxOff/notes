@@ -3,13 +3,7 @@ url: http://localhost:3000/api/create-folders
 method: POST
 body:
   type: json
-  content: "{\r
-
-    \    \"name\": \"Mein neuer Ordnerd1122221\",\r
-
-    \    \"parentId\": null\r
-
-    }"
+  content: ""
 auth:
   type: bearer
   credentials:

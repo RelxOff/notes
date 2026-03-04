@@ -12,8 +12,7 @@ body:
       value: ""
     - type: file
       key: file
-      src:
-        - /C:/Users/doeme/Downloads/test_data/textdokument_1.txt
+      src: /C:/Users/doeme/Downloads/test_data/textdokument_1.txt
 auth:
   type: bearer
   credentials:

@@ -3,11 +3,7 @@ url: http://localhost:3000/api/get-folders
 method: GET
 body:
   type: json
-  content: "{\r
-
-    \    \"folderName\": \"9d6ec3dd-5db9-433d-8eae-67692f270c49\"\r
-
-    }"
+  content: ""
 auth:
   type: bearer
   credentials:
