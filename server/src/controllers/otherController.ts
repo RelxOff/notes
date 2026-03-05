@@ -7,7 +7,8 @@ import {
 	getStorageMetadataService,
 	getFolderInfoService,
 	getAllDataService,
-	downloadDataService
+	downloadDataService,
+	copyDataService
 } from '../services/otherService.js';
 
 export async function getAllData(req: Request, res: Response) {
@@ -124,21 +125,6 @@ export async function getFolderInfo(req: Request, res: Response) {
 	}
 }
 
-// todo create PUT Method controller (rename, copy, move)
-// todo id as parameter and operation and name in payload
-// for rename req ist like this:
-/*{ 
-  operation: "rename",
-  name: "New name"  
-}*/
-
-// for copy and move req is like this:
-/*{
-  operation: "move",
-  target: "/Code",
-  ids: ["/Music", "/Cards"] 
-}*/
-
 export async function downloadData(req: Request, res: Response) {
 	try {
 		const id = req.params.id as string;
@@ -146,5 +132,32 @@ export async function downloadData(req: Request, res: Response) {
 		return res.status(downloadResult.status).json(downloadResult.data);
 	} catch (error) {
 		return throwError('otherController-downloadData', 'couldnt download data: ' + error, 500, res);
+	}
+}
+
+// todo create PUT Method controller (copy, move)
+// todo id as parameter and operation and name in payload
+// for rename req ist like this:
+/*{ 
+	operation: "rename",
+	name: "New name"  
+}*/
+
+// for copy and move req is like this:
+/*{
+	operation: "move",
+	target: "/Code",
+	ids: ["/Music", "/Cards"] 
+}*/
+
+export async function copyData(req: Request, res: Response) {
+	try {
+		const target = req.body.target;
+		const data = req.body.data;
+
+		const copyResult = await copyDataService(target, data);
+		return res.status(copyResult.status).json(copyResult.data);
+	} catch (error) {
+		return throwError('otherController-copyData', 'couldnt copy data: ' + error, 500, res);
 	}
 }

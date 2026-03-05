@@ -1,6 +1,6 @@
 import { supabase } from '..';
 //dont use supabase error | remove it than remove interface
-import { getParentFolderId } from './fileService';
+//import { getParentFolderId } from './fileService';
 
 // all without data saved only datasets in database changes no storage attached yet
 async function checkFolderExists(folderName: string, parentFolderId: string | null) {
@@ -68,13 +68,11 @@ export async function getFolderService(parentId: string | null) {
 }
 export async function createFolderSevice(
 	name: string,
-	parentFolderName: string | null,
+	parentFolderId: string | null,
 	date: string
 ) {
 	try {
-		if (parentFolderName === '/') parentFolderName = null;
-		const parentFolderId = await getParentFolderId(parentFolderName);
-		const folderExists = await checkFolderExists(name, parentFolderId.id);
+		const folderExists = await checkFolderExists(name, parentFolderId);
 		if (folderExists.exists || folderExists.error) {
 			return {
 				errorMessage: 'folder exist error',
@@ -88,7 +86,7 @@ export async function createFolderSevice(
 			status
 		} = await supabase
 			.from('folder')
-			.insert([{ name: name, created_at: date, parent_folder: parentFolderId.id }])
+			.insert([{ name: name, created_at: date, parent_folder: parentFolderId }])
 			.select();
 		if (error) {
 			return {

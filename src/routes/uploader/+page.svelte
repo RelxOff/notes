@@ -128,8 +128,35 @@
     });
 
     // copy files
-    api.on("copy-files", ({ ids, target }: { ids: string[], target: string }) => { // needs a own path cause every copy shouldd have copy x at the end --------------
-      console.log(`Files ${ids.join(", ")} were copied to ${target}`);
+    api.intercept("copy-files", async ({ ids, target }: { ids: string[], target: string }) => { // needs a own path cause every copy shouldd have copy x at the end --------------
+      try {
+        const selectedData = ids
+          .map(id => api.getFile(id))
+          .filter(file => file !== undefined);
+          const targetItem = api.getFile(target);
+        console.log("ids", selectedData);
+        console.log("target", targetItem);
+
+        const response = await fetch("http://localhost:3000/api/copy", {
+          method: "PUT",
+          headers: { 
+            "Authorization": `Bearer ${env.PUBLIC_BEARER_TOKEN}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            target: targetItem,
+            data: selectedData
+          })
+        });
+        if (response.ok) {
+            //const result = await response.json();
+            await loadFiles();
+            return false;
+          } else throw new Error("couldnt copy data")
+      } catch (error) {
+        alert(error);
+        return false; // ? check later
+      }
     });
     
     // createfile (both for manual and upload | also for creat inf folder)
@@ -138,8 +165,8 @@
     api.intercept("create-file", async ({ parent, file }: { parent: string, file: any}) => { 
       try {
         // upload files
+        const parentObject = api.getFile(parent);          
         if (file.file) {
-          const parentObject = api.getFile(parent);          
           const formData = new FormData();
           formData.append("parentFolder", parentObject.uuid ?? null);
           formData.append("files", file.file);
@@ -169,7 +196,7 @@
             },
             body: JSON.stringify({
               name: file.name,
-              parent: parent,
+              parent: parentObject.uuid ?? null,
               date: file.date
             })
           });    
@@ -188,7 +215,7 @@
             },
             body: JSON.stringify({
               name: file.name,
-              parent: parent,
+              parent: parentObject.uuid ?? null,
               date: file.date
             })
           });

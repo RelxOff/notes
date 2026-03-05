@@ -77,7 +77,7 @@ export async function getFilesService(parentId: string | null) {
 // todo fix problem with errorMessage item
 export async function createFileService(
 	nameWithExt: string,
-	parentFolder: string | null,
+	parentFolderId: string | null,
 	date: string
 ) {
 	try {
@@ -88,11 +88,9 @@ export async function createFileService(
 		if (fileMimeType === null)
 			return { errorMessage: 'couldnt get mimetype', error: 'couldnt get mimetype', status: 500 };
 		const generatedFileId = crypto.randomUUID();
-		if (parentFolder === '/') parentFolder = null;
 		const fileUrl = `place holder url.com/${generatedFileId}`; //supabase.storage.from('FileStorage').getPublicUrl(id).data.publicUrl; <-- supabase
 
-		const parentFolderId = await getParentFolderId(parentFolder);
-		const fileExists = await checkFileExists(fileName, parentFolderId.id, fileMimeType);
+		const fileExists = await checkFileExists(fileName, parentFolderId, fileMimeType);
 		if (fileExists.exists || fileExists.error) {
 			return {
 				errorMessage: 'file exist error',
@@ -110,7 +108,7 @@ export async function createFileService(
 				{
 					id: generatedFileId,
 					name: fileName,
-					parent_folder: parentFolderId.id,
+					parent_folder: parentFolderId,
 					file_url: fileUrl,
 					mimetype: fileMimeType,
 					size: 0,
@@ -272,7 +270,7 @@ function removeName(text: string): string {
 }
 */
 
-// todo there can be 2 folder named the same but in have different file paths need to fix --------------------------
+// todo there can be 2 folder named the same but in have different file paths need to fix ---------------------------------------------------------------------------
 export async function getParentFolderId(parentFolderName: string | null) {
 	try {
 		if (parentFolderName === null || parentFolderName === undefined) {

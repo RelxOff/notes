@@ -679,6 +679,42 @@ function removeLastExtension(texts: string[]): string[] {
     },
   ]
 }*/
+interface SvarFileItem {
+	id: string; // svar path for time so with ext
+	uuid: string;
+	parent: string; // svar path for time so without ext bc folder
+	date: Date;
+	size: number;
+	name: string; // name with ext
+	type: 'file' | 'folder';
+	ext: string;
+	data: SvarFileItem | null; // for folder but for file = null
+}
+export async function copyDataService(target: SvarFileItem | null, data: SvarFileItem[]) {
+	try {
+		const { files, folders } = data.reduce(
+			(acc, item) => {
+				if (item.type === 'file') {
+					acc.files.push(item);
+				} else if (item.type === 'folder') {
+					acc.folders.push(item);
+				}
+				return acc;
+			},
+			{
+				files: [] as SvarFileItem[],
+				folders: [] as SvarFileItem[]
+			}
+		);
+		console.log('------------------service------------------');
+		console.log(files);
+		console.log(folders);
+		console.log('----------------------------------------------');
+		return { data: null, error: null, status: 200 };
+	} catch (error) {
+		return { data: null, error: 'couldnt copy data: ' + error, status: 500 };
+	}
+}
 
 // todo create move function with response:
 /*{

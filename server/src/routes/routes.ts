@@ -9,7 +9,8 @@ import {
 	getStorageMetadata,
 	getFolderInfo,
 	getAllData,
-	downloadData
+	downloadData,
+	copyData
 } from '../controllers/otherController.js';
 import { uploadMiddleware } from '../middlewares/multer.js';
 
@@ -37,5 +38,7 @@ router.get('/getStorageMetadata', getStorageMetadata);
 router.get('/geFolderInfo/:id', getFolderInfo);
 router.get('/geFolderInfo/', getFolderInfo); //so /:id can be null
 router.get('/download/:id', downloadData);
+
+router.put('/copy', copyData);
 
 export default router;
