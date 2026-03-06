@@ -151,8 +151,8 @@
         });
         if (response.ok) {
           console.log("test copy ok");
-          const result = await response.json();
-          console.log(result)
+          //const result = await response.json();
+          //console.log(result)
           await loadFiles();
         } else throw new Error("couldnt copy data")
         await loadFiles();
@@ -167,9 +167,10 @@
     // createfile (both for manual and upload | also for creat inf folder)
     // need to figure out how newid is saved in frontend how to pass a whole file
     // is intercept to have api.getFile() (--> gets file item based on SVAR id) and return false so no temp items are left
-    api.intercept("create-file", async ({ parent, file }: { parent: string, file: any}) => { // -------------------------------------------------------------
+    api.intercept("create-file", async ({ parent, file }: { parent: string, file: any}) => { 
       try {
         // upload files
+        console.log(file);
         const parentObject = api.getFile(parent);          
         if (file.file) {
           const formData = new FormData();
@@ -187,9 +188,8 @@
           if (response.ok) {
             //const result = await response.json();
             await loadFiles();
+            return false;
           } else throw new Error("couldnt create file")
-          await loadFiles();
-          return false;
         }
         // does file need to be array because upload is also handled here -----------------------------------------------------------------------------------
         // create if for file and folder api call
@@ -210,11 +210,10 @@
           if (response.ok) {
             //const result = await response.json();
             await loadFiles();
+            return false;
           } else throw new Error("couldnt create file")
-          await loadFiles();
-          return false;
         } else if (file.type === "folder") {
-          console.log("folder")
+          console.log("create folder")
           const response = await fetch("http://localhost:3000/api/create-folder", {
             method: "POST",
             headers: { 
@@ -227,12 +226,12 @@
               date: file.date
             })
           });
+          //const result = await response.json();
+          //console.log(result)
           if (response.ok) {
-            //const result = await response.json();
             await loadFiles();
+            return false;
           } else throw new Error("couldnt create folder")
-          await loadFiles();
-          return false;
         } else {
           throw new Error("something very wrong")
         }
@@ -257,6 +256,7 @@
             if (item.type === "file") fileUUID.push(item ? item.uuid : null);
             else if (item.type === "folder") folderUUID.push(item ? item.uuid : null);
           });
+
         const response = await fetch("http://localhost:3000/api/delete-any", {
           method: "DELETE",
           headers: { 
@@ -272,8 +272,8 @@
         //console.log(result);
         if (response.ok) {
           //const result = await response.json();
+          await loadDriveInfo();
         } else throw new Error("couldnt create file")
-        await loadDriveInfo();
       } catch (error) {
         alert(error);
         return false;

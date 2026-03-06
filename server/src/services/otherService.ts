@@ -161,7 +161,14 @@ export async function getAllDataInFolderService(parentId: string | null) {
 // todo need to update size of parent folder
 export async function deleteAnyService(fileIds: string[], folderIds: string[]) {
 	try {
-		const fileDeleteResult = await deleteFiles(fileIds); // only deletes files in root folder (root = folder which is given)
+		const subFileIds = await getFullTree(folderIds);
+		const combinedFileIds = [...fileIds, ...(subFileIds.allFileIds ?? [])];
+		/*console.log(folderIds);
+		console.log('----------------');
+		console.log(combinedFileIds);
+		console.log('----------------');*/
+
+		const fileDeleteResult = await deleteFiles(fileIds, combinedFileIds); // only deletes files in root folder (root = folder which is given)
 		const folderDeleteResult = await deleteFolders(folderIds); // deletes all other files because of CASCADE (foreign key is on CASCADE)
 		if (fileDeleteResult.error || folderDeleteResult.error) {
 			return {
@@ -189,14 +196,15 @@ export async function deleteAnyService(fileIds: string[], folderIds: string[]) {
 	}
 }
 
-async function deleteFiles(ids: string[]) {
+async function deleteFiles(idsToDeleteInDB: string[], idsToDeleteInStorage: string[]) {
 	try {
-		if (!ids || ids.length === 0) return { data: null, status: 204 };
-		const db = await deleteFilesData(ids);
+		if (!idsToDeleteInStorage || idsToDeleteInStorage.length === 0)
+			return { data: null, status: 204 };
+		const db = await deleteFilesData(idsToDeleteInDB);
 		if (db.error) {
 			return { error: 'couldnt delete files in database' + db.error, status: db.status };
 		}
-		const storage = await deleteFilesStorage(ids);
+		const storage = await deleteFilesStorage(idsToDeleteInStorage);
 		if (storage.error) {
 			return {
 				data: { database: db.data, storage: storage.data },
@@ -236,7 +244,6 @@ async function deleteFilesData(ids: string[]) {
 async function deleteFilesStorage(ids: string[]) {
 	try {
 		const { data, error } = await supabase.storage.from('FileStorage').remove(ids);
-
 		if (error) {
 			return { data: null, error: error.message, status: 500 };
 		}

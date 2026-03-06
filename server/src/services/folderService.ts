@@ -66,7 +66,6 @@ export async function getFolderService(parentId: string | null) {
 		};
 	}
 }
-// todo add size to creation ----------------------------------------
 export async function createFolderSevice(
 	name: string,
 	parentFolderId: string | null,
@@ -87,7 +86,7 @@ export async function createFolderSevice(
 			status
 		} = await supabase
 			.from('folder')
-			.insert([{ name: name, created_at: date, parent_folder: parentFolderId }])
+			.insert([{ name: name, created_at: date, parent_folder: parentFolderId, size: 0 }])
 			.select();
 		if (error) {
 			return {
