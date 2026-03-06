@@ -154,10 +154,13 @@ export async function copyData(req: Request, res: Response) {
 	try {
 		const target = req.body.target;
 		const data = req.body.data;
-
+		// todo check target if null
 		const copyResult = await copyDataService(target, data);
-		return res.status(copyResult.status).json(copyResult.data);
+		return res.status(copyResult.status).json(copyResult.data); // idk what to return bc root files easy but only root folders idk
 	} catch (error) {
 		return throwError('otherController-copyData', 'couldnt copy data: ' + error, 500, res);
 	}
 }
+
+// checks if a var isnt "", null or undefined then false but if 0 or isnt empty then true
+//const exists = myVar !== "" && myVar != null;

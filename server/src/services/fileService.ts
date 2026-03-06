@@ -300,7 +300,7 @@ export async function getParentFolderId(parentFolderName: string | null) {
     "id": "/original-5033763-2.jpg", // create own id and / is for file path
     "name": "original-5033763-2.jpg"
 }*/
-
+// todo need to update the size of the parent folder
 export async function uploadMultipleFilesService(
 	files: Express.Multer.File[],
 	parentFolder: string | null = null

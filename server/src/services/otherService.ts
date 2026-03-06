@@ -1,5 +1,5 @@
 import { getFolderService } from './folderService';
-import { getFilesService } from './fileService';
+import { getFilesService, removeLastExtension } from './fileService';
 import { supabase } from '..';
 import { type StorageMetrics } from '../interfaces/interface';
 import mime from 'mime-types';
@@ -158,7 +158,7 @@ export async function getAllDataInFolderService(parentId: string | null) {
 		};
 	}
 }
-
+// todo need to update size of parent folder
 export async function deleteAnyService(fileIds: string[], folderIds: string[]) {
 	try {
 		const fileDeleteResult = await deleteFiles(fileIds); // only deletes files in root folder (root = folder which is given)
@@ -622,7 +622,6 @@ export async function downloadDataService(id: string) {
 		const fileExt = mime.extension(dbRequestData.mimetype);
 		const fileName = dbRequestData.name;
 		const fileNameWithExt = fileName + '.' + fileExt;
-		console.log(fileNameWithExt);
 
 		const { data: downloadRequestData, error: downloadRequestError } = await supabase.storage
 			.from('FileStorage')
@@ -679,6 +678,8 @@ function removeLastExtension(texts: string[]): string[] {
     },
   ]
 }*/
+
+// todo change location of interface to interface.ts
 interface SvarFileItem {
 	id: string; // svar path for time so with ext
 	uuid: string;
@@ -690,8 +691,19 @@ interface SvarFileItem {
 	ext: string;
 	data: SvarFileItem | null; // for folder but for file = null
 }
-export async function copyDataService(target: SvarFileItem | null, data: SvarFileItem[]) {
+
+interface FolderTreeObject {
+	uuid: string; // uuid for structure
+	name: string; // name for copy
+	parent: string | null; // the parent uuid can be null because root folder can have no parent if it is in root
+	size: number | 0;
+	childrenFiles: [string, string, string, number][] | null; // UUID, Name, Mimetype and size of childern files
+	childrenFolders: FolderTreeObject[] | null; // recursion
+}
+
+export async function copyDataService(target: SvarFileItem, data: SvarFileItem[]) {
 	try {
+		console.log('test');
 		const { files, folders } = data.reduce(
 			(acc, item) => {
 				if (item.type === 'file') {
@@ -706,13 +718,253 @@ export async function copyDataService(target: SvarFileItem | null, data: SvarFil
 				folders: [] as SvarFileItem[]
 			}
 		);
-		console.log('------------------service------------------');
-		console.log(files);
-		console.log(folders);
-		console.log('----------------------------------------------');
+
+		// give error back if both are empty
+		if (!files.length && !folders.length) {
+			return { data: null, error: 'nothing to copy', status: 400 };
+		}
+		// get existing names
+		const existingNames = await getItemNamesFromParent(target.uuid);
+		// ------------------------- file -------------------------
+		if (files.length > 0) {
+			// create new file names
+			const copiedFileNames: [string, string][] = files.map((file) => {
+				// create object array with name and mimetype
+				const mimetype = mime.lookup(file.ext);
+				const name = removeLastExtension(file.name);
+				return [name, mimetype] as [string, string];
+			});
+			const existingFileNames: [string, string][] = (existingNames.file ?? []).map((f) => [
+				f.name as string,
+				f.mimetype as string
+			]);
+			const newFileNames = getUniqueFileNames(copiedFileNames, existingFileNames);
+
+			// create files in root
+			files.forEach(async (files, i) => {
+				const newName = newFileNames[i];
+				if (!newName) return;
+
+				const newFileUuid = crypto.randomUUID();
+				const mimetype = mime.lookup(files.ext);
+				// copy data in storage
+				const { error: storageError } = await supabase.storage
+					.from('FileStorage')
+					.copy(files.uuid, newFileUuid);
+
+				if (storageError) throw new Error('couldnt create file copy in storage');
+				// create new db entries
+				const { error: dbError } = await supabase
+					.from('file')
+					.insert({
+						id: newFileUuid,
+						name: newName, // name without ext
+						mimetype: mimetype,
+						size: files.size,
+						parent_folder: target.uuid ?? null,
+						file_url: `place holder url.com/${newFileUuid}`,
+						status: 'complete'
+					})
+					.select()
+					.single();
+				if (dbError) console.error('data set couldnt be copied in db', dbError);
+			});
+		}
+		// ------------------------- folder -------------------------
+		if (folders.length > 0) {
+			// create new folder names
+			const copiedFolderNames = folders.map((folder) => folder.name);
+			const existingFolderNames = existingNames.folder?.map((f) => f.name) ?? [];
+			const newFolderNames = getUniqueFolderNames(copiedFolderNames, existingFolderNames); // new names for folders
+
+			// create folders in root
+			// creates for each folder in root new object with its full tree
+			const folderTreeResults: FolderTreeObject[] = await Promise.all(
+				folders.map(async (f) => {
+					// Ruft für jede Top-Level UUID die rekursive Funktion auf
+					return await getFullFolderStructure(f.uuid);
+				})
+			);
+
+			for (let i = 0; i < folderTreeResults.length; i++) {
+				const tree = folderTreeResults[i]!; // maybe do check and remove !!
+				const validatedName = newFolderNames[i]!;
+
+				// start of recursion creating folder and their children
+				await copyFolderRecursive(tree, target.uuid ?? null, validatedName);
+			}
+		}
+
+		// maybe get all new data and return
 		return { data: null, error: null, status: 200 };
 	} catch (error) {
 		return { data: null, error: 'couldnt copy data: ' + error, status: 500 };
+	}
+}
+
+async function getFullFolderStructure(folderUuid: string): Promise<FolderTreeObject> {
+	// load data of root folder/ check if folder exists
+	const { data: folder, error } = await supabase
+		.from('folder')
+		.select('id, name, parent_folder, size')
+		.eq('id', folderUuid)
+		.single();
+
+	if (error || !folder) {
+		throw new Error(`root folder uuid couldnt be found/ gotten ${folderUuid}`);
+	}
+
+	// get all children data of root folder at the same time
+	const [filesResponse, subFoldersResponse] = await Promise.all([
+		supabase.from('file').select('id, name, mimetype, size').eq('parent_folder', folderUuid),
+		supabase.from('folder').select('id').eq('parent_folder', folderUuid)
+	]);
+
+	// add files data to the array (tupel)
+	const childrenFiles: [string, string, string, number][] = filesResponse.data
+		? filesResponse.data.map((f) => [f.id, f.name, f.mimetype, f.size])
+		: [];
+
+	// recursion of every subfolder
+	const childrenFolders: FolderTreeObject[] = [];
+	if (subFoldersResponse.data && subFoldersResponse.data.length > 0) {
+		// Wir warten, bis alle Unterbäume generiert wurden
+		const folderPromises = subFoldersResponse.data.map((sub) => getFullFolderStructure(sub.id));
+		childrenFolders.push(...(await Promise.all(folderPromises)));
+	}
+
+	// return everything in one object
+	return {
+		uuid: folder.id,
+		name: folder.name,
+		parent: folder.parent_folder,
+		size: folder.size,
+		childrenFiles: childrenFiles.length > 0 ? childrenFiles : null,
+		childrenFolders: childrenFolders.length > 0 ? childrenFolders : null
+	};
+}
+
+async function getItemNamesFromParent(parentId: string | null) {
+	const [fileNames, folderNames] = await Promise.all([
+		supabase.from('file').select('name, mimetype').eq('parent_folder', parentId),
+		supabase.from('folder').select('name').eq('parent_folder', parentId)
+	]);
+	return { file: fileNames.data, folder: folderNames.data };
+}
+
+function getUniqueFolderNames(namesToCopy: string[], existingNames: string[]): string[] {
+	const finalNames: string[] = [];
+	// track existing names
+	const occupied = [...existingNames];
+	// ai/ web help cause regex
+	const copyRegex = / \(copy \d+\)$/;
+
+	for (const originalName of namesToCopy) {
+		const baseName = originalName.replace(copyRegex, ''); // cut the copy x from name
+		let currentName = originalName;
+		let counter = 1;
+
+		// test if already exists an add copy x
+		while (occupied.includes(currentName)) {
+			currentName = `${baseName} (copy ${counter})`;
+			counter++;
+		}
+
+		// add to existing names
+		occupied.push(currentName);
+		finalNames.push(currentName);
+	}
+
+	return finalNames;
+}
+
+function getUniqueFileNames(
+	filesToCopy: [string, string][],
+	existingFiles: [string, string][]
+): string[] {
+	const finalNames: string[] = [];
+	// track existing names
+	const occupied = [...existingFiles];
+	const copyRegex = / \(copy \d+\)$/;
+	for (const [originalName, mimeType] of filesToCopy) {
+		const baseName = originalName.replace(copyRegex, ''); // cut the copy x from name
+		let nameToTest = originalName;
+		let counter = 1;
+
+		// test if already exists an add copy x
+		while (occupied.some(([exName, exMime]) => exName === nameToTest && exMime === mimeType)) {
+			// let explain a bit
+			console.log(nameToTest);
+			nameToTest = `${baseName} (copy ${counter})`;
+			counter++;
+			console.log(nameToTest);
+		}
+
+		// add to existing names
+		occupied.push([nameToTest, mimeType]);
+		finalNames.push(nameToTest);
+	}
+
+	return finalNames;
+}
+
+// big ai help
+async function copyFolderRecursive(
+	tree: FolderTreeObject,
+	newParentId: string | null,
+	folderName: string
+) {
+	try {
+		const newFolderUuid = crypto.randomUUID();
+
+		// create folder (one of the root)
+		const { error: folderError } = await supabase.from('folder').insert({
+			id: newFolderUuid,
+			name: folderName,
+			parent_folder: newParentId,
+			size: tree.size
+		});
+
+		if (folderError) throw new Error(folderError.message);
+
+		// copy data of children files
+		const filesToCopy = tree.childrenFiles ?? []; // fallback if null to null
+		// create children files in db and storage
+		// promise so all at once --> no ghost items
+		if (filesToCopy.length > 0) {
+			await Promise.all(
+				filesToCopy.map(async ([oldUuid, name, mimeType, size]) => {
+					const newFileUuid = crypto.randomUUID();
+					await supabase.storage.from('FileStorage').copy(oldUuid, newFileUuid);
+					await supabase
+						.from('file')
+						.insert({
+							id: newFileUuid,
+							name: name,
+							mimetype: mimeType,
+							size: size,
+							parent_folder: newFolderUuid,
+							file_url: `place holder url.com/${newFileUuid}`
+						})
+						.select()
+						.single();
+				})
+			);
+		}
+
+		// copy sub folder and then execute the function again for each sub folder
+		// promise so all at once --> no ghost items
+		const subFolders = tree.childrenFolders ?? []; // fallback
+		if (subFolders.length > 0) {
+			await Promise.all(
+				subFolders.map(async (subTree) => {
+					// Rekursiver Aufruf
+					await copyFolderRecursive(subTree, newFolderUuid, subTree.name);
+				})
+			);
+		}
+	} catch (error) {
+		return error;
 	}
 }
 

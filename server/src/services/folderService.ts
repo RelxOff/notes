@@ -66,6 +66,7 @@ export async function getFolderService(parentId: string | null) {
 		};
 	}
 }
+// todo add size to creation ----------------------------------------
 export async function createFolderSevice(
 	name: string,
 	parentFolderId: string | null,

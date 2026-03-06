@@ -49,7 +49,7 @@
             uuid: item.uuid,
             parent: item.parent || 0,
             date: new Date(item.date),
-            size: isFolder ? 0 : item.size,
+            size: item.size,
             name: item.value, // name
             type: isFolder ? "folder" : "file",
             ext: isFolder ? "" : item.type // for icon
@@ -85,6 +85,7 @@
   // reacts to the inputs from the website like delete, create etc.
   // when api.intercept and you return false ui doesnt change but if you do await loadFiles() data is reloaded 
   // --> so for creating both is needed so that there is no temp file and the uuid updates in the info
+  // return false in intercept --> no creation of temp file
   async function handleInit(api: any) {
     // just for logging
     api.on("set-path", ({ id }: { id: string }) => { // maybe dont load everything at once and for every folder is opend only load the items in the folder -------------
@@ -118,7 +119,7 @@
           if (response.ok) {
             const result = await response.json();
             const downloadURL = result.signedUrl;
-            //window.location.assign(downloadURL);
+            window.location.assign(downloadURL);
           } else throw new Error("couldnt get download url file")
         } else throw new Error("couldnt get item")
         
@@ -134,10 +135,10 @@
           .map(id => api.getFile(id))
           .filter(file => file !== undefined);
           const targetItem = api.getFile(target);
-        console.log("ids", selectedData);
-        console.log("target", targetItem);
+        //console.log("ids", selectedData);
+        //console.log("target", targetItem);
 
-        const response = await fetch("http://localhost:3000/api/copy", {
+        const response = await fetch("http://localhost:3000/api/copy", { // nothing happens when copying folder but file is fine but response is ok?
           method: "PUT",
           headers: { 
             "Authorization": `Bearer ${env.PUBLIC_BEARER_TOKEN}`,
@@ -149,10 +150,14 @@
           })
         });
         if (response.ok) {
-            //const result = await response.json();
-            await loadFiles();
-            return false;
-          } else throw new Error("couldnt copy data")
+          console.log("test copy ok");
+          const result = await response.json();
+          console.log(result)
+          await loadFiles();
+        } else throw new Error("couldnt copy data")
+        await loadFiles();
+        await loadDriveInfo();
+        return false;
       } catch (error) {
         alert(error);
         return false; // ? check later
@@ -162,7 +167,7 @@
     // createfile (both for manual and upload | also for creat inf folder)
     // need to figure out how newid is saved in frontend how to pass a whole file
     // is intercept to have api.getFile() (--> gets file item based on SVAR id) and return false so no temp items are left
-    api.intercept("create-file", async ({ parent, file }: { parent: string, file: any}) => { 
+    api.intercept("create-file", async ({ parent, file }: { parent: string, file: any}) => { // -------------------------------------------------------------
       try {
         // upload files
         const parentObject = api.getFile(parent);          
@@ -181,8 +186,10 @@
           });
           if (response.ok) {
             //const result = await response.json();
-            return false;
+            await loadFiles();
           } else throw new Error("couldnt create file")
+          await loadFiles();
+          return false;
         }
         // does file need to be array because upload is also handled here -----------------------------------------------------------------------------------
         // create if for file and folder api call
@@ -203,8 +210,9 @@
           if (response.ok) {
             //const result = await response.json();
             await loadFiles();
-            return false;
           } else throw new Error("couldnt create file")
+          await loadFiles();
+          return false;
         } else if (file.type === "folder") {
           console.log("folder")
           const response = await fetch("http://localhost:3000/api/create-folder", {
@@ -222,8 +230,9 @@
           if (response.ok) {
             //const result = await response.json();
             await loadFiles();
-            return false;
           } else throw new Error("couldnt create folder")
+          await loadFiles();
+          return false;
         } else {
           throw new Error("something very wrong")
         }
@@ -264,7 +273,7 @@
         if (response.ok) {
           //const result = await response.json();
         } else throw new Error("couldnt create file")
-
+        await loadDriveInfo();
       } catch (error) {
         alert(error);
         return false;
@@ -316,7 +325,10 @@
           
           if (response.ok) {
             //const result = await response.json();
+            await loadFiles();
           } else throw new Error("couldnt rename folder")
+          await loadFiles();
+          return false;
         } else throw new Error("couldnt rename item")
         
       } catch (error) {
