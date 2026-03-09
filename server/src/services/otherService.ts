@@ -731,7 +731,7 @@ export async function copyDataService(target: SvarFileItem, data: SvarFileItem[]
 			return { data: null, error: 'nothing to copy', status: 400 };
 		}
 		// get existing names
-		const existingNames = await getItemNamesFromParent(target.uuid);
+		const existingNames = await getItemNamesFromParent(target?.uuid ?? null);
 		// ------------------------- file -------------------------
 		if (files.length > 0) {
 			// create new file names
@@ -852,11 +852,19 @@ async function getFullFolderStructure(folderUuid: string): Promise<FolderTreeObj
 }
 
 async function getItemNamesFromParent(parentId: string | null) {
-	const [fileNames, folderNames] = await Promise.all([
-		supabase.from('file').select('name, mimetype').eq('parent_folder', parentId),
-		supabase.from('folder').select('name').eq('parent_folder', parentId)
-	]);
-	return { file: fileNames.data, folder: folderNames.data };
+	if (parentId === null) {
+		const [fileNames, folderNames] = await Promise.all([
+			supabase.from('file').select('name, mimetype').is('parent_folder', parentId),
+			supabase.from('folder').select('name').is('parent_folder', parentId)
+		]);
+		return { file: fileNames.data, folder: folderNames.data };
+	} else {
+		const [fileNames, folderNames] = await Promise.all([
+			supabase.from('file').select('name, mimetype').eq('parent_folder', parentId),
+			supabase.from('folder').select('name').eq('parent_folder', parentId)
+		]);
+		return { file: fileNames.data, folder: folderNames.data };
+	}
 }
 
 function getUniqueFolderNames(namesToCopy: string[], existingNames: string[]): string[] {

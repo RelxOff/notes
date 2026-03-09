@@ -203,6 +203,8 @@ export async function renameFileService(
 		// https://github.com/zakjan/node-mime
 		// old is lookup but when done with lookup variable format ist weird
 		const fileMimeType = mime.getType(removeName(newNameWithExt));
+		console.log(fileMimeType);
+		console.log();
 		if (fileMimeType === null)
 			return { errorMessage: 'couldnt get mimetype', error: 'couldnt get mimetype', status: 500 };
 		const fileExists = await checkFileExists(newName, parentFolderId, fileMimeType);
