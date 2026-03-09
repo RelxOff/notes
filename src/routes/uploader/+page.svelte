@@ -108,7 +108,7 @@
     // download files
     api.on("download-file", async (ev: { id: string }) => { // idk why named ev but this gets the id of the object like folders/name.ext
       try {
-        console.log("clicked download");
+        console.log("download");
         const item = files.find(f => f.id === ev.id); // this searches in the $state files rune for the correct item and gives it as a whole back
         if (item) {
           const response = await fetch(`http://localhost:3000/api/download/${item.uuid}`, {
@@ -131,6 +131,7 @@
     // copy files
     api.intercept("copy-files", async ({ ids, target }: { ids: string[], target: string }) => { // needs a own path cause every copy shouldd have copy x at the end --------------
       try {
+        console.log("copy");
         const selectedData = ids
           .map(id => api.getFile(id))
           .filter(file => file !== undefined);
@@ -150,14 +151,12 @@
           })
         });
         if (response.ok) {
-          console.log("test copy ok");
           //const result = await response.json();
           //console.log(result)
           await loadFiles();
+          await loadDriveInfo();
+          return false;
         } else throw new Error("couldnt copy data")
-        await loadFiles();
-        await loadDriveInfo();
-        return false;
       } catch (error) {
         alert(error);
         return false; // ? check later
@@ -170,6 +169,7 @@
     api.intercept("create-file", async ({ parent, file }: { parent: string, file: any}) => { 
       try {
         // upload files
+        console.log("create/ upload");
         console.log(file);
         const parentObject = api.getFile(parent);          
         if (file.file) {
@@ -247,6 +247,7 @@
     // and to return false so no temp items are left
     api.intercept("delete-files", async ({ ids }: {ids: string[]}) => {
       try {
+        console.log("delete");
         // get based in the file path (for SVAR its the id) the uuid with getFile and map them into one array
         let fileUUID: string[] = [];
         let folderUUID: string[] = [];
@@ -315,6 +316,7 @@
     // intercept because otherwise i cant use the api.getFiles and to reload page so no temp items are left
     api.intercept("rename-file", async ({ id, name }: {id: string, name: string}) => {
       try {
+        console.log("rename");
         // id --> folder/file.ext | name --> file.ext
         const item = api.getFile(id);
         const parent = api.getFile(item.parent);
@@ -333,6 +335,8 @@
           });
           if (response.ok) {
             //onst result = await response.json();
+            await loadFiles();
+            return false;
           } else throw new Error("couldnt rename folder")
         } else if (item.type === "folder") {
           const response = await fetch("http://localhost:3000/api/rename-folder", {
@@ -351,9 +355,8 @@
           if (response.ok) {
             //const result = await response.json();
             await loadFiles();
+            return false;
           } else throw new Error("couldnt rename folder")
-          await loadFiles();
-          return false;
         } else throw new Error("couldnt rename item")
         
       } catch (error) {
