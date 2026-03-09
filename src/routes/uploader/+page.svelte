@@ -5,14 +5,14 @@
   //import WillowDark from "@svar-ui/svelte-filemanager/src/themes/WillowDark.svelte";
   import { env } from '$env/dynamic/public';
 
-  // interfaces
+  // interfaces 
   interface MappedFile {
     id: string;
     uuid: string;
     parent: string | number;
+    date: Date;
     name: string;
     size: number;
-    date: Date;
     type: "folder" | "file";
     ext: string;
   }
@@ -44,21 +44,20 @@
       if (response.ok) {
         const rawData = result.data || result;
 
-        files = rawData.map((item: any) => {
-          // console.log(item);
+        files = rawData.map((item: any) => { // the extra info here is so the object has it and is not only visible in info
           const isFolder = item.type === 'folder';
-          return {
+          return { 
             id: item.id, // name with path for folder structure
             uuid: item.uuid,
             parent: item.parent || 0,
             date: new Date(item.date),
-            size: item.size,
             name: item.value, // name
-            value: item.name,
+            size: item.size,
             type: isFolder ? "folder" : "file",
             ext: isFolder ? "" : item.type, // for icon 
           } as MappedFile; // maybe add more to it
         });
+        console.log(files)
       }
     } catch (error) {
       console.error("error loading files: ", error);
@@ -112,7 +111,7 @@
     // download files
     api.on("download-file", async (ev: { id: string }) => { // idk why named ev but this gets the id of the object like folders/name.ext
       try {
-        console.log("clicked download");
+        console.log("download");
         const item = files.find(f => f.id === ev.id); // this searches in the $state files rune for the correct item and gives it as a whole back
         if (item) {
           const response = await fetch(`http://localhost:3000/api/download/${item.uuid}`, {
@@ -135,6 +134,7 @@
     // copy files
     api.intercept("copy-files", async ({ ids, target }: { ids: string[], target: string }) => {
       try {
+        console.log("copy");
         const selectedData = ids
         .map(id => api.getFile(id))
         .filter(file => file !== undefined);
@@ -177,6 +177,7 @@
         console.log(file);
         const parentObject = api.getFile(parent);          
         if (file.file) {
+          console.log("upload file");
           const formData = new FormData();
           formData.append("parentFolder", parentObject.uuid ?? null);
           formData.append("files", file.file);
@@ -197,7 +198,7 @@
         }
         // does file need to be array because upload is also handled here -----------------------------------------------------------------------------------
         else if (file.type === "file") {
-          console.log("file")
+          console.log("create file")
           const response = await fetch("http://localhost:3000/api/create-file", {
             method: "POST",
             headers: { 
@@ -250,7 +251,9 @@
     // and to return false so no temp items are left
     api.intercept("delete-files", async ({ ids }: {ids: string[]}) => {
       try {
-        /*
+        console.log("delete");
+        console.log(ids)
+        
         // get based in the file path (for SVAR its the id) the uuid with getFile and map them into one array
         let fileUUID: string[] = [];
         let folderUUID: string[] = [];
@@ -260,8 +263,7 @@
             if (item.type === "file") fileUUID.push(item ? item.uuid : null);
             else if (item.type === "folder") folderUUID.push(item ? item.uuid : null);
           });
-        console.log("hihihihi");*/
-        /*
+        
         const response = await fetch("http://localhost:3000/api/delete-any", {
           method: "DELETE",
           headers: { 
@@ -279,7 +281,7 @@
           //await loadDriveInfo();
           //return false;
         } else throw new Error("couldnt create file")
-        */
+        
         //console.log(await loadFiles());
         //return false;
         console.log("test");
@@ -295,7 +297,7 @@
     // moving a file or folder (cutting and pasting)
     api.intercept("move-files", async ({ ids, target }: {ids: string[], target: string}) => {
       try {
-        console.log(`${ids.join(", ")} moved to ${target}`);
+        console.log("move");
         const selectedData = ids
           .map(id => api.getFile(id))
           .filter(file => file !== undefined);
@@ -327,7 +329,10 @@
     // intercept because otherwise i cant use the api.getFiles and to reload page so no temp items are left
     api.intercept("rename-file", async ({ id, name }: {id: string, name: string}) => {
       try {
-        /*
+        console.log("rename");
+        console.log(id);
+        console.log(name);
+        
         // id --> folder/file.ext | name --> file.ext
         const item = api.getFile(id);
         const parent = api.getFile(item.parent);
@@ -345,7 +350,7 @@
             })
           });
           if (response.ok) {
-            //onst result = await response.json();
+            //const result = await response.json();
           } else throw new Error("couldnt rename folder")
         } else if (item.type === "folder") {
           const response = await fetch("http://localhost:3000/api/rename-folder", {
@@ -368,7 +373,7 @@
           await loadFiles();
           return false;
         } else throw new Error("couldnt rename item")
-        */
+        
       console.log("rename");
     } catch (error) {
       alert(error);
