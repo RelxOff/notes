@@ -29,7 +29,6 @@ router.put('/rename-file', renameFile);
 //other
 router.post('/upload-multiple-files', uploadMiddleware.array('files'), uploadMultipleFiles);
 router.delete('/delete-any', deleteAny); // maybe rename to delete
-router.post('/move-data', moveData);
 router.get('/get-all-data-in-folder/:id', getAllDataInFolder);
 router.get('/get-all-data-in-folder', getAllDataInFolder); // for root because id = null
 router.get('/get-all-data', getAllData);
@@ -40,5 +39,6 @@ router.get('/geFolderInfo/', getFolderInfo); //so /:id can be null
 router.get('/download/:id', downloadData);
 
 router.put('/copy', copyData);
+router.post('/move-data', moveData);
 
 export default router;
