@@ -283,8 +283,33 @@
 
 
     // moving a file or folder (cutting and pasting)
-    api.on("move-files", ({ ids, target }: {ids: string[], target: string}) =>
-    console.log(`${ids.join(", ")} moved to ${target}`));
+    api.intercept("move-files", async ({ ids, target }: {ids: string[], target: string}) =>{
+      try {
+        console.log("move");
+        const selectedData = ids
+          .map(id => api.getFile(id))
+          .filter(file => file !== undefined);
+        const targetItem = api.getFile(target);
+        const response = await fetch("http://localhost:3000/api/move-data", {
+            method: "POST",
+            headers: { 
+              "Authorization": `Bearer ${env.PUBLIC_BEARER_TOKEN}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              data: selectedData,
+              target: targetItem?.uuid ?? null
+            })
+          });
+          if(response.ok){
+            //const result = await response.json();
+            await loadFiles();
+            return false;
+          } else throw new Error("couldnt move file")
+      } catch (error) {
+        alert(error);
+      }
+    });
 
     // rename file
     // intercept because otherwise i cant use the api.getFiles and to reload page so no temp items are left

@@ -318,53 +318,79 @@ async function getFullTree(initialFolderIds: string[]) {
 	}
 }
 
-export async function moveDataService(
-	oldParentFolderId: string,
-	newParentFolderId: string,
-	idsToMove: string[]
-) {
+export async function moveDataService(data: SvarFileItem[], target: string) {
 	try {
-		console.log(oldParentFolderId, newParentFolderId);
-		if (oldParentFolderId === newParentFolderId) {
-			return { data: [], message: 'Source and destination are the same', status: 200 };
-		}
-		const test = await getFullTree(idsToMove);
-		const { allFileIds, allFolderIds } = test;
-		if (test.error || !allFileIds || !allFolderIds) {
-			return { error: 'error getting full tree' + test.error, status: 500 };
-		}
-		const checkIfTargetInChild = allFolderIds.includes(newParentFolderId);
-		if (checkIfTargetInChild) {
-			return {
-				error: 'you cant move data into its own child data',
-				status: 400
-			};
-		}
+		console.log(data);
+		console.log(target);
 
-		const [fileUpdate, folderUpdate] = await Promise.all([
-			supabase
-				.from('file')
-				.update({ parent_folder: newParentFolderId })
-				.in('id', idsToMove)
-				.select(),
-			supabase
-				.from('folder')
-				.update({ parent_folder: newParentFolderId })
-				.in('id', idsToMove)
-				.select()
+		const { files, folders } = data.reduce(
+			(acc, item) => {
+				if (item.type === 'file') {
+					acc.files.push(item);
+				} else if (item.type === 'folder') {
+					acc.folders.push(item);
+				}
+				return acc;
+			},
+			{
+				files: [] as SvarFileItem[],
+				folders: [] as SvarFileItem[]
+			}
+		);
+
+		const existingNames = await getItemNamesFromParent(target);
+
+		// --------------------------------- file ---------------------------------
+		const copiedFileNames: [string, string][] = files.map((file) => {
+			// create object array with name and mimetype
+			const mimetype = mime.lookup(file.ext);
+			const name = removeLastExtension(file.name);
+			return [name, mimetype] as [string, string];
+		});
+		const existingFileNames: [string, string][] = (existingNames.file ?? []).map((f) => [
+			f.name as string,
+			f.mimetype as string
 		]);
+		const newFileNames = getUniqueFileNames(copiedFileNames, existingFileNames);
+		console.log(newFileNames);
 
-		if (fileUpdate.error || folderUpdate.error) {
-			return {
-				error: 'Update failed: ' + (fileUpdate.error?.message || folderUpdate.error?.message),
-				status: 500
-			};
-		}
+		const fileUpdates = files.map((item, i) => ({
+			id: item.uuid,
+			parent_folder: target,
+			name: newFileNames[i],
+			size: item.size,
+			created_at: item.date,
+			file_url: `test-url.com/${item.uuid}`,
+			mimetype: mime.lookup(item.ext)
+		}));
+
+		const [fileRes] = await Promise.all([supabase.from('file').upsert(fileUpdates)]);
+
+		console.log(fileRes);
+
+		// --------------------------------- folder ---------------------------------
+		// create new folder names
+		const copiedFolderNames = folders.map((folder) => folder.name);
+		const existingFolderNames = existingNames.folder?.map((f) => f.name) ?? [];
+		const newFolderNames = getUniqueFolderNames(copiedFolderNames, existingFolderNames); // new names for folders
+		console.log(newFolderNames);
+
+		const folderUpdates = folders.map((item, i) => ({
+			id: item.uuid,
+			parent_folder: target,
+			name: newFolderNames[i],
+			size: item.size,
+			created_at: item.date
+		}));
+
+		const [folderRes] = await Promise.all([supabase.from('folder').upsert(folderUpdates)]);
+
+		console.log(folderRes);
 
 		return {
 			data: {
-				file: fileUpdate,
-				folder: folderUpdate
+				file: fileRes,
+				folder: folderRes
 			},
 			error: null,
 			status: 200

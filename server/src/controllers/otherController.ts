@@ -81,15 +81,9 @@ export async function deleteAny(req: Request, res: Response) {
 
 export async function moveData(req: Request, res: Response) {
 	try {
-		const idsToMove: string[] = req.body.idsToMove;
-		if (!idsToMove || !Array.isArray(idsToMove)) {
-			return throwError('otherController-moveData', 'incorrect data in body', 400, res);
-		}
-		const moveResult = await moveDataService(
-			req.body.oldParentFolderId,
-			req.body.newParentFolderId,
-			idsToMove
-		);
+		const target = req.body.target;
+		const data = req.body.data;
+		const moveResult = await moveDataService(data, target);
 		return res.status(moveResult.status).json(moveResult.data);
 	} catch (error) {
 		return throwError('otherController-moveData', 'couldnt move data:' + error, 500, res);
