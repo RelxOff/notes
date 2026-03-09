@@ -1,8 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { Filemanager, WillowDark } from "@svar-ui/svelte-filemanager";
-  //import Filemanager from "@svar-ui/svelte-filemanager/src/components/Filemanager.svelte";
-  //import WillowDark from "@svar-ui/svelte-filemanager/src/themes/WillowDark.svelte";
   import { env } from '$env/dynamic/public';
 
   // interfaces 
@@ -25,6 +23,7 @@
 
   // adds 3 items (Name, URL and UUID) to the info of an item
   function getExtraInfo(file: any) {
+    if (!file) return {};
     return {
       "Name": file.name,
       "URL": file.url, // <-- need to fix that -------------------------------
@@ -44,7 +43,8 @@
       if (response.ok) {
         const rawData = result.data || result;
 
-        files = rawData.map((item: any) => { // the extra info here is so the object has it and is not only visible in info
+        // the extra info here is so the object has it and is not only visible in info
+        files = rawData.map((item: any) => { 
           const isFolder = item.type === 'folder';
           return { 
             id: item.id, // name with path for folder structure
@@ -63,6 +63,7 @@
       console.error("error loading files: ", error);
     }
   }
+
 
   async function loadDriveInfo() {
     try {
@@ -89,6 +90,7 @@
   // when api.intercept and you return false ui doesnt change but if you do await loadFiles() data is reloaded 
   // --> so for creating both is needed so that there is no temp file and the uuid updates in the info
   // return false in intercept --> no creation of temp file
+  
   async function handleInit(api: any) {
     // just for logging
     api.on("set-path", ({ id }: { id: string }) => { // maybe dont load everything at once and for every folder is opend only load the items in the folder -------------
@@ -336,6 +338,7 @@
         // id --> folder/file.ext | name --> file.ext
         const item = api.getFile(id);
         const parent = api.getFile(item.parent);
+        
         if (item.type === "file"){
           const response = await fetch("http://localhost:3000/api/rename-file", {
             method: "PUT",
@@ -369,12 +372,11 @@
           if (response.ok) {
             //const result = await response.json();
             await loadFiles();
+            return false;
           } else throw new Error("couldnt rename folder")
-          await loadFiles();
-          return false;
         } else throw new Error("couldnt rename item")
         
-      console.log("rename");
+      return false;
     } catch (error) {
       alert(error);
       return false
@@ -394,7 +396,7 @@
     <Filemanager 
       extraInfo={getExtraInfo as any}
       data={files} 
-      init={handleInit}
+      oninit={handleInit}
       drive={drive} 
     />
   </WillowDark>
