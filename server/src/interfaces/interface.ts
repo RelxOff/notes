@@ -1,6 +1,6 @@
 export interface IJWTData {
 	jwtToken: string;
-	username: string;
+	email: string;
 }
 export interface FileUploadData {
 	id: string;

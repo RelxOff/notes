@@ -1,9 +1,11 @@
 import express, { type Application, type Request, type Response } from 'express';
-import { logger } from './middlewares/logger';
 import routes from './routes/routes';
+import authRoutes from './routes/authRoutes';
 import * as dotenv from 'dotenv';
 import { createClient } from '@supabase/supabase-js';
 import cors from 'cors';
+import cookieParser from 'cookie-parser';
+
 // idk if the component should be in another folder
 // create supabase client function
 dotenv.config();
@@ -26,7 +28,8 @@ const PORT = process.env.SERVER_PORT;
 
 app.use(
 	cors({
-		origin: 'http://localhost:5173', // Your SvelteKit port
+		origin: 'http://localhost:5173', // SvelteKit port
+		credentials: true,
 		allowedHeaders: ['Content-Type', 'Authorization'],
 		methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS']
 	})
@@ -43,7 +46,9 @@ app.listen(PORT, () => {
 	console.log(`Server is listening on port ${PORT}`);
 });
 
-app.use('/api', routes);
+//auth
+app.use(cookieParser()); // with this i can access req.cookie.token in backend
 
-// logs method an path of request in console
-app.use(logger);
+app.use('/auth', authRoutes);
+
+app.use('/api', routes);
