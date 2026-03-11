@@ -1,7 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { Filemanager, WillowDark } from "@svar-ui/svelte-filemanager";
-  import { env } from '$env/dynamic/public';
 
 
   // interfaces
@@ -35,7 +34,7 @@
     try {
       const response = await fetch("http://localhost:3000/api/get-all-data", {
         method: "GET",
-        headers: { "Authorization": `Bearer ${env.PUBLIC_BEARER_TOKEN}` }
+        credentials: "include"
       });
       
       const result = await response.json();
@@ -65,7 +64,7 @@
     try {
       const response = await fetch("http://localhost:3000/api/getStorageMetadata", {
         method: "GET",
-        headers: { "Authorization": `Bearer ${env.PUBLIC_BEARER_TOKEN}` }
+        credentials: "include"
       });
       if (response.ok) {
         const result = await response.json();
@@ -113,7 +112,7 @@
         if (item) {
           const response = await fetch(`http://localhost:3000/api/download/${item.uuid}`, {
             method: "GET",
-            headers: { "Authorization": `Bearer ${env.PUBLIC_BEARER_TOKEN}` }
+            credentials: "include"
           });
   
           if (response.ok) {
@@ -141,8 +140,8 @@
 
         const response = await fetch("http://localhost:3000/api/copy", { // nothing happens when copying folder but file is fine but response is ok?
           method: "PUT",
+          credentials: "include",
           headers: { 
-            "Authorization": `Bearer ${env.PUBLIC_BEARER_TOKEN}`,
             "Content-Type": "application/json"
           },
           body: JSON.stringify({
@@ -180,9 +179,7 @@
           // This is where you would use FormData to upload to your server
           const response = await fetch("http://localhost:3000/api/upload-multiple-files", {
             method: "POST",
-            headers: { 
-              "Authorization": `Bearer ${env.PUBLIC_BEARER_TOKEN}`,
-            },
+            credentials: "include",
             body: formData
           });
           if (response.ok) {
@@ -197,8 +194,8 @@
           console.log("file")
           const response = await fetch("http://localhost:3000/api/create-file", {
             method: "POST",
+            credentials: "include",
             headers: { 
-              "Authorization": `Bearer ${env.PUBLIC_BEARER_TOKEN}`,
               "Content-Type": "application/json"
             },
             body: JSON.stringify({
@@ -216,8 +213,8 @@
           console.log("create folder")
           const response = await fetch("http://localhost:3000/api/create-folder", {
             method: "POST",
+            credentials: "include",
             headers: { 
-              "Authorization": `Bearer ${env.PUBLIC_BEARER_TOKEN}`,
               "Content-Type": "application/json"
             },
             body: JSON.stringify({
@@ -260,8 +257,8 @@
 
         const response = await fetch("http://localhost:3000/api/delete-any", {
           method: "DELETE",
+          credentials: "include",
           headers: { 
-            "Authorization": `Bearer ${env.PUBLIC_BEARER_TOKEN}`,
             "Content-Type": "application/json"
           },
           body: JSON.stringify({
@@ -293,8 +290,8 @@
         const targetItem = api.getFile(target);
         const response = await fetch("http://localhost:3000/api/move-data", {
             method: "POST",
+            credentials: "include",
             headers: { 
-              "Authorization": `Bearer ${env.PUBLIC_BEARER_TOKEN}`,
               "Content-Type": "application/json"
             },
             body: JSON.stringify({
@@ -323,8 +320,8 @@
         if (item.type === "file"){
           const response = await fetch("http://localhost:3000/api/rename-file", {
             method: "PUT",
+            credentials: "include",
             headers: { 
-              "Authorization": `Bearer ${env.PUBLIC_BEARER_TOKEN}`,
               "Content-Type": "application/json"
             },
             body: JSON.stringify({
@@ -341,8 +338,8 @@
         } else if (item.type === "folder") {
           const response = await fetch("http://localhost:3000/api/rename-folder", {
             method: "PUT",
+            credentials: "include",
             headers: { 
-              "Authorization": `Bearer ${env.PUBLIC_BEARER_TOKEN}`,
               "Content-Type": "application/json"
             },
             body: JSON.stringify({
