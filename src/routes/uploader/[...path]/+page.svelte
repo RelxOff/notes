@@ -2,10 +2,12 @@
   import { onMount } from 'svelte';
   import { Filemanager, WillowDark } from "@svar-ui/svelte-filemanager";
   import { apiFetch } from '$lib';
+  /* for path changes
   import { goto } from '$app/navigation';
   import { page } from '$app/stores';
   import { get } from 'svelte/store';
 	import { identifierToKeywordKind } from 'typescript';
+  */
 
   // interfaces
   interface MappedFile {
@@ -162,12 +164,12 @@
   async function handleInit(api: any) {
     // just for logging
     api.on("set-path", async ({ id }: { id: string }) => { // maybe dont load everything at once and for every folder is opend only load the items in the folder -------------
+      const folder = files.find(f => f.id === id);
+      console.log("View changed to:", folder?.name || id);
       /*
       try {
         const newPath = id === "/" ? "/uploader" : `/uploader/${id}`;
       
-        const folder = files.find(f => f.id === id);
-        console.log("View changed to:", folder?.name || id);
 
         const item = api.getFile(id);
         console.log(item);

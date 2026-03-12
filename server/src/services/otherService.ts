@@ -196,12 +196,12 @@ export async function getAllDataInFolderService(path: string[] | null) {
 }
 
 async function getUuidFromPath(path: string[]): Promise<string | null> {
-	//onst segments = path.split('/').filter(Boolean); // ['testing', 'tester']
+	//const segments = path.split('/').filter(Boolean); // ['testing', 'tester']
 	let currentParentId: string | null = null;
 	console.log('test', path);
 
-	for (const segment of path) {
-		let query = supabase.from('folder').select('id').eq('name', segment);
+	for (const folder of path) {
+		let query = supabase.from('folder').select('id').eq('name', folder);
 		if (currentParentId === null) {
 			query = query.is('parent_folder', null);
 		} else {
@@ -209,14 +209,13 @@ async function getUuidFromPath(path: string[]): Promise<string | null> {
 		}
 		const { data, error } = await query.single();
 		if (error || !data) {
-			console.error(`Segment "${segment}" unter Parent "${currentParentId}" nicht gefunden.`);
+			console.error(
+				`folder (${folder}) couldnt be found with this parent folder ${currentParentId}`
+			);
 			return null;
 		}
 		currentParentId = data.id;
 	}
-	console.log('-----------------------1');
-	console.log(currentParentId);
-	console.log('-----------------------1');
 	return currentParentId;
 }
 
