@@ -3,9 +3,8 @@ import jwt from 'jsonwebtoken';
 import * as dotenv from 'dotenv';
 dotenv.config();
 
-const JWT_SECRET = process.env.PRIVATE_JWT_SECRET || 'dein_geheimnis';
+const JWT_SECRET = process.env.PRIVATE_JWT_SECRET as string;
 
-// 1. Definiere, wie deine User-Daten im Token aussehen
 interface UserPayload {
 	userId: string;
 	email: string;
@@ -31,7 +30,7 @@ const authorizeMe = (req: AuthenticatedRequest, res: Response, next: NextFunctio
 		// send to controller
 		next();
 	} catch (error) {
-		return res.status(403).json({ message: 'Sitzung abgelaufen.' + error });
+		return res.status(403).json({ message: 'session expired' + error });
 	}
 };
 

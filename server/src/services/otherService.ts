@@ -117,8 +117,44 @@ export async function getAllDataService() {
       "type": "file"
     }
 ]*/
-export async function getAllDataInFolderService(parentId: string | null) {
+export async function getAllDataInFolderService(path: string[] | null) {
 	try {
+		let parentUUID: string | null = null;
+		if (path !== null) {
+			parentUUID = await getUuidFromPath(path);
+		}
+		const allFolders = await getFolderService(parentUUID);
+		if (allFolders.error) {
+			return { error: 'coudlnt get folders ' + allFolders.error, status: allFolders.status };
+		}
+		const formattedFolders = (allFolders.data || []).map((f) => ({
+			id: f.id,
+			value: f.name,
+			parent: f.parent_folder ?? 0,
+			type: 'folder',
+			date: f.created_at
+		}));
+
+		const allFiles = await getFilesService(parentUUID);
+		if (allFiles.error) {
+			return { error: 'couldnt get files ' + allFiles.error, status: allFiles.status };
+		}
+		const formattedFiles = (allFiles.data ?? []).map((file) => {
+			const extension = mime.extension(file.mimetype) || 'file';
+
+			return {
+				id: file.id,
+				value: `${file.name}.${extension}`,
+				parent: file.parent_folder ?? 0,
+				type: extension,
+				size: file.size,
+				date: file.created_at
+			};
+		});
+
+		const mergedData = [...formattedFolders, ...formattedFiles];
+		return { data: mergedData, status: 200, error: null };
+		/*
 		const allFolders = await getFolderService(parentId);
 		if (allFolders.error) {
 			return { error: 'coudlnt get folders ' + allFolders.error, status: allFolders.status };
@@ -149,8 +185,8 @@ export async function getAllDataInFolderService(parentId: string | null) {
 		});
 
 		const mergedData = [...formattedFolders, ...formattedFiles];
-
 		return { data: mergedData, status: 200, error: null };
+		*/
 	} catch (error) {
 		return {
 			error: 'couldnt get data in folder ' + error,
@@ -158,6 +194,32 @@ export async function getAllDataInFolderService(parentId: string | null) {
 		};
 	}
 }
+
+async function getUuidFromPath(path: string[]): Promise<string | null> {
+	//onst segments = path.split('/').filter(Boolean); // ['testing', 'tester']
+	let currentParentId: string | null = null;
+	console.log('test', path);
+
+	for (const segment of path) {
+		let query = supabase.from('folder').select('id').eq('name', segment);
+		if (currentParentId === null) {
+			query = query.is('parent_folder', null);
+		} else {
+			query = query.eq('parent_folder', currentParentId);
+		}
+		const { data, error } = await query.single();
+		if (error || !data) {
+			console.error(`Segment "${segment}" unter Parent "${currentParentId}" nicht gefunden.`);
+			return null;
+		}
+		currentParentId = data.id;
+	}
+	console.log('-----------------------1');
+	console.log(currentParentId);
+	console.log('-----------------------1');
+	return currentParentId;
+}
+
 // todo need to update size of parent folder
 export async function deleteAnyService(fileIds: string[], folderIds: string[]) {
 	try {

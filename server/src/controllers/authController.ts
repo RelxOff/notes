@@ -3,7 +3,7 @@ import jwt from 'jsonwebtoken';
 import { authService } from '../services/authService.js';
 
 // secret to variable + existance check
-const JWT_SECRET = process.env.PRIVATE_JWT_SECRET;
+const JWT_SECRET = process.env.PRIVATE_JWT_SECRET as string;
 if (!JWT_SECRET) {
 	throw new Error('no jwt secret defined');
 }

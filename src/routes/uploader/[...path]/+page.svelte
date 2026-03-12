@@ -2,6 +2,10 @@
   import { onMount } from 'svelte';
   import { Filemanager, WillowDark } from "@svar-ui/svelte-filemanager";
   import { apiFetch } from '$lib';
+  import { goto } from '$app/navigation';
+  import { page } from '$app/stores';
+  import { get } from 'svelte/store';
+	import { identifierToKeywordKind } from 'typescript';
 
   // interfaces
   interface MappedFile {
@@ -30,18 +34,43 @@
     };
   };
 
+  // problem if i load all data and the storage is big then it will load for a long time
+  // if the path of the current location would also be in the url then it would improve load time and i can use links to go directly into a desired folder
+  // but idk if svar supports that their demo doesnt and how would i generate the file tree in the left panel
   async function loadFiles() {
     try {
-      const response = await apiFetch("/api/get-all-data", {
+      /* gets all data in a specific folder 
+      const pathFromUrl = get(page).params.path || "";
+      console.log(pathFromUrl)
+      const response = await apiFetch(`/api/get-all-data-in-folder/${pathFromUrl}`, {
         method: "GET",
         credentials: "include"
       });
 
-      // Falls apiFetch eine 401 erhalten hat, gibt sie null zurück
-      // Das Popup wurde in diesem Moment bereits durch den Store getriggert
-      if (!response) {
-        return; 
-      }
+      const result = await response.json();
+      console.log(result);
+      if (response.ok) {
+        const rawData = result.data || result;
+
+        files = rawData.map((item: any) => {
+          const isFolder = item.type === 'folder';
+          return {
+            id: item.id, //name with path for folder structure
+            uuid: item.uuid,
+            parent: item.parent || 0,
+            date: new Date(item.date),
+            size: item.size,
+            name: item.value, // name
+            type: isFolder ? "folder" : "file",
+            ext: isFolder ? "" : item.type // for icon
+          } as MappedFile;
+        });
+      }*/
+      // --------------------------------------------------------------
+      const response = await apiFetch("/api/get-all-data", {
+        method: "GET",
+        credentials: "include"
+      });
       
       const result = await response.json();
       if (response.ok) {
@@ -89,6 +118,40 @@
       console.error("Error loading drive info: ", error);
     }
   }
+  /*
+  async function loadAllDataInFolder(uuid: string) {
+    try {
+      
+      console.log("----------api request-----------");
+      console.log(uuid)
+      const test = await apiFetch(`/api/get-all-data-in-folder/${uuid}`, {
+        method: "GET",
+        credentials: "include"
+      });
+      if (test.ok) {
+        const testresult = await test.json();
+        const rawData = testresult.data || testresult;
+        files = rawData.map((item: any) => {
+          const isFolder = item.type === 'folder';
+          console.log(item);
+          return {
+            id: item.id, //name with path for folder structure
+            uuid: item.uuid,
+            parent: item.parent || 0,
+            date: new Date(item.date),
+            size: item.size,
+            name: item.value, // name
+            type: isFolder ? "folder" : "file",
+            ext: isFolder ? "" : item.type // for icon
+          } as MappedFile;
+        });
+      }
+  
+      console.log("---------------------");
+    } catch (error) {
+      console.error("error loading data in folder: ", error);
+    }
+  }*/
 
   // add router (change url based on which folder user is in) -------------------------------------------------------------------------------
   // load data based on which folder you are in
@@ -98,13 +161,27 @@
   // return false in intercept --> no creation of temp file
   async function handleInit(api: any) {
     // just for logging
-    api.on("set-path", ({ id }: { id: string }) => { // maybe dont load everything at once and for every folder is opend only load the items in the folder -------------
-      if (id === "/") { // "/" is root
-        console.log("Returned to Root");
-      } else {
+    api.on("set-path", async ({ id }: { id: string }) => { // maybe dont load everything at once and for every folder is opend only load the items in the folder -------------
+      /*
+      try {
+        const newPath = id === "/" ? "/uploader" : `/uploader/${id}`;
+      
         const folder = files.find(f => f.id === id);
-        console.log("View changed to folder:", folder?.name || id);
+        console.log("View changed to:", folder?.name || id);
+
+        const item = api.getFile(id);
+        console.log(item);
+        const result = loadAllDataInFolder(item.uuid);
+
+      if (get(page).url.pathname !== newPath) {
+        goto(newPath, { replaceState: false, keepFocus: true, noScroll: true });
       }
+
+
+      } catch (error) {
+        alert(error);
+      }
+        */
     });
     // idk for now but could be used for download when file double clicked
     // todo decide wether to open or download the file -------------------------------------------------------------------------------------------------------------

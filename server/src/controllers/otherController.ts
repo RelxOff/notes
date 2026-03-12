@@ -29,12 +29,13 @@ export async function getAllData(req: Request, res: Response) {
 }
 export async function getAllDataInFolder(req: Request, res: Response) {
 	try {
-		const parentFolderId = (req.params.id as string) || null;
+		console.log('get all data in parent folder');
+		const parentFolderId = (req.params.path as string[]) || null;
 		const allData = await getAllDataInFolderService(parentFolderId);
 		if (allData.error) {
 			throwError(
 				'otherController-getAllDataInFolder',
-				'couldnt get all data!' + allData.error,
+				'couldnt get all data! ' + allData.error,
 				allData.status,
 				res
 			);

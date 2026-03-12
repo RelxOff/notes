@@ -30,7 +30,7 @@ router.put('/rename-file', renameFile);
 router.post('/upload-multiple-files', uploadMiddleware.array('files'), uploadMultipleFiles);
 router.delete('/delete-any', deleteAny); // maybe rename to delete
 router.post('/move-data', moveData);
-router.get('/get-all-data-in-folder/:id', getAllDataInFolder);
+router.get('/get-all-data-in-folder/*path', getAllDataInFolder);
 router.get('/get-all-data-in-folder', getAllDataInFolder); // for root because id = null
 router.get('/get-all-data', getAllData);
 router.get('/getStorageMetadata', getStorageMetadata);
