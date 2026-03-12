@@ -111,6 +111,7 @@
             <input 
               type={showConfirm ? "text" : "password"} 
               id="confirm" 
+              autocomplete="new-password"
               bind:value={confirmPassword} 
               placeholder="••••••••" 
               required 

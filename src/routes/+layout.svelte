@@ -1,7 +1,8 @@
 <script lang="ts">
-  //import "../app.css"; // Falls du CSS nutzt
   import LoginPopup from '$lib/LoginPopup.svelte';
+  import { browser } from '$app/environment';
   let { children } = $props();
+  
 </script>
 
 <svelte:head>
@@ -9,7 +10,9 @@
   <title>Notes</title>
 </svelte:head>
 
-<LoginPopup />
+{#if browser}
+  <LoginPopup />
+{/if}
 
 <header class="main-header">
   <nav class="nav-container">
