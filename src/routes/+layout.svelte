@@ -20,6 +20,8 @@
       <a href="/" class="nav-link">Home</a>
       <a href="/editor" class="nav-link">Editor</a>
       <a href="/uploader" class="nav-link">Uploader</a>
+      <a href="/login" class="nav-link">Login</a>
+      <a href="/register" class="nav-link">Register</a>
     </div>
   </nav>
 </header>
