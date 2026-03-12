@@ -1,11 +1,15 @@
 <script lang="ts">
+  //import "../app.css"; // Falls du CSS nutzt
+  import LoginPopup from '$lib/LoginPopup.svelte';
   let { children } = $props();
 </script>
 
 <svelte:head>
   <link rel="icon" type="image/png" href="/images/favicon.png" />
-  <title>Meine App</title>
+  <title>Notes</title>
 </svelte:head>
+
+<LoginPopup />
 
 <header class="main-header">
   <nav class="nav-container">

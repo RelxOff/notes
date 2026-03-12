@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { Filemanager, WillowDark } from "@svar-ui/svelte-filemanager";
-
+  import { apiFetch } from '$lib';
 
   // interfaces
   interface MappedFile {
@@ -32,10 +32,16 @@
 
   async function loadFiles() {
     try {
-      const response = await fetch("http://localhost:3000/api/get-all-data", {
+      const response = await apiFetch("/api/get-all-data", {
         method: "GET",
         credentials: "include"
       });
+
+      // Falls apiFetch eine 401 erhalten hat, gibt sie null zurück
+      // Das Popup wurde in diesem Moment bereits durch den Store getriggert
+      if (!response) {
+        return; 
+      }
       
       const result = await response.json();
       if (response.ok) {
@@ -62,10 +68,15 @@
 
   async function loadDriveInfo() {
     try {
-      const response = await fetch("http://localhost:3000/api/getStorageMetadata", {
+      const response = await apiFetch("/api/getStorageMetadata", {
         method: "GET",
         credentials: "include"
       });
+
+      if (!response) {
+        return; 
+      }
+
       if (response.ok) {
         const result = await response.json();
         // get bytes SVAR formats bytes to kb, mb, gb etc
@@ -110,7 +121,7 @@
         console.log("download");
         const item = files.find(f => f.id === ev.id); // this searches in the $state files rune for the correct item and gives it as a whole back
         if (item) {
-          const response = await fetch(`http://localhost:3000/api/download/${item.uuid}`, {
+          const response = await apiFetch(`http://localhost:3000/api/download/${item.uuid}`, {
             method: "GET",
             credentials: "include"
           });
@@ -138,7 +149,7 @@
         //console.log("ids", selectedData);
         //console.log("target", targetItem);
 
-        const response = await fetch("http://localhost:3000/api/copy", { // nothing happens when copying folder but file is fine but response is ok?
+        const response = await apiFetch("http://localhost:3000/api/copy", { // nothing happens when copying folder but file is fine but response is ok?
           method: "PUT",
           credentials: "include",
           headers: { 
@@ -177,7 +188,7 @@
           formData.append("files", file.file);
           // SVAR does executes this api.intercept for every file is ulpoaded so technically upload file fetch doesnt need to accept arrays
           // This is where you would use FormData to upload to your server
-          const response = await fetch("http://localhost:3000/api/upload-multiple-files", {
+          const response = await apiFetch("http://localhost:3000/api/upload-multiple-files", {
             method: "POST",
             credentials: "include",
             body: formData
@@ -192,7 +203,7 @@
         // create if for file and folder api call
         else if (file.type === "file") {
           console.log("file")
-          const response = await fetch("http://localhost:3000/api/create-file", {
+          const response = await apiFetch("http://localhost:3000/api/create-file", {
             method: "POST",
             credentials: "include",
             headers: { 
@@ -211,7 +222,7 @@
           } else throw new Error("couldnt create file")
         } else if (file.type === "folder") {
           console.log("create folder")
-          const response = await fetch("http://localhost:3000/api/create-folder", {
+          const response = await apiFetch("http://localhost:3000/api/create-folder", {
             method: "POST",
             credentials: "include",
             headers: { 
@@ -223,9 +234,9 @@
               date: file.date
             })
           });
-          //const result = await response.json();
-          //console.log(result)
           if (response.ok) {
+            //const result = await response.json();
+            //console.log(result)
             await loadFiles();
             return false;
           } else throw new Error("couldnt create folder")
@@ -255,7 +266,7 @@
             else if (item.type === "folder") folderUUID.push(item ? item.uuid : null);
           });
 
-        const response = await fetch("http://localhost:3000/api/delete-any", {
+        const response = await apiFetch("http://localhost:3000/api/delete-any", {
           method: "DELETE",
           credentials: "include",
           headers: { 
@@ -266,10 +277,9 @@
             folderIds: folderUUID
           })
         });
-        //const result = await response.json();
-        //console.log(result);
         if (response.ok) {
           //const result = await response.json();
+          //console.log(result);
           await loadDriveInfo();
         } else throw new Error("couldnt create file")
       } catch (error) {
@@ -288,7 +298,7 @@
           .map(id => api.getFile(id))
           .filter(file => file !== undefined);
         const targetItem = api.getFile(target);
-        const response = await fetch("http://localhost:3000/api/move-data", {
+        const response = await apiFetch("http://localhost:3000/api/move-data", {
             method: "POST",
             credentials: "include",
             headers: { 
@@ -318,7 +328,7 @@
         const item = api.getFile(id);
         const parent = api.getFile(item.parent);
         if (item.type === "file"){
-          const response = await fetch("http://localhost:3000/api/rename-file", {
+          const response = await apiFetch("http://localhost:3000/api/rename-file", {
             method: "PUT",
             credentials: "include",
             headers: { 
@@ -336,7 +346,7 @@
             return false;
           } else throw new Error("couldnt rename folder")
         } else if (item.type === "folder") {
-          const response = await fetch("http://localhost:3000/api/rename-folder", {
+          const response = await apiFetch("http://localhost:3000/api/rename-folder", {
             method: "PUT",
             credentials: "include",
             headers: { 
