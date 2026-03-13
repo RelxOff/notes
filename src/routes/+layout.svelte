@@ -1,5 +1,6 @@
 <script lang="ts">
   import LoginPopup from '$lib/LoginPopup.svelte';
+  import BadGateway from '$lib/BadGateway.svelte';
   import { browser } from '$app/environment';
   import eyebrowUrl from '../../static/images/raised-eyebrow-white.svg';
   let { children } = $props();
@@ -13,6 +14,7 @@
 
 {#if browser}
   <LoginPopup />
+  <BadGateway />
 {/if}
 
 <header class="main-header">
