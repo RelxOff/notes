@@ -34,7 +34,7 @@
       console.log(result)
       if (response.ok){
         // simulate delay so everything is sync
-        await new Promise(resolve => setTimeout(resolve, 1500));
+        await new Promise(resolve => setTimeout(resolve, 1000));
         goto("../uploader");
       } else {
         throw new Error(result.message);

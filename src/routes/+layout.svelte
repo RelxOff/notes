@@ -1,6 +1,7 @@
 <script lang="ts">
   import LoginPopup from '$lib/LoginPopup.svelte';
   import { browser } from '$app/environment';
+  import eyebrowUrl from '../../static/images/raised-eyebrow-white.svg';
   let { children } = $props();
   
 </script>
@@ -35,15 +36,25 @@
 
 <footer class="main-footer">
   <div class="footer-container">
-    <p>&copy; {new Date().getFullYear()} notes. Alle Rechte vorbehalten. hihi</p>
+    <p>
+      &copy; {new Date().getFullYear()} notes. Alle Rechte vorbehalten.
+      <img src={eyebrowUrl} alt="Raised Eyebrow" class="inline-emoji" />
+    </p>
     <div class="footer-links">
-      <a href="/impressum" class="nav-link">Impressum ಠಿ_ಠ</a>
-      <a href="/datenschutz" class="nav-link">Datenschutz ಠಿ_ಠ</a>
+      <a href="/impressum" class="nav-link">
+        Impressum ಠಿ_ಠ
+        <img src={eyebrowUrl} alt="Raised Eyebrow" class="inline-emoji" />
+      </a>
+      <a href="/datenschutz" class="nav-link">
+        Datenschutz ಠಿ_ಠ
+        <img src={eyebrowUrl} alt="Raised Eyebrow" class="inline-emoji" />
+      </a>
     </div>
   </div>
 </footer>
 
 <style>
+  /*style is with ai and from svar colours copied (--> idc about looks, not a designer)*/
   :root {
     --willow-bg: #1e1e1e;
     --willow-surface: #252525;     
@@ -52,7 +63,7 @@
     --willow-accent: #4a90e2;
   }
   :global(html, body) {
-    height: 100%; /* Wichtig für die Prozent-Referenz */
+    height: 100%; 
     margin: 0;
     padding: 0;
   }
@@ -103,6 +114,11 @@
     font-size: 0.9rem;
     display: inline-block;
     box-sizing: border-box;
+    display: inline-flex;
+    align-items: center; 
+    gap: 0.3em; 
+    text-decoration: none;
+    line-height: 1.5;
   }
   .nav-link:hover {
     color: var(--willow-accent);
@@ -113,13 +129,20 @@
     margin: 0;
   }
   .content {
-    flex: 1; /* restlichen platz einnehmen */
+    flex: 1;
     display: flex;
-    flex-direction: column; /* Wichtig für die vertikale Zentrierung */
-    width: 100%; /* volle breite einnehmen */
+    flex-direction: column;
+    width: 100%;
     flex-grow: 1;
-    overflow-x: hidden; /* Verhindert horizontales Scrollen strikt */
-    overflow-y: auto;   /* Erlaubt vertikales Scrollen nur wenn nötig */
+    overflow-x: hidden;
+    overflow-y: auto;
     background-color: var(--willow-bg)
+  }
+  .inline-emoji {
+    height: 1.5em;
+    width: 1.5em;
+    position: relative;
+    top: -0.05em;
+    vertical-align: middle;
   }
 </style>

@@ -14,15 +14,35 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
 
 		const response = await fetch(url, options);
 
-		if (response.status === 401) {
-			// check if popup is already open
-			const currentPopupState = get(authPopup);
-
-			if (!currentPopupState.show) {
-				// open popup if it isnt already
-				triggerLoginPopup();
+		switch (true) {
+			case response.status === 401 || response.status === 403: {
+				// {} needed so you can declare a var in a case
+				console.log('no permission | session error:', response.statusText, response.url);
+				// check if popup is already open
+				const currentPopupState = get(authPopup);
+				if (!currentPopupState.show) {
+					// open popup if it isnt already
+					triggerLoginPopup('no permission | session error');
+				}
+				break;
 			}
-			return response;
+
+			case response.status >= 500 && response.status <= 599:
+				console.log('server error:', response.statusText, response.url);
+				alert('server error!! oh no');
+				break;
+
+			case response.status === 404:
+				console.error('not found');
+				console.log('site not found:', response.statusText, response.url);
+				break;
+
+			case response.status >= 200 && response.status <= 299:
+				console.log('status ok:', response.statusText, response.url);
+				break;
+
+			default:
+				console.error('unknown error/ other error', response.status);
 		}
 
 		return response;

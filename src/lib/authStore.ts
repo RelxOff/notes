@@ -8,6 +8,6 @@ export const authPopup = writable({
 	message: ''
 });
 
-export function triggerLoginPopup(msg = 'session expired. pls login again') {
+export function triggerLoginPopup(msg: string) {
 	authPopup.set({ show: true, message: msg });
 }
