@@ -1,6 +1,8 @@
 import { type Request, type Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { authService } from '../services/authService.js';
+//import * as dotenv from 'dotenv';
+//dotenv.config();
 
 // secret to variable + existance check
 const JWT_SECRET = process.env.PRIVATE_JWT_SECRET as string;

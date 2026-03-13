@@ -14,7 +14,7 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
 		const url = endpoint.startsWith('http') ? endpoint : `${BACKEND_URL}${endpoint}`;
 
 		const response = await fetch(url, options);
-		// const test = 502; <-- for testing
+		const test = 502; // <-- for testing
 		switch (true) {
 			case response.status === 401 || response.status === 403: {
 				// {} needed so you can declare a var in a case
@@ -34,8 +34,9 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
 				alert('server error!! oh no');
 				break;
 
-			case response.status === 502: {
-				// test === 502: { <-- for testing
+			case // response.status === 502: {
+			test === 502: {
+				//<-- for testing
 				console.log('bad gateway:', response.statusText, response.url);
 				const badGatewayState = get(badGatewayMeme);
 				if (!badGatewayState.show) {

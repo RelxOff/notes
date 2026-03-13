@@ -1,10 +1,10 @@
-// src/lib/stores/errorStore.js
+// store is a shared state with remote control for data
 import { writable } from 'svelte/store';
+import badGateway from './assets/502-bad-gateway-meme.png';
 
-const DEFAULT_MEME = '/images/502-bad-gateway-meme.png';
 export const badGatewayMeme = writable({
 	show: false,
-	image: DEFAULT_MEME
+	image: badGateway
 });
 
 export function triggerBadGateway() {

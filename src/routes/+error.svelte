@@ -8,7 +8,7 @@
     </p>
     <div class="meme-container">
       <img 
-        src="/images/404-meme.jpg" 
+        src="/src/images/404-meme.jpg" 
         alt="404 meme" 
         class="meme-img"
       />

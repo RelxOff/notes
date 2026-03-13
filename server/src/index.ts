@@ -1,14 +1,14 @@
 import express, { type Application, type Request, type Response } from 'express';
 import routes from './routes/routes';
 import authRoutes from './routes/authRoutes';
-import * as dotenv from 'dotenv';
+//import * as dotenv from 'dotenv';
 import { createClient } from '@supabase/supabase-js';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 
 // idk if the component should be in another folder
 // create supabase client function
-dotenv.config();
+//dotenv.config();
 const getSupabase = () => {
 	const url = process.env.SUPABASE_URL;
 	const key = process.env.SUPABASE_PUBLISHABLE_KEY;
@@ -42,13 +42,12 @@ app.get('/', (req: Request, res: Response) => {
 	res.send('API is up and running! 🚀');
 });
 
+//auth
+app.use(cookieParser()); // with this so i can access req.cookie.token in backend
+
+app.use('/auth', authRoutes);
+app.use('/api', routes);
+
 app.listen(PORT, () => {
 	console.log(`Server is listening on port ${PORT}`);
 });
-
-//auth
-app.use(cookieParser()); // with this i can access req.cookie.token in backend
-
-app.use('/auth', authRoutes);
-
-app.use('/api', routes);

@@ -2,13 +2,13 @@
   import LoginPopup from '$lib/LoginPopup.svelte';
   import BadGateway from '$lib/BadGateway.svelte';
   import { browser } from '$app/environment';
-  import eyebrowUrl from '../../static/images/raised-eyebrow-white.svg';
+  import eyebrowUrl from '../images/raised-eyebrow-white.svg';
   let { children } = $props();
   
 </script>
 
 <svelte:head>
-  <link rel="icon" type="image/png" href="/images/favicon.png" />
+  <link rel="icon" type="image/png" href="/images/favicon.png?v=1" /> <!-- mybe remove ?v=1-->
   <title>Notes</title>
 </svelte:head>
 

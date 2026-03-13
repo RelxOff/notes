@@ -37,15 +37,15 @@
 
   .meme-content {
     display: flex;
-    flex-direction: column; /* Stacks children vertically */
-    align-items: center;    /* Centers children horizontally */
-    gap: 20px;             /* Adds space between H1, IMG, and BUTTON */
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
     text-align: center;
   }
 
   .meme-content img {
     max-width: 80%;
-    max-height: 60vh;      /* Prevents image from pushing button off screen */
+    max-height: 60vh;
     border: 5px solid white;
     border-radius: 10px;
   }
