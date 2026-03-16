@@ -4,7 +4,6 @@
   import { browser } from '$app/environment';
   import eyebrowUrl from '../images/raised-eyebrow-white.svg';
   let { children } = $props();
-  
 </script>
 
 <svelte:head>
