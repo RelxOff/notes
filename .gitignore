@@ -24,3 +24,8 @@ vite.config.ts.timestamp-*
 
 # Links
 links.txt
+# Cloudflare Types
+/worker-configuration.d.ts
+
+.dev.vars*
+!.dev.vars.example
