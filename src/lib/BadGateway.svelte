@@ -51,13 +51,22 @@
   }
 
   .close-btn {
-    padding: 10px 20px;
     cursor: pointer;
-    background: white;
-    color: black;
-    border: none;
-    border-radius: 5px;
-    font-weight: bold;
     transition: transform 0.2s;
+    display: inline-block;
+    background-color: #5865F2;
+    color: #ffffff;
+    padding: 10px 20px;
+    text-decoration: none;
+    border-radius: 6px;
+    border: none;
+    font-weight: bold;
+    margin-top: 1rem;
+    transition: transform 0.2s, background 0.3s;
+  }
+
+  .close-btn:hover {
+    background-color: #4752c4;
+    box-shadow: 0 0 15px rgba(88, 101, 242, 0.4);
   }
 </style>

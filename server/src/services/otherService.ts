@@ -472,8 +472,8 @@ export async function moveDataService(data: SvarFileItem[], target: string) {
 export async function getStorageMetadataService() {
 	const { data, error, status } = await supabase.rpc('get_filestorage_metrics');
 	if (error) {
-		console.error('Error fetching metrics:', error);
-		return { data: null, error, status: status };
+		console.error('error fetching metrics: ', error);
+		return { data: null, error: error, status: status };
 	}
 
 	const row = data[0];
@@ -521,55 +521,6 @@ BEGIN
       AND name NOT LIKE '%.emptyFolderPlaceholder%';
 END;
 $$;
-*/
-
-/* for another time (just for now)
-async function getId(names: string[]) {
-	const [filesQuery, foldersQuery] = await Promise.all([
-		supabase.from('file').select('id, name').in('name', names),
-		supabase.from('folder').select('id, name').in('name', names)
-	]);
-
-	const foundFileIds = filesQuery.data?.map((f) => f.id) || [];
-	const foundFolderIds = foldersQuery.data?.map((f) => f.id) || [];
-
-	const identifiedResults = names.map((id) => {
-		if (foundFileIds.includes(id)) {
-			return { id, type: 'file' as const };
-		}
-		if (foundFolderIds.includes(id)) {
-			return { id, type: 'folder' as const };
-		}
-		return { id, type: 'unknown' as const };
-	});
-
-	const fileIds = identifiedResults.filter((item) => item.type === 'file').map((item) => item.id);
-
-	const folderIds = identifiedResults
-		.filter((item) => item.type === 'folder')
-		.map((item) => item.id);
-
-	const unknownIds = identifiedResults
-		.filter((item) => item.type === 'unknown')
-		.map((item) => item.id);
-
-	console.log(fileIds);
-	console.log('------------------------------------------');
-	console.log(folderIds);
-	console.log('------------------------------------------');
-	console.log(unknownIds);
-	console.log('------------------------------------------');
-	console.log(identifiedResults);
-
-	return { identifiedResults };
-	
-	const dbRequestResult { data, error, status } = await supabase
-		.from('folder')
-		.select('id')
-		.eq('name', parentName)
-		.single();
-		
-}
 */
 
 // todo update response format (instead of formating bits give back raw bits)
