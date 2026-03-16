@@ -1,0 +1,94 @@
+import { type Request, type Response } from 'express';
+import jwt from 'jsonwebtoken';
+import { authService } from '../services/authService.js';
+//import * as dotenv from 'dotenv';
+//dotenv.config();
+
+// secret to variable + existance check
+const JWT_SECRET = process.env.PRIVATE_JWT_SECRET as string;
+if (!JWT_SECRET) {
+	throw new Error('no jwt secret defined');
+}
+
+// register user
+export const register = async (req: Request, res: Response) => {
+	try {
+		const { email, password, username } = req.body;
+
+		// check input
+		if (!email || !password || !username) {
+			return res.status(400).json({ message: 'no password, email and or username' });
+		}
+
+		// checks if username amd email already exist
+		const checkEmail = await authService.findExistingEmail(email);
+		if (checkEmail) {
+			return res.status(400).json({ message: 'the email already exists' });
+		}
+		const checkUsername = await authService.findExistingUsername(username);
+		if (checkUsername) {
+			return res.status(400).json({ message: 'the username already exists' });
+		}
+
+		// create user
+		await authService.createUser(email, password, username);
+
+		return res.status(201).json({ message: 'register successful | now log yourself in' });
+	} catch (error) {
+		console.error('register error: ', error);
+		return res.status(500).json({ message: 'register error' });
+	}
+};
+
+// login user
+export const login = async (req: Request, res: Response) => {
+	try {
+		const { email, password } = req.body;
+
+		// check input
+		if (!email || !password) {
+			return res.status(400).json({ message: 'no email and or password' });
+		}
+		// find user
+		const user = await authService.findUserByEmail(email);
+		if (!user) {
+			return res.status(401).json({ message: 'wrong email' });
+		}
+
+		// verify password
+		const isPasswordCorrect = await authService.verifyPassword(password, user.password_hash);
+		if (!isPasswordCorrect) {
+			return res.status(401).json({ message: 'wrong password' });
+		}
+
+		// create jwt token for frontend and sign with own secret
+		const token = jwt.sign({ userId: user.id, email: user.email }, JWT_SECRET, {
+			expiresIn: '24h'
+		});
+
+		res.cookie('token', token, {
+			httpOnly: true, // brevent XSS and JavaScript access
+			secure: true, // only https for transaction
+			sameSite: 'strict', // brevent CSRF | only send cookie if request from own domain
+			maxAge: 86400000 // 24 * 60 * 60 * 1000 => 24 hours valid before you need to login again
+		});
+
+		return res.status(200).json({
+			message: 'login successful',
+			user: { username: user.username, email: user.email }
+		});
+	} catch (error) {
+		console.error('login error: ', error);
+		return res.status(500).json({ message: 'login error' });
+	}
+};
+
+// logout user
+export const logout = (req: Request, res: Response) => {
+	res.clearCookie('token', {
+		httpOnly: true,
+		sameSite: 'strict',
+		secure: true
+	});
+	return res.status(200).json({ message: 'logout successful' });
+};

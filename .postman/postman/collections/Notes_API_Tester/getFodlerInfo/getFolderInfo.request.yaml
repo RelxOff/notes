@@ -1,0 +1,13 @@
+$kind: http-request
+url: http://localhost:3000/api/geFolderInfo/:var#
+method: GET
+pathVariables:
+  var: fa017847-1f3e-4606-a45c-bac37c7974d9
+body:
+  type: text
+  content: ""
+auth:
+  type: bearer
+  credentials:
+    token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IlRlc3RVc2VyIn0.7nFQ7vaW8z-ulvBVDCtQcT-4reLByWCH9gZLwGeiZaQ
+order: 2000

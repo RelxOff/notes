@@ -1,0 +1,22 @@
+$kind: http-request
+url: http://localhost:3000/api/upload-multiple-files
+method: POST
+body:
+  type: formdata
+  content:
+    - type: text
+      key: data
+      value: '{ "parentFolder": "parentFolder" }'
+    - type: text
+      key: file
+      value: ""
+    - type: file
+      key: file
+      src: /C:/Users/doeme/Downloads/test_data/Big_Buck_Bunny_1080_10s_1MB_test2.mp4
+auth:
+  type: bearer
+  credentials:
+    token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IlRlc3RVc2VyIn0.7nFQ7vaW8z-ulvBVDCtQcT-4reLByWCH9gZLwGeiZaQ
+settings:
+  disabledSystemHeaders: []
+order: 2000
