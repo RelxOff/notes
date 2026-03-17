@@ -66,11 +66,9 @@ export async function getAllDataService() {
 				type: 'folder',
 				parent: item.parent_folder || 0,
 				size: item.size || 0,
-				date: item.created_at,
-				url: item.file_url // need to pass url but dont know how
+				date: item.created_at
 			};
 		});
-
 		const mappedFiles = allFiles.map((item) => {
 			const fileNameWithExt = `${item.name}.${mime.extension(item.mimetype)}`;
 			const test = getFullPath(fileNameWithExt, item.parent_folder);
@@ -85,7 +83,8 @@ export async function getAllDataService() {
 				// for file icon
 				type: mime.extension(item.mimetype),
 				size: item.size || 0,
-				date: item.created_at
+				date: item.created_at,
+				url: item.file_url
 			};
 		});
 
@@ -141,7 +140,6 @@ export async function getAllDataInFolderService(path: string[] | null) {
 		}
 		const formattedFiles = (allFiles.data ?? []).map((file) => {
 			const extension = mime.extension(file.mimetype) || 'file';
-
 			return {
 				id: file.id,
 				value: `${file.name}.${extension}`,

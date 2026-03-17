@@ -1,7 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Filemanager, WillowDark } from "@svar-ui/svelte-filemanager";
+  import { WillowDark } from "@svar-ui/svelte-filemanager";
   import { apiFetch } from '$lib';
+	import FilemanagerWithRouting from "$lib/components/FilemanagerWithRouting.svelte";
+  import { browser } from "$app/environment";
   /* for path changes
   import { goto } from '$app/navigation';
   import { page } from '$app/stores';
@@ -10,7 +12,28 @@
   */
 
   // interfaces
-  interface MappedFile {
+  interface SVARData {
+    id: string;
+    uuid: string | null;
+    parent: string | number;
+    name: string;
+    type: "folder" | "file";
+    size: number;
+    date: Date;
+    ext: string;
+    url: string | null;
+  }
+  interface ResponseData {
+    id: string;
+    uuid: string;
+    value: string;
+    type: "folder" | "file";
+    parent: string | number;
+    size: number;
+    date: Date;
+    url: string | null;
+  }
+  interface ExtraSVARData {
     id: string;
     uuid: string;
     parent: string | number;
@@ -19,21 +42,51 @@
     size: number;
     date: Date;
     ext: string;
+    url?: string | null;
+    data: SVARData[] | null;
   }
+  // create and upload
+  interface CreateData {
+    date: Date;
+    name: string;
+    size?: number;
+    type: "folder" | "file"; //for testing put string
+    file: File; // https://developer.mozilla.org/en-US/docs/Web/API/File
+  }
+  interface FilemanagerAPI {
+    // <T> so input is costum as well as response 
+    on: <T>(event: string, callback: (data: T) => void) => void;
+    // need to return boolean
+    intercept: <T>(event: string, callback: (data: T) => boolean | Promise<boolean>) => void;
+    // input is a id (uuid) is never null cause you need input to execute the action and if null the action isnt executed
+    getFile: (id: string) => SVARData; 
+    //exec: (command: string, options: Record<string, unknown>) => void; // not used right now but in FilemanagerWithRouting but there it has its own interface
+  }
+
+
+
+
   // reactive variable (if status changed the website is updated with the data)
-  let files = $state<MappedFile[]>([]);
+  let files = $state<SVARData[]>([]);
   let drive = $state({
     used: 0,
     total: 0
   });
 
   // adds 3 items (Name, URL and UUID) to the info of an item
-  function getExtraInfo(file: any) {
-    return {
-      "Name": file.name,
-      "URL": file.url, // <-- need to fix that -------------------------
-      "UUID": file.uuid || "n/a"
-    };
+  function getExtraInfo(file: ExtraSVARData) {
+    if (file.url) {
+      return {
+        "Name": file.name,
+        "URL": file.url, // <-- need to fix that -------------------------
+        "UUID": file.uuid
+      };
+    } else {
+      return {
+        "Name": file.name,
+        "UUID": file.uuid
+      };
+    }
   };
 
   // problem if i load all data and the storage is big then it will load for a long time
@@ -77,8 +130,7 @@
       const result = await response.json();
       if (response.ok) {
         const rawData = result.data || result;
-
-        files = rawData.map((item: any) => {
+        files = rawData.map((item: ResponseData) => {
           const isFolder = item.type === 'folder';
           return {
             id: item.id, //name with path for folder structure
@@ -88,8 +140,9 @@
             size: item.size,
             name: item.value, // name
             type: isFolder ? "folder" : "file",
-            ext: isFolder ? "" : item.type // for icon
-          } as MappedFile;
+            ext: isFolder ? "" : item.type, // for icon
+            url: item.url
+          } as SVARData;
         });
       }
     } catch (error) {
@@ -120,71 +173,14 @@
       console.error("Error loading drive info: ", error);
     }
   }
-  /*
-  async function loadAllDataInFolder(uuid: string) {
-    try {
-      
-      console.log("----------api request-----------");
-      console.log(uuid)
-      const test = await apiFetch(`/api/get-all-data-in-folder/${uuid}`, {
-        method: "GET",
-        credentials: "include"
-      });
-      if (test.ok) {
-        const testresult = await test.json();
-        const rawData = testresult.data || testresult;
-        files = rawData.map((item: any) => {
-          const isFolder = item.type === 'folder';
-          console.log(item);
-          return {
-            id: item.id, //name with path for folder structure
-            uuid: item.uuid,
-            parent: item.parent || 0,
-            date: new Date(item.date),
-            size: item.size,
-            name: item.value, // name
-            type: isFolder ? "folder" : "file",
-            ext: isFolder ? "" : item.type // for icon
-          } as MappedFile;
-        });
-      }
   
-      console.log("---------------------");
-    } catch (error) {
-      console.error("error loading data in folder: ", error);
-    }
-  }*/
-
-  // add router (change url based on which folder user is in) -------------------------------------------------------------------------------
   // load data based on which folder you are in
   // reacts to the inputs from the website like delete, create etc.
   // when api.intercept and you return false ui doesnt change but if you do await loadFiles() data is reloaded 
   // --> so for creating both is needed so that there is no temp file and the uuid updates in the info
   // return false in intercept --> no creation of temp file
-  async function handleInit(api: any) {
-    // just for logging
-    api.on("set-path", async ({ id }: { id: string }) => { // maybe dont load everything at once and for every folder is opend only load the items in the folder -------------
-      const folder = files.find(f => f.id === id);
-      console.log("View changed to:", folder?.name || id);
-      /*
-      try {
-        const newPath = id === "/" ? "/uploader" : `/uploader/${id}`;
-      
-
-        const item = api.getFile(id);
-        console.log(item);
-        const result = loadAllDataInFolder(item.uuid);
-
-      if (get(page).url.pathname !== newPath) {
-        goto(newPath, { replaceState: false, keepFocus: true, noScroll: true });
-      }
-
-
-      } catch (error) {
-        alert(error);
-      }
-        */
-    });
+  async function handleInit(api: FilemanagerAPI) {
+    //console.log(api)
     // idk for now but could be used for download when file double clicked
     // todo decide wether to open or download the file -------------------------------------------------------------------------------------------------------------
     api.on("open-file", ({ id }: { id: string }) => {
@@ -255,7 +251,7 @@
     // createfile (both for manual and upload | also for creat inf folder)
     // need to figure out how newid is saved in frontend how to pass a whole file
     // is intercept to have api.getFile() (--> gets file item based on SVAR id) and return false so no temp items are left
-    api.intercept("create-file", async ({ parent, file }: { parent: string, file: any}) => { 
+    api.intercept("create-file", async ({ parent, file }: { parent: string, file: CreateData}) => { 
       try {
         // upload files
         console.log("create/ upload");
@@ -263,7 +259,7 @@
         const parentObject = api.getFile(parent);          
         if (file.file) {
           const formData = new FormData();
-          formData.append("parentFolder", parentObject.uuid ?? null);
+          formData.append("parentFolder", parentObject.uuid ?? ""); // "" is null in backend i chekc if "" then null
           formData.append("files", file.file);
           // SVAR does executes this api.intercept for every file is ulpoaded so technically upload file fetch doesnt need to accept arrays
           // This is where you would use FormData to upload to your server
@@ -336,8 +332,8 @@
       try {
         console.log("delete");
         // get based in the file path (for SVAR its the id) the uuid with getFile and map them into one array
-        let fileUUID: string[] = [];
-        let folderUUID: string[] = [];
+        let fileUUID: (string | null)[] = [];
+        let folderUUID: (string | null)[] = [];
         
         ids.map(id => {
             const item = api.getFile(id);
@@ -360,6 +356,7 @@
           //const result = await response.json();
           //console.log(result);
           await loadDriveInfo();
+          return true;
         } else throw new Error("couldnt create file")
       } catch (error) {
         alert(error);
@@ -378,23 +375,24 @@
           .filter(file => file !== undefined);
         const targetItem = api.getFile(target);
         const response = await apiFetch("http://localhost:3000/api/move-data", {
-            method: "POST",
-            credentials: "include",
-            headers: { 
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              data: selectedData,
-              target: targetItem?.uuid ?? null
-            })
-          });
-          if(response.ok){
-            //const result = await response.json();
-            await loadFiles();
-            return false;
-          } else throw new Error("couldnt move file")
+          method: "POST",
+          credentials: "include",
+          headers: { 
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            data: selectedData,
+            target: targetItem?.uuid ?? null
+          })
+        });
+        if(response.ok){
+          //const result = await response.json();
+          await loadFiles();
+          return false;
+        } else throw new Error("couldnt move file")
       } catch (error) {
         alert(error);
+        return false; // idk if false is correct
       }
     });
 
@@ -405,7 +403,7 @@
         console.log("rename");
         // id --> folder/file.ext | name --> file.ext
         const item = api.getFile(id);
-        const parent = api.getFile(item.parent);
+        const parent = api.getFile(String(item.parent)); // in SVARData is string | number because sometimes svar says parent is 0
         if (item.type === "file"){
           const response = await apiFetch("http://localhost:3000/api/rename-file", {
             method: "PUT",
@@ -458,21 +456,29 @@
     loadFiles();
     loadDriveInfo();
   });
+  const baseUrl = "/uploader";
+	const defaultInitialPath = "/";
 </script>
 
 <div class="filemanager-container" style="height: 600px; width: 100%;">
   <WillowDark>
-    <Filemanager 
-      extraInfo={getExtraInfo as any}
+  {#if browser && files && files.length > 0}
+    <FilemanagerWithRouting 
+      extraInfo={getExtraInfo}
       data={files} 
       init={handleInit}
       drive={drive} 
+      routing={true}
+      {baseUrl}
+			initialPath={defaultInitialPath}
     />
+    {:else}
+      <p>Waiting for file data...</p>
+    {/if}
   </WillowDark>
 </div>
 
 <style>
-
   :global(html, body) {
     margin: 0;
     padding: 0;
@@ -485,38 +491,32 @@
     width: 100%;
     height: 100%;
   }
-
   :global(.wx-willow-dark) {
     display: flex !important;
     flex-direction: column;
     flex: 1;
   }
-
   :global(.wx-filemanager) {
     height: auto !important; 
     min-height: 100% !important; 
     border: none !important;
   }
-
   :global(.wx-filemanager-body),
   :global(.wx-scroll-view),
   :global(.wx-filemanager-list) {
     height: auto !important;
     overflow: auto !important;
   }
-
   :global(.wx-filemanager-grid-content) {
     height: auto !important;
     overflow: auto !important;  
   }
-
   :global(.content) {
     flex: 1;
     display: flex;
     flex-direction: column;
     overflow: hidden; 
   }
-  
   :global(.filemanager-container) {
     display: flex;
     flex-direction: column;
@@ -525,23 +525,19 @@
     min-height: 0;
     height: 100%;
   }
-
   :global(.wx-filemanager) {
     height: 100% !important;
     min-height: 100% !important;
   }
-
   :global(.wx-filemanager-body) {
     flex: 1;
   }
-  
   :global(.wx-cards) {
     flex: 1;
     overflow-y: auto !important;
     padding: 0.025rem !important;
     margin-top: 0.625rem !important;
     height: calc(100% - 0.625rem) !important;
-
   }
   :global(.wx-upload-area){
     border: 0 !important;
@@ -552,12 +548,10 @@
     --toolbar-height: 3.5rem;
     }
   :global(.wx-content-wrapper) {
-    /*padding-bottom: 3.1rem;  Platz für den Footer schaffen/ component nach oben drücken, so dass der footer nicht über diesem component liegt */
-    /*margin-bottom: 0.5rem;  um etwas Abstand zu schaffen zwischen diesem comoponent und dem footer*/
-    height: calc(100vh - var(--header-height) - var(--footer-height) - var(--toolbar-height)) !important;  /* die rest höhe diesem component geben */
+    height: calc(100vh - var(--header-height) - var(--footer-height) - var(--toolbar-height)) !important;
 
     :global(.wx-upload-area) {
       overflow-y: hidden !important;
     }
-}
+  }
 </style>

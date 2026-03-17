@@ -76,7 +76,7 @@ Content-Type: image/jpeg
 export async function uploadMultipleFiles(req: Request, res: Response) {
 	try {
 		let parentFolder = req.body.parentFolder;
-		if (parentFolder === 'null' || parentFolder === 'undefined') {
+		if (parentFolder === 'null' || parentFolder === 'undefined' || parentFolder === '') {
 			parentFolder = null;
 		}
 		// data from body is string when sent from frontend as form-data so convert it to json
