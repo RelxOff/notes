@@ -184,6 +184,7 @@
     // idk for now but could be used for download when file double clicked
     // todo decide wether to open or download the file -------------------------------------------------------------------------------------------------------------
     api.on("open-file", ({ id }: { id: string }) => {
+      
       const item = files.find(f => f.id === id);
       if (item && item.type === "file") {
         console.log("File opened/downloaded:", item.name);
@@ -462,16 +463,16 @@
 
 <div class="filemanager-container" style="height: 600px; width: 100%;">
   <WillowDark>
-  {#if browser && files && files.length > 0}
-    <FilemanagerWithRouting 
-      extraInfo={getExtraInfo}
-      data={files} 
-      init={handleInit}
-      drive={drive} 
-      routing={true}
-      {baseUrl}
-			initialPath={defaultInitialPath}
-    />
+    {#if browser && files && files.length > 0}
+      <FilemanagerWithRouting 
+        extraInfo={getExtraInfo}
+        data={files} 
+        init={handleInit}
+        drive={drive} 
+        routing={true}
+        {baseUrl}
+		  	initialPath={defaultInitialPath}
+      />
     {:else}
       <p>Waiting for file data...</p>
     {/if}

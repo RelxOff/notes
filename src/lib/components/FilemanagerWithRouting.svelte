@@ -15,17 +15,18 @@
     ...restProps
   } = $props();
 
-  // Define the Intercept configuration for 'set-path'
+  // interfaces
   interface SetPathConfig {
     id: string;
-    [key: string]: unknown;
+    panel: number;
+    selected: string[];
   }
-
-  // Define the API structure with no 'any'
   interface FilemanagerAPI {
     exec: (command: string, options: { id: string } | Record<string, unknown>) => void;
     intercept: (command: string, callback: (config: SetPathConfig) => boolean | SetPathConfig) => void;
+    getFile: (id: string) => Record<string, unknown> | null; 
   }
+  
 
   // fix this any ting
   let filemanagerApi = $state<FilemanagerAPI | null>(null);
@@ -129,9 +130,46 @@
         targetPath = targetPath.slice(1);
       }
 
+      // ai did a better explanation then me
+      // this is only so you cant click on the path bar but still can click on the body folder to get there
+      // before if you clicked on the path bar you would end up in the body folder which wasnt meant to be
+      /*
+        TYPE INTERSECTION: Creating a "Mutation" of MouseEvent
+        We are telling TS: "This object is a standard MouseEvent AND it 
+        also has these specific extra properties."
+      */
+      type SvelteEvent = MouseEvent & {
+        // 1. __root: Internal Svelte property used for component tracking.
+        // We use 'unknown' because we only care if it exists, not what's in it.
+        __root?: unknown;
+      
+        // 2. detail: This exists on MouseEvent as a 'number' (click count).
+        // By intersecting with 'unknown', we bypass the strict 'number' rule 
+        // so we can check for library-specific objects without a type error.
+        detail?: unknown; 
+      };
       // watches clicks/ when path changes
       // ! because i know its not null
       filemanagerApi!.intercept("set-path", (config: SetPathConfig) => {
+        // ai did a better explanation then me
+        // 1. Grab the global browser event. It might be 'undefined' if 
+        // the interceptor was triggered programmatically (e.g., via code).
+        const ev = window.event as SvelteEvent | undefined;
+
+        // 2. Look for the "Svelte Signature." If '__root' exists, 
+        // the event was handled by a Svelte component, not just a raw <body> click.
+        const hasSvelteMetadata = !!(ev && ev.__root);
+
+        // 3. Look for the "Custom Event Signature." If 'detail' is an object, 
+        // it’s a library-specific event (like a file rename) rather than a simple click.
+        const isCustomEvent = !!(ev && typeof ev.detail === 'object' && ev.detail !== null);
+
+        // 4. THE FILTER: If we are trying to navigate to a folder named "body",
+        // BUT there is no Svelte or Custom metadata, it means the user clicked 
+        // the actual <body> tag in app.html. We block it to prevent a broken URL.
+        if (config.id === "body" && !hasSvelteMetadata && !isCustomEvent) {
+            return false;
+        }
         // only update url if it isnt changing right now and if routing is ready
         console.log(config)
         if (!isNavigating && routing && routingInitialized) {
