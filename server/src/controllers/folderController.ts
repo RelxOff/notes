@@ -1,6 +1,7 @@
 import { type Request, type Response } from 'express';
 import { createFolderSevice, renameFolderService } from '../services/folderService';
 import { throwError } from '../middlewares/errorHandler.js';
+import { isValidItemName } from '../services/otherService';
 // all without data saved only datasets in database changes no storage attached yet
 
 export async function createFolder(req: Request, res: Response) {
@@ -17,6 +18,12 @@ export async function createFolder(req: Request, res: Response) {
 		const name = req.body.name;
 		const parent = req.body.parent;
 		const date = req.body.date;
+		if (!isValidItemName(name)) {
+			return {
+				error: 'name is illegal',
+				status: 409
+			};
+		}
 		const newFolder = await createFolderSevice(name, parent || null, date);
 		if (newFolder.error) {
 			return throwError(
@@ -36,11 +43,16 @@ export async function createFolder(req: Request, res: Response) {
 
 export async function renameFolder(req: Request, res: Response) {
 	try {
-		const serviceResult = await renameFolderService(
-			req.body.id,
-			req.body.newName,
-			req.body.parentFolderId
-		);
+		const id = req.body.id;
+		const newName = req.body.newName;
+		const parentFolderId = req.body.parentFolderId;
+		if (!isValidItemName(newName)) {
+			return {
+				error: 'name is illegal',
+				status: 409
+			};
+		}
+		const serviceResult = await renameFolderService(id, newName, parentFolderId);
 		if (serviceResult.error) {
 			return throwError(
 				'folderController-renameFolder',

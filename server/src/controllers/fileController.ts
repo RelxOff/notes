@@ -6,6 +6,7 @@ import {
 	//uploadFileService,
 	uploadMultipleFilesService
 } from '../services/fileService.js';
+import { isValidItemName } from '../services/otherService';
 
 // need to find out what the parent folder is (in backend) less user input = more secure (check if possible to do in backend)
 
@@ -29,6 +30,12 @@ export async function createFile(req: Request, res: Response) {
 		const nameWithExt = req.body.name;
 		const parentFolder = req.body.parent;
 		const date = req.body.date;
+		if (!isValidItemName(nameWithExt)) {
+			return {
+				error: 'name is illegal',
+				status: 409
+			};
+		}
 		const newFile = await createFileService(nameWithExt, parentFolder || null, date);
 		// validate input
 		if (newFile.error) {
@@ -49,11 +56,16 @@ export async function createFile(req: Request, res: Response) {
 
 export async function renameFile(req: Request, res: Response) {
 	try {
-		const renamedFile = await renameFileService(
-			req.body.id,
-			req.body.newNameWithExt,
-			req.body.parentFolderId
-		);
+		const id = req.body.id;
+		const newNameWithExt = req.body.newNameWithExt;
+		const parentFolderId = req.body.parentFolderId;
+		if (!isValidItemName(newNameWithExt)) {
+			return {
+				error: 'name is illegal',
+				status: 409
+			};
+		}
+		const renamedFile = await renameFileService(id, newNameWithExt, parentFolderId);
 		if (renamedFile.error) {
 			return throwError(
 				'fileController-renameFile',
@@ -75,12 +87,21 @@ Content-Type: image/jpeg
 ------WebKitFormBoundarylGvmmaWylhmBcS80*/
 export async function uploadMultipleFiles(req: Request, res: Response) {
 	try {
+		// data from body is string when sent from frontend as form-data so convert it to json
+		const files = req.files as Express.Multer.File[];
+		for (const file of files) {
+			if (!isValidItemName(file.filename)) {
+				return {
+					error: 'name is illegal',
+					status: 409
+				};
+			}
+		}
+
 		let parentFolder = req.body.parentFolder;
 		if (parentFolder === 'null' || parentFolder === 'undefined' || parentFolder === '') {
 			parentFolder = null;
 		}
-		// data from body is string when sent from frontend as form-data so convert it to json
-		const files = req.files as Express.Multer.File[];
 		if (!req.files || files.length === 0) {
 			return throwError('fileController-uploadFile', 'No file uploaded', 400, res);
 		}

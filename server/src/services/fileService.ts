@@ -47,7 +47,7 @@ async function checkFileExists(
 			error: null
 		};
 	} catch (error) {
-		return { exists: false, error: 'Error checking file existence: ' + error, status: 500 };
+		return { exists: false, error: 'error checking file existence: ' + error, status: 500 };
 	}
 }
 
@@ -74,7 +74,6 @@ export async function getFilesService(parentId: string | null) {
 }
 
 // this function is needed when the + button in frontend is used or maybe the multiple function could do the same
-// todo fix problem with errorMessage item
 export async function createFileService(
 	nameWithExt: string,
 	parentFolderId: string | null,
@@ -85,16 +84,16 @@ export async function createFileService(
 		// https://github.com/zakjan/node-mime
 		// old is lookup but when done with lookup variable format ist weird
 		const fileMimeType = mime.getType(removeName(nameWithExt));
-		if (fileMimeType === null)
-			return { errorMessage: 'couldnt get mimetype', error: 'couldnt get mimetype', status: 500 };
+		if (fileMimeType === null) return { error: 'couldnt get mimetype', status: 500 };
 		const generatedFileId = crypto.randomUUID();
 		const fileUrl = `place holder url.com/${generatedFileId}`; //supabase.storage.from('FileStorage').getPublicUrl(id).data.publicUrl; <-- supabase
 
 		const fileExists = await checkFileExists(fileName, parentFolderId, fileMimeType);
 		if (fileExists.exists || fileExists.error) {
 			return {
-				errorMessage: 'file exist error',
-				error: fileExists.error,
+				error: fileExists.exists
+					? 'file exist error' + fileExists.error
+					: 'file error' + fileExists.error,
 				status: fileExists.status
 			};
 		}
@@ -120,7 +119,6 @@ export async function createFileService(
 
 		if (fileError) {
 			return {
-				errorMessage: 'couldnt create file in db',
 				error: fileError.message,
 				status: statusFile
 			};
@@ -128,7 +126,7 @@ export async function createFileService(
 
 		const emptyBuffer = Buffer.alloc(0);
 		if (!fileMimeType || !emptyBuffer) {
-			return { errorMessage: 'file mime type or emptybuffer error', status: 500 };
+			return { error: 'file mime type or emptybuffer error', status: 500 };
 		}
 		// upsert (false) gives back error if file already exists
 		const { data: storageData, error: storageError } = await supabase.storage
@@ -139,7 +137,6 @@ export async function createFileService(
 			});
 		if (storageError) {
 			return {
-				errorMessage: 'Error creating empty file in storage',
 				error: storageError.message,
 				status: 500
 			};
@@ -156,17 +153,18 @@ export async function createFileService(
 				const { error } = await supabase.from('file').delete().eq('status', 'pending');
 				if (error) {
 					return {
-						errorMessage: 'Error cleaning up pending files',
 						error: error.message,
 						status: 500
 					};
 				}
 			} catch (error) {
-				return { errorMessage: 'Error cleaning up pending files', error: error, status: 500 };
+				return {
+					error: 'Error cleaning up pending files' + error,
+					status: 500
+				};
 			}
 			return {
-				errorMessage: 'Error updating file metadata',
-				error: errorUpdateFile.message,
+				error: 'Error updating file metadata' + errorUpdateFile.message,
 				status: 500
 			};
 		}
@@ -205,8 +203,7 @@ export async function renameFileService(
 		const fileMimeType = mime.getType(removeName(newNameWithExt));
 		console.log(fileMimeType);
 		console.log();
-		if (fileMimeType === null)
-			return { errorMessage: 'couldnt get mimetype', error: 'couldnt get mimetype', status: 500 };
+		if (fileMimeType === null) return { error: 'couldnt get mimetype', status: 500 };
 		const fileExists = await checkFileExists(newName, parentFolderId, fileMimeType);
 		if (fileExists.exists) {
 			return { error: fileExists.error, status: fileExists.status };
@@ -396,8 +393,7 @@ async function addCopyToName(fileNames: string[], parentFolderId: string | null)
 			// old is lookup but when done with lookup variable format ist weird
 			const fileMimeType = mime.getType(removeName(fileNames[i]!));
 			//console.log(fileMimeType);
-			if (fileMimeType === null)
-				return { errorMessage: 'couldnt get mimetype', error: 'couldnt get mimetype', status: 500 };
+			if (fileMimeType === null) return { error: 'couldnt get mimetype', status: 500 };
 			let check = await checkFileExists(currentName, parentFolderId, fileMimeType);
 
 			while (check.exists || finalNames.includes(currentName)) {

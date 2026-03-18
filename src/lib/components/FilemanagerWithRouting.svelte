@@ -175,7 +175,7 @@
         */
         if (config.id === "body" && !hasSvelteMetadata && !isCustomEvent && isNavigating && routing && !routingInitialized){
           // its reload because no svelte metadata, website is currently navigating and routing isnt initialized yet
-          console.log("reload");
+          console.log("reload with path /uploader/body");
           updateUrlFromPath(config.id);
         } else if (config.id === "body" && hasSvelteMetadata && !isCustomEvent && !isNavigating && routing && routingInitialized){
           // its a click on the folder body (which is in root) because id = body, has svelte metadata (because a real click), 
@@ -190,7 +190,7 @@
           return false;
         } else {
           // any other click to another folder
-          console.log("clicked on any other folder");
+          console.log("click or reload for any other folder");
           updateUrlFromPath(config.id);
         }
 

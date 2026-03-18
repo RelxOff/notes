@@ -1,4 +1,5 @@
 import { supabase } from '..';
+
 //dont use supabase error | remove it than remove interface
 //import { getParentFolderId } from './fileService';
 
@@ -75,8 +76,9 @@ export async function createFolderSevice(
 		const folderExists = await checkFolderExists(name, parentFolderId);
 		if (folderExists.exists || folderExists.error) {
 			return {
-				errorMessage: 'folder exist error',
-				error: folderExists.error,
+				error: folderExists.exists
+					? 'file exist error' + folderExists.error
+					: 'file error' + folderExists.error,
 				status: folderExists.status
 			};
 		}
@@ -90,8 +92,7 @@ export async function createFolderSevice(
 			.select();
 		if (error) {
 			return {
-				errorMessage: 'couldnt create file in db',
-				error: error.message,
+				error: 'couldnt create file in db' + error.message,
 				status: status
 			};
 		}

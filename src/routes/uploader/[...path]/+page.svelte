@@ -51,7 +51,7 @@
     name: string;
     size?: number;
     type: "folder" | "file"; //for testing put string
-    file: File; // https://developer.mozilla.org/en-US/docs/Web/API/File
+    file?: File; // https://developer.mozilla.org/en-US/docs/Web/API/File
   }
   interface FilemanagerAPI {
     // <T> so input is costum as well as response 
@@ -126,8 +126,8 @@
         method: "GET",
         credentials: "include"
       });
-      
       const result = await response.json();
+      console.log(result);
       if (response.ok) {
         const rawData = result.data || result;
         files = rawData.map((item: ResponseData) => {
@@ -144,7 +144,7 @@
             url: item.url
           } as SVARData;
         });
-      }
+      } else throw new Error(result) // idk if result correct? ----------------------------------------------------
     } catch (error) {
       console.error("Error loading: ", error);
     }
@@ -156,22 +156,51 @@
         method: "GET",
         credentials: "include"
       });
-
-      if (!response) {
-        return; 
-      }
-
+      const result = await response.json();
+      console.log(result);
       if (response.ok) {
-        const result = await response.json();
         // get bytes SVAR formats bytes to kb, mb, gb etc
         return drive = {
           used: result.bytes_used,
           total: result.bytes_used + result.bytes_remaining
         };
-      }
+      } else throw new Error(result) // idk if result correct? ----------------------------------------------------
     } catch (error) {
       console.error("Error loading drive info: ", error);
     }
+  }
+
+  function isReservedName(name: string): boolean {
+    // list of reserved names (they could be troubeling if used)
+    const forbidden = [
+      "admin", "root", "system", "config", "bin", 
+      "body", "undefined", "null", "none"
+    ];
+    // return boolean
+    return forbidden.includes(name.toLowerCase().trim());
+  }
+
+  function isValidItemName(name: string): boolean {
+    // 1check for empty or whitespaces
+    if (!name || name.trim().length === 0) {
+      console.error("validation failed: name is empty");
+      return false;
+    }
+    // check length
+    if (name.length > 255) {
+      console.error("validation failed: name exceeds 255 characters");
+      return false;
+    }
+    // check for illegal characters because they could destroy/ irretate system
+    const illegalChars = /[\\/:*?"<>|@]/;
+    if (illegalChars.test(name)) {
+      console.error("validation vailed: contains illegal characters");
+      return false;
+    }
+    // check for reserved names
+    if (isReservedName(name)) return false;
+
+    return true;
   }
   
   // load data based on which folder you are in
@@ -184,7 +213,6 @@
     // idk for now but could be used for download when file double clicked
     // todo decide wether to open or download the file -------------------------------------------------------------------------------------------------------------
     api.on("open-file", ({ id }: { id: string }) => {
-      
       const item = files.find(f => f.id === id);
       if (item && item.type === "file") {
         console.log("File opened/downloaded:", item.name);
@@ -201,9 +229,9 @@
             method: "GET",
             credentials: "include"
           });
-  
+          const result = await response.json();
+          console.log(result);
           if (response.ok) {
-            const result = await response.json();
             const downloadURL = result.signedUrl;
             window.location.assign(downloadURL);
           } else throw new Error("couldnt get download url file")
@@ -236,9 +264,9 @@
             data: selectedData
           })
         });
+        const result = await response.json();
+        console.log(result)
         if (response.ok) {
-          //const result = await response.json();
-          //console.log(result)
           await loadFiles();
           await loadDriveInfo();
           return false;
@@ -250,13 +278,18 @@
     });
     
     // createfile (both for manual and upload | also for creat inf folder)
-    // need to figure out how newid is saved in frontend how to pass a whole file
+    // if upload then add (copy x) on name already existing and on manual creating not 
     // is intercept to have api.getFile() (--> gets file item based on SVAR id) and return false so no temp items are left
     api.intercept("create-file", async ({ parent, file }: { parent: string, file: CreateData}) => { 
       try {
         // upload files
         console.log("create/ upload");
         console.log(file);
+        const isNameValid = isValidItemName(file.name);
+        if (!isNameValid){
+          console.log("name not valid", file.name)
+          throw new Error("illegal name")
+        }
         const parentObject = api.getFile(parent);          
         if (file.file) {
           const formData = new FormData();
@@ -269,8 +302,9 @@
             credentials: "include",
             body: formData
           });
+          const result = await response.json();
+          console.log(result);
           if (response.ok) {
-            //const result = await response.json();
             await loadFiles();
             return false;
           } else throw new Error("couldnt create file")
@@ -291,8 +325,9 @@
               date: file.date
             })
           });    
+          const result = await response.json();
+          console.log(result);
           if (response.ok) {
-            //const result = await response.json();
             await loadFiles();
             return false;
           } else throw new Error("couldnt create file")
@@ -310,9 +345,9 @@
               date: file.date
             })
           });
+          const result = await response.json();
+          console.log(result)
           if (response.ok) {
-            //const result = await response.json();
-            //console.log(result)
             await loadFiles();
             return false;
           } else throw new Error("couldnt create folder")
@@ -353,9 +388,9 @@
             folderIds: folderUUID
           })
         });
+        const result = await response.json();
+        console.log(result);
         if (response.ok) {
-          //const result = await response.json();
-          //console.log(result);
           await loadDriveInfo();
           return true;
         } else throw new Error("couldnt create file")
@@ -386,8 +421,9 @@
             target: targetItem?.uuid ?? null
           })
         });
+        const result = await response.json();
+        console.log(result);
         if(response.ok){
-          //const result = await response.json();
           await loadFiles();
           return false;
         } else throw new Error("couldnt move file")
@@ -404,7 +440,12 @@
         console.log("rename");
         // id --> folder/file.ext | name --> file.ext
         const item = api.getFile(id);
-        const parent = api.getFile(String(item.parent)); // in SVARData is string | number because sometimes svar says parent is 0
+        const isNameValid = isValidItemName(name);
+        if (!isNameValid){
+          console.log("name not valid", name)
+          throw new Error("illegal name")
+        }
+        const parent = api.getFile(String(item.parent)); // in SVARData is "string | number" because sometimes svar says parent is 0
         if (item.type === "file"){
           const response = await apiFetch("http://localhost:3000/api/rename-file", {
             method: "PUT",
@@ -418,11 +459,11 @@
               parentFolderId: parent.uuid
             })
           });
+          const result = await response.json();
+          console.log(result)
           if (response.ok) {
-            //onst result = await response.json();
-            await loadFiles();
-            return false;
-          } else throw new Error("couldnt rename folder")
+            return true;
+          } else throw new Error("couldnt rename file")
         } else if (item.type === "folder") {
           const response = await apiFetch("http://localhost:3000/api/rename-folder", {
             method: "PUT",
@@ -436,11 +477,10 @@
               parentFolderId: parent.uuid
             })
           });
-          
+          const result = await response.json();
+          console.log(result);
           if (response.ok) {
-            //const result = await response.json();
-            await loadFiles();
-            return false;
+            return true;
           } else throw new Error("couldnt rename folder")
         } else throw new Error("couldnt rename item")
         
@@ -471,7 +511,7 @@
         drive={drive} 
         routing={true}
         {baseUrl}
-		  	initialPath={defaultInitialPath}
+        initialPath={defaultInitialPath}
       />
     {:else}
       <p>Waiting for file data...</p>

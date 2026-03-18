@@ -31,7 +31,7 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
 			case (response.status >= 500 && response.status <= 501) ||
 				(response.status >= 503 && response.status <= 599):
 				console.log('server error:', response.statusText, response.url);
-				alert('server error!! oh no');
+				//alert('server error!! oh no');
 				break;
 
 			case response.status === 502: {
