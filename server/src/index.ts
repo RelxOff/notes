@@ -25,7 +25,6 @@ export const supabase = getSupabase();
 // define app and port
 const app: Application = express();
 const PORT = process.env.SERVER_PORT;
-
 app.use(
 	cors({
 		origin: 'http://localhost:5173', // SvelteKit port
