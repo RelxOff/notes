@@ -1,0 +1,56 @@
+file manager for svelte:
+https://svar.dev/svelte/filemanager/
+https://github.com/svar-widgets/filemanager
+https://docs.svar.dev/svelte/filemanager/overview/ (doku)
+https://svelte.dev/docs/kit/faq#How-do-I-use-a-different-backend-API-server (call api from svelte different backend)
+https://docs.svar.dev/svelte/filemanager/guides/working_with_server (doku from svar for own backend api calls)
+https://supabase.com/docs/guides/api (supabase creates own api for you to use in frontend)
+
+https://github.com/simonhackler/svelte-file-explorer?tab=readme-ov-file
+
+markdown editor for svelte:
+https://beartocode.github.io/carta/
+https://github.com/BearToCode/carta
+
+menu (right click thing) for creating link to use in markdown as reference to a file:
+https://docs.svar.dev/svelte/core/category/menu
+
+tailwind installation:
+https://tailwindcss.com/docs/installation/framework-guides/sveltekit
+
+markdown syntax github: 
+https://docs.github.com/de/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax
+
+backend: (node.js, typescript, espress.js)
+https://nodesource.com/blog/scalable-api-with-node.js-and-typescript
+src/
+├── routes/        // define routes & route groups
+├── controllers/   // handle request logic
+├── services/      // business logic layer
+├── models/        // data structures or ORM models
+├── middlewares/   // custom middleware (auth, error handling, etc)
+├── utils/         // helper functions
+https://medium.com/@vihangamallawaarachchi.dev/setting-up-a-node-js-and-express-backend-with-typescript-a-comprehensive-guide-b15fad5c803c
+https://expressjs.com/
+https://dev.to/wizdomtek/typescript-express-building-robust-apis-with-nodejs-1fln
+https://www.toptal.com/developers/express-js/nodejs-typescript-rest-api-pt-1
+https://blog.logrocket.com/express-typescript-node/
+https://github.com/skopekreep/typescript-node-express-realworld-example-app
+
+authentication for backend:
+https://kristine-a-du.medium.com/step-by-step-guide-for-implementing-api-authentication-with-json-web-tokens-jwt-626f50449e4c
+https://oauth.net/2/
+https://www.postman.com/api-platform/api-authentication/
+https://tsoauth2server.com/
+
+db:
+https://supabase.com/docs/guides/getting-started/quickstarts/sveltekit (supabase sveltekit doku)
+https://supabase.com/docs/guides/storage/quickstart (https://supabase.com/docs/guides/storage)
+https://github.com/supabase/supabase/tree/master/examples/user-management/nextjs-user-management (example)
+https://supabase.com/docs/guides/api/creating-routes (create own api)
+https://docs.postgrest.org/en/v14/references/api/tables_views.html
+
+maybe create a ci pipeline which runs multiple postman test (but before and after the test the database should be the same)
+
+https://supabase.com/docs/reference/javascript/storage-from-getpublicurl
+https://supabase.com/docs/guides/storage/serving/downloads?queryGroups=language&language=js
