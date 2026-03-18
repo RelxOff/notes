@@ -130,51 +130,70 @@
         targetPath = targetPath.slice(1);
       }
 
-      // ai did a better explanation then me
       // this is only so you cant click on the path bar but still can click on the body folder to get there
-      // before if you clicked on the path bar you would end up in the body folder which wasnt meant to be
-      /*
-        TYPE INTERSECTION: Creating a "Mutation" of MouseEvent
-        We are telling TS: "This object is a standard MouseEvent AND it 
-        also has these specific extra properties."
-      */
+      // before if you clicked on the path bar you would end up in the body folder which wasnt meant to be (and if it didnt exist only the url would change)
+      // ---------------------------------------------
+      // creating a mutation of Interface MouseEvent
+      // its like extend but not really
+      // SvelteEvent is a MouseEvent but also has 2 extra properties
       type SvelteEvent = MouseEvent & {
-        // 1. __root: Internal Svelte property used for component tracking.
-        // We use 'unknown' because we only care if it exists, not what's in it.
+        // __root: internal Svelte property used for tracking 
+        // the event only has the property __root when the path bar is clicked and if the folder is clicked in the left panel it doesnt have it
+        // so this why ? and unknown because i only care about the existance of root and the value doesnt matter
         __root?: unknown;
-      
-        // 2. detail: This exists on MouseEvent as a 'number' (click count).
-        // By intersecting with 'unknown', we bypass the strict 'number' rule 
-        // so we can check for library-specific objects without a type error.
+        // detail: it exists on MouseEvent as a number (click count)
+        // by intersecting wiht unknown the strict number rule of detail is bypassed
+        // so i can check for library-specific object without a type error
         detail?: unknown; 
       };
       // watches clicks/ when path changes
       // ! because i know its not null
       filemanagerApi!.intercept("set-path", (config: SetPathConfig) => {
-        // ai did a better explanation then me
-        // 1. Grab the global browser event. It might be 'undefined' if 
-        // the interceptor was triggered programmatically (e.g., via code).
-        const ev = window.event as SvelteEvent | undefined;
+        // define the browser event as a var
+        const win = (window as unknown) as Record<string, unknown>; // this is so the event in win.event isnt deprecated
+        const ev = win.event as SvelteEvent | undefined;
 
-        // 2. Look for the "Svelte Signature." If '__root' exists, 
-        // the event was handled by a Svelte component, not just a raw <body> click.
+        // look for the svelte signature if __root exist
+        // !! ensures the result is a boolean because __root could be anything undefined, null, HTMLElement etc. (so ! --> not and !! --> back to normal)
         const hasSvelteMetadata = !!(ev && ev.__root);
 
-        // 3. Look for the "Custom Event Signature." If 'detail' is an object, 
-        // it’s a library-specific event (like a file rename) rather than a simple click.
+        // look for the event signature detail 
+        // if detail is a object then its a library-specific event (like a file rename) rather than a simple click
         const isCustomEvent = !!(ev && typeof ev.detail === 'object' && ev.detail !== null);
 
         // 4. THE FILTER: If we are trying to navigate to a folder named "body",
         // BUT there is no Svelte or Custom metadata, it means the user clicked 
         // the actual <body> tag in app.html. We block it to prevent a broken URL.
-        if (config.id === "body" && !hasSvelteMetadata && !isCustomEvent) {
-            return false;
-        }
-        // only update url if it isnt changing right now and if routing is ready
+        /* for testing what is clicked so the right action can be taken
         console.log(config)
-        if (!isNavigating && routing && routingInitialized) {
+        console.log(hasSvelteMetadata)
+        console.log(isCustomEvent)
+        console.log("____________________________________")
+        console.log(isNavigating)
+        console.log(routing) 
+        console.log(routingInitialized)
+        */
+        if (config.id === "body" && !hasSvelteMetadata && !isCustomEvent && isNavigating && routing && !routingInitialized){
+          // its reload because no svelte metadata, website is currently navigating and routing isnt initialized yet
+          console.log("reload");
+          updateUrlFromPath(config.id);
+        } else if (config.id === "body" && hasSvelteMetadata && !isCustomEvent && !isNavigating && routing && routingInitialized){
+          // its a click on the folder body (which is in root) because id = body, has svelte metadata (because a real click), 
+          // currently no routing done, routing is ready and it was initialized (which means the loading of the page was already done)
+          console.log("left panel click on body folder");
+          updateUrlFromPath(config.id);
+        } else if (config.id === "body" && !hasSvelteMetadata && !isCustomEvent && !isNavigating && routing && routingInitialized){
+          // its a click on the path bar (not on a name of a folder) because no svelte metadata, currently no routing done, 
+          // routing is ready and it was initialized (which means the loading of the page was already done)
+          console.log("path bar click");
+          // return false so nothing happens
+          return false;
+        } else {
+          // any other click to another folder
+          console.log("clicked on any other folder");
           updateUrlFromPath(config.id);
         }
+
         // proceed with navigation
         return config;
       });
