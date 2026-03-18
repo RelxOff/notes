@@ -9,8 +9,9 @@ https://supabase.com/docs/guides/api (supabase creates own api for you to use in
 https://github.com/simonhackler/svelte-file-explorer?tab=readme-ov-file
 
 markdown editor for svelte:
-https://beartocode.github.io/carta/
-https://github.com/BearToCode/carta
+https://github.com/humanspeak/svelte-markdown got updates really recent
+https://bytemd.js.org/ i think uses svelte 4 as well | last commits on github were over 3 or 2 years ago
+carta is on Svelte 4 and i want to use svelte runes which you cant in svelte 4
 
 menu (right click thing) for creating link to use in markdown as reference to a file:
 https://docs.svar.dev/svelte/core/category/menu
