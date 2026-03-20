@@ -90,7 +90,6 @@
     flex-shrink: 0;
   }
   .nav-container, .footer-container {
-    max-width: 1200px;
     margin: 0 auto;
     display: flex;
     justify-content: space-between;
@@ -119,7 +118,7 @@
     align-items: center; 
     gap: 0.3em; 
     text-decoration: none;
-    line-height: 1.5;
+    line-height: 1;
   }
   .nav-link:hover {
     color: var(--willow-accent);

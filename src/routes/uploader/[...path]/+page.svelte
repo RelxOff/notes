@@ -595,4 +595,12 @@
       overflow-y: hidden !important;
     }
   }
+  /* info panel a bit big maybe shrink it in future but it doenst stick to right
+  if you try to shrink other things will shrink too because same class name
+  and diffrent class name for selected and unselected
+  :global(.wx-wrapper){
+  }
+  :global(.wx-info){
+  }
+  */
 </style>

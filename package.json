@@ -41,6 +41,7 @@
 		"vite": "^7.2.6"
 	},
 	"dependencies": {
+		"@humanspeak/svelte-markdown": "^1.0.5",
 		"@svar-ui/svelte-filemanager": "^2.4.0",
 		"concurrently": "^9.2.1",
 		"cookie": "^1.1.1",
