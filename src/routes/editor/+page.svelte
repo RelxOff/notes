@@ -457,7 +457,7 @@
 		font-family: 'JetBrains Mono', monospace; 
 		font-size: 13px; 
 		line-height: 1.8; 
-		overflow-y: auto; 
+		overflow-y: auto;
 	}
   .preview { 
 		background: #111113; 
@@ -478,6 +478,7 @@
 		white-space: pre-wrap;
 	}
 	.panel.preview:not(.split-view) .preview-inner {
+		height: 100%;
 		border-left: 2px solid #c4c4c4;
 		border-right: 2px solid #c4c4c4;
 	}

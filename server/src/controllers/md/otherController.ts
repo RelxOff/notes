@@ -7,7 +7,7 @@ export async function getTreeStructure(req: Request, res: Response) {
 		const data = await getTreeStructureService();
 		if (data.error) {
 			return throwError(
-				'md-otherController-getAllData',
+				'md-otherController-getTree',
 				'couldnt get tree structure: ' + data.error,
 				500,
 				res
@@ -16,7 +16,7 @@ export async function getTreeStructure(req: Request, res: Response) {
 		return res.status(200).json(data);
 	} catch (error) {
 		return throwError(
-			'md-otherController-getAllData',
+			'md-otherController-getTree',
 			'couldnt get tree structure: ' + error,
 			500,
 			res

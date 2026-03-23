@@ -14,6 +14,7 @@ import {
 } from '../controllers/otherController.js';
 import { uploadMiddleware } from '../middlewares/multer.js';
 import { getTreeStructure } from '../controllers/md/otherController.js';
+import { createMDFolder } from '../controllers/md/folderController.js';
 
 const router = Router();
 
@@ -44,5 +45,6 @@ router.put('/copy', copyData);
 
 // Editor/ MD Routes
 router.get('/tree', getTreeStructure);
+router.post('/create-folder', createMDFolder);
 
 export default router;

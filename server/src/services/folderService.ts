@@ -3,7 +3,6 @@ import { supabase } from '..';
 //dont use supabase error | remove it than remove interface
 //import { getParentFolderId } from './fileService';
 
-// all without data saved only datasets in database changes no storage attached yet
 async function checkFolderExists(folderName: string, parentFolderId: string | null) {
 	try {
 		let query = supabase
@@ -77,8 +76,8 @@ export async function createFolderSevice(
 		if (folderExists.exists || folderExists.error) {
 			return {
 				error: folderExists.exists
-					? 'file exist error' + folderExists.error
-					: 'file error' + folderExists.error,
+					? 'folder exist error' + folderExists.error
+					: 'folder error' + folderExists.error,
 				status: folderExists.status
 			};
 		}
@@ -92,7 +91,7 @@ export async function createFolderSevice(
 			.select();
 		if (error) {
 			return {
-				error: 'couldnt create file in db' + error.message,
+				error: 'couldnt create folder in db' + error.message,
 				status: status
 			};
 		}
