@@ -1,0 +1,8 @@
+$kind: http-request
+name: get Tree
+url: http://localhost:3000/api/tree
+method: GET
+body:
+  type: json
+  content: ""
+order: 1774259624502

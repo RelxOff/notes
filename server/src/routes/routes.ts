@@ -13,6 +13,7 @@ import {
 	copyData
 } from '../controllers/otherController.js';
 import { uploadMiddleware } from '../middlewares/multer.js';
+import { getTreeStructure } from '../controllers/md/otherController.js';
 
 const router = Router();
 
@@ -40,5 +41,8 @@ router.get('/geFolderInfo/', getFolderInfo); //so /:id can be null
 router.get('/download/:id', downloadData);
 
 router.put('/copy', copyData);
+
+// Editor/ MD Routes
+router.get('/tree', getTreeStructure);
 
 export default router;

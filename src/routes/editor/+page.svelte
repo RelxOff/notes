@@ -121,6 +121,7 @@
   function stopDragging() { isDragging = false; }
 	
   let processedContent = $derived(activeFile?.content?.replace(/\n/g, '  \n') || '');
+	
 	function focusElement(node: HTMLElement) {
     node.focus();
 	}

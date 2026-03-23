@@ -824,7 +824,7 @@ export async function copyDataService(target: SvarFileItem, data: SvarFileItem[]
 			// creates for each folder in root new object with its full tree
 			const folderTreeResults: FolderTreeObject[] = await Promise.all(
 				folders.map(async (f) => {
-					// Ruft für jede Top-Level UUID die rekursive Funktion auf
+					// gets the tree of every root folder
 					return await getFullFolderStructure(f.uuid);
 				})
 			);

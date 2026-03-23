@@ -55,3 +55,8 @@ maybe create a ci pipeline which runs multiple postman test (but before and afte
 
 https://supabase.com/docs/reference/javascript/storage-from-getpublicurl
 https://supabase.com/docs/guides/storage/serving/downloads?queryGroups=language&language=js
+
+editor:
+https://laros.io/updating-timestamps-automatically-in-supabase 
+create trigger handle_updated_at before update on test
+  for each row execute procedure moddatetime (updated_at);

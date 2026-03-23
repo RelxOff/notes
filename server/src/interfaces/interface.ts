@@ -23,3 +23,22 @@ export interface StorageMetrics {
 	used_mb: string;
 	remaining_mb: string;
 }
+
+// for editor
+export interface MDTree {
+	id: string;
+	name: string;
+	parent_folder: string | null;
+	type: 'folder' | 'file';
+	path: string;
+	childrenFiles: MDTreeFile[] | null; // id, name, parent folder, type, path
+	childrenFolders: MDTree[] | null;
+}
+
+export interface MDTreeFile {
+	id: string;
+	name: string;
+	parent_folder: string | null;
+	type: 'folder' | 'file';
+	path: string;
+}
