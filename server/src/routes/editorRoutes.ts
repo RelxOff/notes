@@ -6,6 +6,6 @@ const router = Router();
 
 // Editor/ MD Routes
 router.get('/tree', getTreeStructure);
-router.post('/create-folder', createFolder);
+router.post('/create-folder/:id', createFolder);
 
 export default router;
