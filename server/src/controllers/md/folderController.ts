@@ -2,7 +2,7 @@ import type { Request, Response } from 'express';
 import { throwError } from '../../middlewares/errorHandler.js';
 import { createFolderService } from '../../services/md/folderService.js';
 
-export async function createMDFolder(req: Request, res: Response) {
+export async function createFolder(req: Request, res: Response) {
 	try {
 		const name = req.body.name;
 		const parentId = req.body.parentId;

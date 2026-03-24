@@ -1,6 +1,8 @@
 import express, { type Application, type Request, type Response } from 'express';
 import routes from './routes/routes';
 import authRoutes from './routes/authRoutes';
+import editorRoutes from './routes/editorRoutes';
+
 //import * as dotenv from 'dotenv';
 import { createClient } from '@supabase/supabase-js';
 import cors from 'cors';
@@ -46,6 +48,7 @@ app.use(cookieParser()); // with this so i can access req.cookie.token in backen
 
 app.use('/auth', authRoutes);
 app.use('/api', routes);
+app.use('/editor-api', editorRoutes);
 
 app.listen(PORT, () => {
 	console.log(`Server is listening on port ${PORT}`);

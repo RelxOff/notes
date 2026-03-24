@@ -1,6 +1,6 @@
 $kind: http-request
 name: get Tree
-url: http://localhost:3000/api/tree
+url: http://localhost:3000/editor-api/tree
 method: GET
 body:
   type: json

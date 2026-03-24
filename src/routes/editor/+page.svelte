@@ -41,6 +41,7 @@
     menuPos = { x: e.clientX, y: e.clientY };
     menuVisible = true;
     showChoiceMenu = false;
+		console.log(item);
   }
   function triggerAction(action: typeof modalAction, parentId: string | null = null) {
     modalAction = action;
