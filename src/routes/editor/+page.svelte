@@ -28,6 +28,8 @@
   let modalAction = $state<'file' | 'folder' | 'rename'>('file');
   let modalInput = $state('');
   let pendingParentId = $state<string | null>(null);
+
+	let showDeleteConfirmModal = $state(false);
   
   let menuVisible = $state(false);
   let menuPos = $state({ x: 0, y: 0 });
@@ -41,7 +43,8 @@
     menuPos = { x: e.clientX, y: e.clientY };
     menuVisible = true;
     showChoiceMenu = false;
-		console.log(item);
+		// need to do this $state.snapshot(var) to log runes
+		console.log($state.snapshot(item));
   }
   function triggerAction(action: typeof modalAction, parentId: string | null = null) {
     modalAction = action;
@@ -82,7 +85,16 @@
     showNamingModal = false;
     modalInput = '';
   }
+	function deleteConfirmModal(){
+		console.log("item deleted");
+		showDeleteConfirmModal = false;
+	}
+
   function deleteItem() {
+		showDeleteConfirmModal = true;
+		// maybe implement in triggerActionFunction
+		// below should come the api call and the closing of the pop up in different function 
+		/* maybe later
     if (!contextTarget) return;
     const removeRecursively = (items: TreeItem[]): TreeItem[] => {
       return items.filter(item => {
@@ -94,6 +106,7 @@
     tree = removeRecursively(tree);
     if (activeFile?.id === contextTarget.id) activeFile = null;
     menuVisible = false;
+		*/
   }
   async function saveFile() {
     if (!activeFile) return;
@@ -126,12 +139,24 @@
 	function focusElement(node: HTMLElement) {
     node.focus();
 	}
+
+	function closeAllPopups() {
+		showNamingModal = false;
+		showDeleteConfirmModal = false;
+		showChoiceMenu = false;
+  	// Add any other popups here
+	}
 </script>
 
 <svelte:window 
   onclick={() => { menuVisible = false; showChoiceMenu = false; }} 
   onmousemove={onMouseMove} 
   onmouseup={stopDragging} 
+	onkeydown={(e) => {
+  if (e.key === 'Escape') {
+    closeAllPopups();
+  }
+	}}
 />
 
 <div class="workspace" class:sidebar-closed={!sidebarOpen}>
@@ -250,6 +275,20 @@
         <button class="confirm" onclick={confirmModal}>CONFIRM</button>
       </div>
     </div>
+  </div>
+{/if}
+
+<!-- ------------------- maybe implement in triggerActionFunction ------------------- -->
+{#if showDeleteConfirmModal}
+  <div class="modal-overlay">
+		<!-- ------------------- display item name with variable ------------------- -->
+    <div class="delete-confirm-modal">
+			<h3>Do you really want to delete this item</h3>
+			<div class="modal-btns">
+				<button onclick={() => showDeleteConfirmModal = false}>CANCEL</button>
+				<button class="confirm" onclick={deleteConfirmModal}>CONFIRM</button>
+			</div>
+		</div>
   </div>
 {/if}
 
@@ -540,15 +579,6 @@
 		border-top: 1px solid #808080; 
 		margin: 4px 0; 
 	}
-  .modal-overlay { 
-		position: fixed; 
-		inset: 0;
-		background: rgba(0,0,0,0.85); 
-		display: flex; 
-		align-items: center; 
-		justify-content: center; 
-		z-index: 2000; 
-	}
 	.toggle-btn {
     margin-right: 12px;
     margin-left: -15px; /* left border is behind the tree panel */
@@ -703,5 +733,18 @@
 	}
 	.modal input:focus {
 		border-color: #e8a020;
+	}
+	/*-------------------------------- Name input for Item (Modal) --------------------------------*/
+	.delete-confirm-modal {
+		background: #161618;
+		border: 1px solid #efefef;
+		padding: 25px;
+		width: fit-content;
+		display: flex;
+		flex-direction: column;
+	}
+	.delete-confirm-modal h3 {
+		margin-top: 0px;
+		font-family: 'JetBrains Mono', monospace;
 	}
 </style>
