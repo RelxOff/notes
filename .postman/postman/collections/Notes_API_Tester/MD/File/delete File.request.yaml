@@ -1,0 +1,10 @@
+$kind: http-request
+name: delete File
+url: http://localhost:3000/editor-api/delete-file/:id
+method: DELETE
+pathVariables:
+  id: ""
+body:
+  type: json
+  content: ""
+order: 2848054289446398

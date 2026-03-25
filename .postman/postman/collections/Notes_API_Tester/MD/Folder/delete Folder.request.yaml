@@ -3,7 +3,7 @@ name: delete Folder
 url: http://localhost:3000/editor-api/delete-folder/:id
 method: DELETE
 pathVariables:
-  id: ""
+  id: 2ed7632d-cdd9-4daa-b794-92faf0defc87
 body:
   type: json
   content: ""

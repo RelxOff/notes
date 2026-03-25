@@ -3,7 +3,7 @@ name: rename Folder
 url: http://localhost:3000/editor-api/rename-folder/:id
 method: PUT
 pathVariables:
-  id: ""
+  id: 7e213392-b89e-46b4-a642-a7562a259dad
 body:
   type: json
   content: "{\r

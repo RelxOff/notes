@@ -8,8 +8,6 @@ import {
 import { isValidItemName } from '../../services/otherService';
 import { validate as isValidUUID } from 'uuid';
 
-//		if (!isValidUUID(id)) throw new Error('id is not a uuid');
-
 export async function createFile(req: Request, res: Response) {
 	try {
 		const name = req.body.name as string;
@@ -41,6 +39,7 @@ export async function deleteFile(req: Request, res: Response) {
 
 		if (id.startsWith(':') || id === null) throw new Error('id null or wrong domain input format');
 		if (!isValidUUID(id)) throw new Error('id is not a uuid');
+
 		const deletedFile = await deleteFileService(id);
 
 		if (!deletedFile.data && deletedFile.status === 200) {
