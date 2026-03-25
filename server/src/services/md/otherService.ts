@@ -49,7 +49,7 @@ export async function getTreeStructureService() {
 	}
 }
 
-async function createTree(folderId: string, parentPath: string): Promise<MDTree> {
+export async function createTree(folderId: string, parentPath: string): Promise<MDTree> {
 	try {
 		// get id, name and parent folder
 		const { data: folder, error: folderError } = await supabase

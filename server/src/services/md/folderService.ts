@@ -74,3 +74,18 @@ export async function createFolderService(name: string, parentId: string) {
 		return { data: null, error: 'error creating MD folder: ' + error, status: 500 };
 	}
 }
+
+export async function deleteFolderService(id: string) {
+	try {
+		//* the sub items (file and folder) should be deleted by supabase because the foregin key parent folder has cascade setting on for deletion
+		const { data, error } = await supabase.from('md_folders').delete().eq('id', id).select();
+		if (error) {
+			return { data: null, error: 'error in db: ' + error, status: 500 };
+		} else if (!data) {
+			return { data: null, error: null, status: 200 };
+		}
+		return { data: data[0].id, error: null, status: 200 };
+	} catch (error) {
+		return { data: null, error: 'error deleting MD folder: ' + error, status: 500 };
+	}
+}
