@@ -6,7 +6,7 @@
 	"scripts": {
 		"dev": "concurrently --kill-others --names \"VITE,EXPR\" -c \"cyan,magenta\" \"npm:dev:frontend\" \"npm:dev:server\"",
 		"dev:frontend": "vite dev",
-		"dev:server": "npx tsx --env-file=./server/.env ./server/src/index.ts",
+		"dev:server": "cd server && npm run dev",
 		"build": "vite build",
 		"preview": "vite preview",
 		"start": "concurrently --kill-others --names \"VITE,EXPR\" \"vite preview\" \"npx tsx ./server/src/index.ts\"",
