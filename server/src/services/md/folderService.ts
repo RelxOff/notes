@@ -43,7 +43,7 @@ async function checkMDFolderExists(folderName: string, parentFolderId: string | 
 	}
 }
 
-export async function createFolderService(name: string, parentId: string) {
+export async function createFolderService(name: string, parentId: string | null) {
 	try {
 		const folderExists = await checkMDFolderExists(name, parentId);
 		if (folderExists.exists || folderExists.error) {
@@ -60,7 +60,7 @@ export async function createFolderService(name: string, parentId: string) {
 			error,
 			status
 		} = await supabase
-			.from('md_folder')
+			.from('md_folders')
 			.insert([{ name: name, parent_folder: parentId }]) //idk about date is it default in supabase if not need to look out for so Format is timestampz
 			.select();
 		if (error) {
@@ -69,7 +69,7 @@ export async function createFolderService(name: string, parentId: string) {
 				status: status
 			};
 		}
-		return { data: newFolder, error: null, status: 201 };
+		return { data: newFolder, error: null, status: 201 }; // todo return mdtree fromat too for sidepanel tree
 	} catch (error) {
 		return { data: null, error: 'error creating MD folder: ' + error, status: 500 };
 	}

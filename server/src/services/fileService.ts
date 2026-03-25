@@ -136,24 +136,12 @@ export async function createFileService(
 				upsert: false
 			});
 		if (storageError) {
-			return {
-				error: storageError.message,
-				status: 500
-			};
-		}
-
-		const { error: errorUpdateFile } = await supabase
-			.from('file')
-			.update({ status: 'complete' })
-			.eq('id', generatedFileId)
-			.select();
-		if (errorUpdateFile) {
 			// this deletes the data set in db if storage upload is not ok
 			try {
 				const { error } = await supabase.from('file').delete().eq('status', 'pending');
 				if (error) {
 					return {
-						error: error.message,
+						error: storageError + ' | ' + error.message,
 						status: 500
 					};
 				}
@@ -163,6 +151,14 @@ export async function createFileService(
 					status: 500
 				};
 			}
+		}
+
+		const { error: errorUpdateFile } = await supabase
+			.from('file')
+			.update({ status: 'complete' })
+			.eq('id', generatedFileId)
+			.select();
+		if (errorUpdateFile) {
 			return {
 				error: 'Error updating file metadata' + errorUpdateFile.message,
 				status: 500
@@ -171,11 +167,11 @@ export async function createFileService(
 
 		/* maybe update (add) response format to inculde this
 		{
-	  	result:
-	  		{
-	    		id:"/New name",
-	    		name:"New name"
-	  		}
+			result:
+				{
+					id:"/New name",
+					name:"New name"
+				}
 		}*/
 		return { data: { storage: storageData, file: fileData }, status: 200 };
 	} catch (error) {

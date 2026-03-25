@@ -6,12 +6,13 @@ import {
 	renameFolderService
 } from '../../services/md/folderService.js';
 import { isValidItemName } from '../../services/otherService';
+import { validate as isValidUUID } from 'uuid';
 
 export async function createFolder(req: Request, res: Response) {
 	try {
 		const name = req.body.name as string;
-		const parentId = req.body.parentId as string;
-		if (!isValidItemName(name)) {
+		const parentId = req.body.parentId as string | null;
+		if (!isValidItemName(name) || name === null) {
 			return {
 				data: null,
 				error: 'name is illegal',
@@ -42,7 +43,7 @@ export async function deleteFolder(req: Request, res: Response) {
 		const id = req.params.id as string;
 
 		if (id.startsWith(':') || id === null) throw new Error('id null or wrong domain input format');
-
+		if (!isValidUUID(id)) throw new Error('id is not a uuid');
 		const deletedFolder = await deleteFolderService(id);
 
 		if (!deletedFolder.data && deletedFolder.status === 200) {
@@ -71,6 +72,7 @@ export async function renameFolder(req: Request, res: Response) {
 		const newName = req.body.newName as string;
 
 		if (id.startsWith(':') || id === null) throw new Error('id null or wrong domain input format');
+		if (!isValidUUID(id)) throw new Error('id is not a uuid');
 		if (!isValidItemName(newName)) {
 			return {
 				data: null,

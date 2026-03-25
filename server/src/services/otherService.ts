@@ -226,7 +226,7 @@ export async function deleteAnyService(fileIds: string[], folderIds: string[]) {
 		console.log('----------------');
 		console.log(combinedFileIds);
 		console.log('----------------');*/
-
+		//! what if storage delete ok but db db delete nok then there is a ghos data set?
 		const fileDeleteResult = await deleteFiles(fileIds, combinedFileIds); // only deletes files in root folder (root = folder which is given)
 		const folderDeleteResult = await deleteFolders(folderIds); // deletes all other files because of CASCADE (foreign key is on CASCADE)
 		if (fileDeleteResult.error || folderDeleteResult.error) {
