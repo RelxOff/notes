@@ -1,21 +1,33 @@
 import type { Request, Response } from 'express';
 import { throwError } from '../../middlewares/errorHandler.js';
-import { createFolderService, deleteFolderService } from '../../services/md/folderService.js';
+import {
+	createFolderService,
+	deleteFolderService,
+	renameFolderService
+} from '../../services/md/folderService.js';
+import { isValidItemName } from '../../services/otherService';
 
 export async function createFolder(req: Request, res: Response) {
 	try {
-		const name = req.body.name;
-		const parentId = req.body.parentId;
-		const data = await createFolderService(name, parentId);
-		if (data.error) {
+		const name = req.body.name as string;
+		const parentId = req.body.parentId as string;
+		if (!isValidItemName(name)) {
+			return {
+				data: null,
+				error: 'name is illegal',
+				status: 409
+			};
+		}
+		const newFolder = await createFolderService(name, parentId);
+		if (newFolder.error) {
 			return throwError(
 				'md-folderController-createFolder',
-				'couldnt create MD folder: ' + data.error,
+				'couldnt create MD folder: ' + newFolder.error,
 				500,
 				res
 			);
 		}
-		return res.status(200).json(data);
+		return res.status(200).json(newFolder.data);
 	} catch (error) {
 		return throwError(
 			'md-folderController-createFolder',
@@ -28,23 +40,59 @@ export async function createFolder(req: Request, res: Response) {
 export async function deleteFolder(req: Request, res: Response) {
 	try {
 		const id = req.params.id as string;
+
 		if (id.startsWith(':') || id === null) throw new Error('id null or wrong domain input format');
-		const data = await deleteFolderService(id);
-		if (!data.data && data.status === 200) {
+
+		const deletedFolder = await deleteFolderService(id);
+
+		if (!deletedFolder.data && deletedFolder.status === 200) {
 			return res.status(200).json('no data deleted');
-		} else if (data.error) {
+		} else if (deletedFolder.error) {
 			return throwError(
 				'md-folderController-deleteFolder',
-				'couldnt delete MD folder: ' + data.error,
+				'couldnt delete MD folder: ' + deletedFolder.error,
 				500,
 				res
 			);
 		}
-		return res.status(200).json(data);
+		return res.status(200).json(deletedFolder.data);
 	} catch (error) {
 		return throwError(
 			'md-folderController-deleteFolder',
 			'couldnt delete MD folder: ' + error,
+			500,
+			res
+		);
+	}
+}
+export async function renameFolder(req: Request, res: Response) {
+	try {
+		const id = req.params.id as string;
+		const newName = req.body.newName as string;
+
+		if (id.startsWith(':') || id === null) throw new Error('id null or wrong domain input format');
+		if (!isValidItemName(newName)) {
+			return {
+				data: null,
+				error: 'new name is illegal',
+				status: 409
+			};
+		}
+
+		const renamedFolder = await renameFolderService(id, newName);
+		if (renamedFolder.error) {
+			return throwError(
+				'md-folderController-renameFolder',
+				'couldnt rename MD folder: ' + renamedFolder.error,
+				500,
+				res
+			);
+		}
+		return res.status(200).json(renamedFolder.data);
+	} catch (error) {
+		return throwError(
+			'md-folderController-renameFolder',
+			'couldnt rename MD folder: ' + error,
 			500,
 			res
 		);
