@@ -1,0 +1,14 @@
+$kind: http-request
+name: rename Folder
+url: http://localhost:3000/editor-api/rename-folder/:id
+method: PUT
+pathVariables:
+  id: ""
+body:
+  type: json
+  content: "{\r
+
+    \    \"newName\": \"test folder 2 xD\"\r
+
+    }"
+order: 4190527498312437
