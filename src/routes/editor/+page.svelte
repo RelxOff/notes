@@ -519,8 +519,8 @@
 	}
 	.panel.preview:not(.split-view) .preview-inner {
 		height: 100%;
-		border-left: 2px solid #c4c4c4;
-		border-right: 2px solid #c4c4c4;
+		border-left: 1px solid #808080;
+		border-right: 1px solid #808080;
 	}
 	.panel.preview {
 		min-width: 30%;
