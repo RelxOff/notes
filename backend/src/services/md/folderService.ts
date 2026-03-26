@@ -1,4 +1,4 @@
-import { supabase } from '../..';
+import { supabase } from '../../index.js';
 
 async function checkMDFolderExists(folderName: string, parentFolderId: string | null) {
 	try {

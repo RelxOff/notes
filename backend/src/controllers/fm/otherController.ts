@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { throwError } from '../middlewares/errorHandler.js';
+import { throwError } from '../../middlewares/errorHandler.js';
 import {
 	getAllDataInFolderService,
 	deleteAnyService,
@@ -9,7 +9,7 @@ import {
 	getAllDataService,
 	downloadDataService,
 	copyDataService
-} from '../services/otherService.js';
+} from '../../services/fm/otherService.js';
 
 export async function getAllData(req: Request, res: Response) {
 	try {

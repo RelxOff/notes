@@ -1,5 +1,5 @@
-import { type MDTree, type MDTreeFile } from '../../interfaces/interface';
-import { supabase } from '../..';
+import { type MDTree, type MDTreeFile } from '../../interfaces/interface.js';
+import { supabase } from '../../index.js';
 
 export async function getTreeStructureService() {
 	try {

@@ -1,7 +1,7 @@
-import { getFolderService } from './folderService';
-import { getFilesService, removeLastExtension } from './fileService';
-import { supabase } from '..';
-import { type StorageMetrics } from '../interfaces/interface';
+import { getFolderService } from './folderService.js';
+import { getFilesService, removeLastExtension } from './fileService.js';
+import { supabase } from '../../index.js';
+import { type StorageMetrics } from '../../interfaces/interface.js';
 import mime from 'mime-types';
 
 // todo response format

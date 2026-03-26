@@ -1,4 +1,4 @@
-import { supabase } from '..';
+import { supabase } from '../../index.js';
 
 //dont use supabase error | remove it than remove interface
 //import { getParentFolderId } from './fileService';

@@ -1,7 +1,7 @@
 import { Router } from 'express';
-import { createFolder, renameFolder } from '../controllers/folderController.js';
+import { createFolder, renameFolder } from '../controllers/fm/folderController.js';
 import authorizeMe from '../middlewares/authentication.js';
-import { createFile, renameFile, uploadMultipleFiles } from '../controllers/fileController.js';
+import { createFile, renameFile, uploadMultipleFiles } from '../controllers/fm/fileController.js';
 import {
 	getAllDataInFolder,
 	deleteAny,
@@ -11,7 +11,7 @@ import {
 	getAllData,
 	downloadData,
 	copyData
-} from '../controllers/otherController.js';
+} from '../controllers/fm/otherController.js';
 import { uploadMiddleware } from '../middlewares/multer.js';
 
 const router = Router();

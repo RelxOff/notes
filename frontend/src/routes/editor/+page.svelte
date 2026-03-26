@@ -370,6 +370,11 @@
 		font-size: 12px;
 		color: #efefef;
 		border-left: 2px solid transparent;
+		border-top: 1px solid #808080;
+		border-bottom: 1px solid #808080; 
+	}
+	.tree-container button + button {
+		border-top: none;
 	}
 	.tree-row:hover {
 		background: #8080804a;

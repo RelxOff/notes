@@ -1,12 +1,12 @@
-node_modules
+# Dependencies
+node_modules/
 
-# Output
-.output
-.vercel
-.netlify
-.wrangler
-/.svelte-kit
-/build
+# Frontend build artifacts
+frontend/.svelte-kit/
+frontend/build/
+
+# Backend build artifacts
+backend/dist/
 
 # OS
 .DS_Store

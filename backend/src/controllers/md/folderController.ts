@@ -5,7 +5,7 @@ import {
 	deleteFolderService,
 	renameFolderService
 } from '../../services/md/folderService.js';
-import { isValidItemName } from '../../services/otherService';
+import { isValidItemName } from '../../services/fm/otherService.js';
 import { validate as isValidUUID } from 'uuid';
 
 export async function createFolder(req: Request, res: Response) {

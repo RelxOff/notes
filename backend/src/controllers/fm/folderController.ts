@@ -1,7 +1,7 @@
 import { type Request, type Response } from 'express';
-import { createFolderSevice, renameFolderService } from '../services/folderService';
-import { throwError } from '../middlewares/errorHandler.js';
-import { isValidItemName } from '../services/otherService';
+import { createFolderSevice, renameFolderService } from '../../services/fm/folderService.js';
+import { throwError } from '../../middlewares/errorHandler.js';
+import { isValidItemName } from '../../services/fm/otherService.js';
 // all without data saved only datasets in database changes no storage attached yet
 
 export async function createFolder(req: Request, res: Response) {

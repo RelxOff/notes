@@ -1,4 +1,4 @@
-import { supabase } from '../..';
+import { supabase } from '../../index.js';
 import crypto from 'crypto';
 
 async function checkMDFileExists(fileName: string, parentFileId: string | null) {

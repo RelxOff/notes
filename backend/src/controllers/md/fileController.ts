@@ -5,7 +5,7 @@ import {
 	deleteFileService,
 	renameFileService
 } from '../../services/md/fileService.js';
-import { isValidItemName } from '../../services/otherService';
+import { isValidItemName } from '../../services/fm/otherService.js';
 import { validate as isValidUUID } from 'uuid';
 
 export async function createFile(req: Request, res: Response) {

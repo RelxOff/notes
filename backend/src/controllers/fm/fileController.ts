@@ -1,12 +1,12 @@
 import type { Request, Response } from 'express';
-import { throwError } from '../middlewares/errorHandler.js';
+import { throwError } from '../../middlewares/errorHandler.js';
 import {
 	createFileService,
 	renameFileService,
 	//uploadFileService,
 	uploadMultipleFilesService
-} from '../services/fileService.js';
-import { isValidItemName } from '../services/otherService';
+} from '../../services/fm/fileService.js';
+import { isValidItemName } from '../../services/fm/otherService.js';
 
 // need to find out what the parent folder is (in backend) less user input = more secure (check if possible to do in backend)
 
