@@ -1,88 +1,105 @@
-import type { Request, Response } from 'express';
-import { throwError } from '../../middlewares/errorHandler.js';
+import type { Request, Response } from "express";
+import { throwError } from "../../middlewares/errorHandler.js";
 import {
-	createFileService,
-	deleteFileService,
-	renameFileService
-} from '../../services/md/fileService.js';
-import { isValidItemName } from '../../services/fm/otherService.js';
-import { validate as isValidUUID } from 'uuid';
+  createFileService,
+  deleteFileService,
+  renameFileService,
+} from "../../services/md/fileService.js";
+import { isValidItemName } from "../../services/fm/otherService.js";
+import { validate as isValidUUID } from "uuid";
 
 export async function createFile(req: Request, res: Response) {
-	try {
-		const name = req.body.name as string;
-		const parentId = req.body.parentId as string | null;
-		if (!isValidItemName(name) || name === null) {
-			return {
-				data: null,
-				error: 'name is illegal',
-				status: 409
-			};
-		}
-		const newFile = await createFileService(name, parentId);
-		if (newFile.error) {
-			return throwError(
-				'md-fileController-createFile',
-				'couldnt create MD file: ' + newFile.error,
-				500,
-				res
-			);
-		}
-		return res.status(200).json(newFile.data);
-	} catch (error) {
-		return throwError('md-fileController-createFile', 'couldnt create MD file: ' + error, 500, res);
-	}
+  try {
+    const name = req.body.name as string;
+    const parentId = req.body.parentId as string | null;
+    if (!isValidItemName(name) || name === null) {
+      return {
+        data: null,
+        error: "name is illegal",
+        status: 409,
+      };
+    }
+    const newFile = await createFileService(name, parentId);
+    if (newFile.error) {
+      return throwError(
+        "md-fileController-createFile",
+        "couldnt create MD file: " + newFile.error,
+        500,
+        res,
+      );
+    }
+    return res.status(200).json(newFile.data);
+  } catch (error) {
+    return throwError(
+      "md-fileController-createFile",
+      "couldnt create MD file: " + error,
+      500,
+      res,
+    );
+  }
 }
 export async function deleteFile(req: Request, res: Response) {
-	try {
-		const id = req.params.id as string;
+  try {
+    const id = req.params.id as string;
 
-		if (id.startsWith(':') || id === null) throw new Error('id null or wrong domain input format');
-		if (!isValidUUID(id)) throw new Error('id is not a uuid');
+    if (id.startsWith(":") || id === null)
+      throw new Error("id null or wrong domain input format");
+    if (!isValidUUID(id)) throw new Error("id is not a uuid");
 
-		const deletedFile = await deleteFileService(id);
+    const deletedFile = await deleteFileService(id);
 
-		if (!deletedFile.data && deletedFile.status === 200) {
-			return res.status(200).json('no data deleted');
-		} else if (deletedFile.error) {
-			return throwError(
-				'md-fileController-deleteFile',
-				'couldnt delete MD file: ' + deletedFile.error,
-				500,
-				res
-			);
-		}
-		return res.status(200).json(deletedFile.data);
-	} catch (error) {
-		return throwError('md-fileController-deleteFile', 'couldnt delete MD file: ' + error, 500, res);
-	}
+    if (!deletedFile.data && deletedFile.status === 200) {
+      return res.status(200).json("no data deleted");
+    } else if (deletedFile.error) {
+      return throwError(
+        "md-fileController-deleteFile",
+        "couldnt delete MD file: " + deletedFile.error,
+        500,
+        res,
+      );
+    }
+    return res.status(200).json(deletedFile.data);
+  } catch (error) {
+    return throwError(
+      "md-fileController-deleteFile",
+      "couldnt delete MD file: " + error,
+      500,
+      res,
+    );
+  }
 }
 export async function renameFile(req: Request, res: Response) {
-	try {
-		const id = req.params.id as string;
-		const newName = req.body.newName as string;
+  try {
+    const id = req.params.id as string;
+    const newName = req.body.newName as string;
 
-		if (id.startsWith(':') || id === null) throw new Error('id null or wrong domain input format');
-		if (!isValidUUID(id)) throw new Error('id is not a uuid');
-		if (!isValidItemName(newName)) {
-			return {
-				data: null,
-				error: 'new name is illegal',
-				status: 409
-			};
-		}
+    if (id.startsWith(":") || id === null)
+      throw new Error("id null or wrong domain input format");
+    if (!isValidUUID(id)) throw new Error("id is not a uuid");
+    if (!isValidItemName(newName)) {
+      return {
+        data: null,
+        error: "new name is illegal",
+        status: 409,
+      };
+    }
 
-		const renamedFile = await renameFileService(id, newName);
-		if (renamedFile.error) {
-			return throwError(
-				'md-fileController-renameFile',
-				'couldnt rename MD file: ' + renamedFile.error,
-				500,
-				res
-			);
-		}
-		return res.status(200).json(renamedFile.data);
-	} catch (error) {
-		return throwError('md-fileController-renameFile', 'couldnt rename MD file: ' + error, 500, res);
-	}
+    const renamedFile = await renameFileService(id, newName);
+    if (renamedFile.error) {
+      return throwError(
+        "md-fileController-renameFile",
+        "couldnt rename MD file: " + renamedFile.error,
+        500,
+        res,
+      );
+    }
+    return res.status(200).json(renamedFile.data);
+  } catch (error) {
+    return throwError(
+      "md-fileController-renameFile",
+      "couldnt rename MD file: " + error,
+      500,
+      res,
+    );
+  }
 }

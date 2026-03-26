@@ -1,37 +1,41 @@
-import { type Request, type Response, type NextFunction } from 'express';
-import jwt from 'jsonwebtoken';
+import { type Request, type Response, type NextFunction } from "express";
+import jwt from "jsonwebtoken";
 //import * as dotenv from 'dotenv';
 //dotenv.config();
 
 const JWT_SECRET = process.env.PRIVATE_JWT_SECRET as string;
 
 interface UserPayload {
-	userId: string;
-	email: string;
+  userId: string;
+  email: string;
 }
 
 // extend the Request with user
 interface AuthenticatedRequest extends Request {
-	user?: UserPayload;
+  user?: UserPayload;
 }
 
-const authorizeMe = (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-	const token = req.cookies.token;
+const authorizeMe = (
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction,
+) => {
+  const token = req.cookies.token;
 
-	if (!token) {
-		return res.status(401).json({ message: 'not authorized pls login' });
-	}
+  if (!token) {
+    return res.status(401).json({ message: "not authorized pls login" });
+  }
 
-	try {
-		// verify jwt
-		const decoded = jwt.verify(token, JWT_SECRET) as UserPayload;
+  try {
+    // verify jwt
+    const decoded = jwt.verify(token, JWT_SECRET) as UserPayload;
 
-		req.user = decoded;
-		// send to controller
-		next();
-	} catch (error) {
-		return res.status(403).json({ message: 'session expired' + error });
-	}
+    req.user = decoded;
+    // send to controller
+    next();
+  } catch (error) {
+    return res.status(403).json({ message: "session expired" + error });
+  }
 };
 
 export default authorizeMe;
