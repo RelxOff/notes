@@ -1,99 +1,224 @@
 <script lang="ts">
-  import SvelteMarkdown from '@humanspeak/svelte-markdown';
-	
+	import SvelteMarkdown from '@humanspeak/svelte-markdown';
+	import { apiFetch } from '$lib';
+	import { onMount } from 'svelte';
 	// ----------------------------------- types -----------------------------------
-  type ItemType = 'file' | 'folder';
-  // ----------------------------------- interfaces -----------------------------------
+	type ItemType = 'file' | 'folder';
+	// ----------------------------------- interfaces -----------------------------------
 	interface TreeItem {
-    id: string;
-    name: string;
-    type: ItemType;
-    content?: string;
-    expanded?: boolean;
-    children?: TreeItem[];
-  }
+		id: string;
+		name: string;
+		type: ItemType;
+		content?: string;
+		expanded?: boolean;
+		children?: TreeItem[];
+	}
+
+	interface MDTree {
+		id: string;
+		name: string;
+		parent_folder: string | null;
+		type: 'folder' | 'file';
+		path: string;
+		childrenFiles: MDTreeFile[] | null; // id, name, parent folder, type, path
+		childrenFolders: MDTree[] | null;
+	}
+
+	interface MDTreeFile {
+		id: string;
+		name: string;
+		parent_folder: string | null;
+		type: 'folder' | 'file';
+		path: string;
+	}
 	// ----------------------------------- Runes -----------------------------------
-  let tree = $state<TreeItem[]>([
-    { id: '1', name: 'Notes', type: 'folder', expanded: true, children: [
-      { id: '2', name: 'Getting Started', type: 'file', content: '# Welcome\nThis is your content.' }
-    ]}
-  ]);
-  let activeFile = $state<TreeItem | null>(null);
-  let sidebarOpen = $state(true);
-  let viewMode = $state<'editor' | 'split' | 'preview'>('split');
-  let isSaving = $state(false);
+	let tree = $state<TreeItem[]>([]);
+
+	/* mock data
+	let tree = $state<TreeItem[]>([
+		{
+			id: '1',
+			name: 'Notes',
+			type: 'folder',
+			expanded: true,
+			children: [
+				{
+					id: '3',
+					name: 'Getting Started',
+					type: 'file',
+					content: '# Welcome\nThis is your content.'
+				}
+			]
+		}
+	]);*/
+	
+	let activeFile = $state<TreeItem | null>(null);
+	let sidebarOpen = $state(true);
+	let viewMode = $state<'editor' | 'split' | 'preview'>('split');
+	let isSaving = $state(false);
 
 	let showChoiceMenu = $state(false);
-  let showNamingModal = $state(false);
-  let modalAction = $state<'file' | 'folder' | 'rename'>('file');
-  let modalInput = $state('');
-  let pendingParentId = $state<string | null>(null);
+	let showNamingModal = $state(false);
+	let modalAction = $state<'file' | 'folder' | 'rename'>('file'); // maybe extend with other thing if needed
+	let modalInput = $state('');
+	let pendingParentId = $state<string | null>(null);
 
 	let showDeleteConfirmModal = $state(false);
-  
-  let menuVisible = $state(false);
-  let menuPos = $state({ x: 0, y: 0 });
-  let contextTarget = $state<TreeItem | null>(null);
 
-  // ----------------------------------- logic/ Functions -----------------------------------
-  function handleFileClick(file: TreeItem) { activeFile = file; }
-  function openSidebarMenu(e: MouseEvent, item: TreeItem | null = null) {
-    e.preventDefault(); e.stopPropagation();
-    contextTarget = item;
-    menuPos = { x: e.clientX, y: e.clientY };
-    menuVisible = true;
-    showChoiceMenu = false;
+	let menuVisible = $state(false);
+	let menuPos = $state({ x: 0, y: 0 });
+	let contextTarget = $state<TreeItem | null>(null);
+
+	let errorModal = $state(false);
+	let errorModalMessage = $state('error unknown');
+	let errorModalStatus = $state(400);
+
+	let treeData = $state<TreeItem[]>([]);
+	// -------------------------------------- costum logic --------------------------------------
+	// get and load tree
+	async function loadTreeData() {
+		try {
+			const response = await apiFetch('/editor-api/tree', {
+				method: 'GET',
+				credentials: 'include'
+			});
+			const result = await response.json();
+			console.log('status: ', result.status);
+			console.log(`%cerror: ${result.error}`, 'background: #FFFFFF; color: #FF0000; font-weight: bold;');
+			if (response.ok && result.data) {
+				if (Array.isArray(result.data)) {
+					treeData = result.data.map((rootNode: MDTree) => transformToTreeItem(rootNode));
+					tree = treeData;
+				} else {
+					// i dont think this is ever run
+					treeData = [transformToTreeItem(result.data)]; // test this -----------------------------------------
+				}
+			} else {
+				errorModal = true;
+				errorModalMessage = result.error;
+				errorModalStatus = result.status;
+			}
+		} catch (error) {
+			console.log(error);
+		}
+	}
+	// todo any ---------------------- any ----------------------
+	// format response from get tree request
+	function transformToTreeItem(mdNode: any): TreeItem {
+		const node = mdNode || {};
+		const item: TreeItem = {
+			id: node.id, 
+			name: node.name || 'Untitled',
+			type: node.type || 'folder',
+			expanded: true, // change if bloated
+			children: []
+		};
+		const rawFolders = node.childrenFolders || node.folders || [];
+		const folderChildren = rawFolders.map((f: any) => transformToTreeItem(f));
+
+		const rawFiles = node.childrenFiles || node.files || [];
+		const fileChildren = rawFiles.map((file: any) => ({
+			id: file.id || file._id || Math.random().toString(),
+			name: file.name || 'Unnamed File',
+			type: 'file' as ItemType
+		}));
+
+		item.children = [...folderChildren, ...fileChildren];
+
+		return item;
+	}
+
+	// get file content
+	async function getFileContent(){
+				try {
+			const response = await apiFetch('/editor-api/tree', {
+				method: 'GET',
+				credentials: 'include'
+			});
+			const result = await response.json();
+			console.log('status: ', result.status);
+			console.log(`%cerror: ${result.error}`, 'background: #FFFFFF; color: #FF0000; font-weight: bold;');
+			if (response.ok && result.data) {
+				
+			} else {
+				errorModal = true;
+				errorModalMessage = result.error;
+				errorModalStatus = result.status;
+			}
+		} catch (error) {
+			console.log(error);
+		}
+	}
+	// on Mount to load data on loading website
+	onMount(() => {
+		loadTreeData();
+	});
+	// ----------------------------------- logic/ Functions -----------------------------------
+
+	function handleFileClick(file: TreeItem) {
+		console.log($state.snapshot(file));
+		activeFile = file;
+	}
+	function openSidebarMenu(e: MouseEvent, item: TreeItem | null = null) {
+		e.preventDefault();
+		e.stopPropagation();
+		contextTarget = item;
+		menuPos = { x: e.clientX, y: e.clientY };
+		menuVisible = true;
+		showChoiceMenu = false;
 		// need to do this $state.snapshot(var) to log runes
 		console.log($state.snapshot(item));
-  }
-  function triggerAction(action: typeof modalAction, parentId: string | null = null) {
-    modalAction = action;
-    pendingParentId = parentId;
-    modalInput = action === 'rename' ? (contextTarget?.name || '') : '';
-    showNamingModal = true;
-    menuVisible = false;
-    showChoiceMenu = false;
-  }
-  function confirmModal() {
-    if (!modalInput.trim()) return;
-    if (modalAction === 'rename' && contextTarget) {
-      contextTarget.name = modalInput;
-    } else {
-      const newItem: TreeItem = {
-        id: crypto.randomUUID(),
-        name: modalInput,
-        type: modalAction === 'folder' ? 'folder' : 'file',
-        content: modalAction === 'file' ? `# ${modalInput}\n` : '',
-        children: modalAction === 'folder' ? [] : undefined,
-        expanded: true
-      };
-      if (pendingParentId) {
-        const addRecursively = (items: TreeItem[]) => {
-          for (const item of items) {
-            if (item.id === pendingParentId) {
-              item.children = [...(item.children || []), newItem];
-              item.expanded = true;
-              return true;
-            }
-            if (item.children && addRecursively(item.children)) return true;
-          }
-          return false;
-        };
-        addRecursively(tree);
-      } else { tree = [...tree, newItem]; }
-    }
-    showNamingModal = false;
-    modalInput = '';
-  }
-	function deleteConfirmModal(){
-		console.log("item deleted");
+	}
+	function triggerAction(action: typeof modalAction, parentId: string | null = null) {
+		modalAction = action;
+		pendingParentId = parentId;
+		modalInput = action === 'rename' ? contextTarget?.name || '' : '';
+		showNamingModal = true;
+		menuVisible = false;
+		showChoiceMenu = false;
+	}
+	function confirmModal() {
+		if (!modalInput.trim()) return;
+		if (modalAction === 'rename' && contextTarget) {
+			contextTarget.name = modalInput;
+		} else {
+			const newItem: TreeItem = {
+				id: crypto.randomUUID(),
+				name: modalInput,
+				type: modalAction === 'folder' ? 'folder' : 'file',
+				content: modalAction === 'file' ? `# ${modalInput}\n` : '',
+				children: modalAction === 'folder' ? [] : undefined,
+				expanded: true
+			};
+			if (pendingParentId) {
+				const addRecursively = (items: TreeItem[]) => {
+					for (const item of items) {
+						if (item.id === pendingParentId) {
+							item.children = [...(item.children || []), newItem];
+							item.expanded = true;
+							return true;
+						}
+						if (item.children && addRecursively(item.children)) return true;
+					}
+					return false;
+				};
+				addRecursively(tree);
+			} else {
+				tree = [...tree, newItem];
+			}
+		}
+		showNamingModal = false;
+		modalInput = '';
+	}
+	function deleteConfirmModal() {
+		console.log('item deleted');
 		showDeleteConfirmModal = false;
 	}
 
-  function deleteItem() {
+	function deleteItem() {
 		showDeleteConfirmModal = true;
 		// maybe implement in triggerActionFunction
-		// below should come the api call and the closing of the pop up in different function 
+		// below should come the api call and the closing of the pop up in different function
 		/* maybe later
     if (!contextTarget) return;
     const removeRecursively = (items: TreeItem[]): TreeItem[] => {
@@ -107,198 +232,245 @@
     if (activeFile?.id === contextTarget.id) activeFile = null;
     menuVisible = false;
 		*/
-  }
-  async function saveFile() {
-    if (!activeFile) return;
-    isSaving = true;
-    console.log("Saved:", activeFile.name);
-		console.log(activeFile.content)
-    setTimeout(() => { isSaving = false; }, 600);
-  }
-  let splitPercent = $state(50);
-  let isDragging = $state(false);
-  function startDragging(e: MouseEvent) {
-    isDragging = true;
-    e.preventDefault();
-  }
-  function onMouseMove(e: MouseEvent) {
-    if (!isDragging) return;
-    const sidebarWidth = sidebarOpen ? 260 : 0;
-    const availableWidth = window.innerWidth - sidebarWidth;
-    const mouseXRelative = e.clientX - sidebarWidth;
-    const newPercent = (mouseXRelative / availableWidth) * 100;
-    if (newPercent > 10 && newPercent < 90) {
-      splitPercent = newPercent;
-    }
-  }
+	}
+	async function saveFile() {
+		if (!activeFile) return;
+		isSaving = true;
+		console.log('Saved:', activeFile.name);
+		console.log(activeFile.content);
+		setTimeout(() => {
+			isSaving = false;
+		}, 600);
+	}
+	let splitPercent = $state(50);
+	let isDragging = $state(false);
+	function startDragging(e: MouseEvent) {
+		isDragging = true;
+		e.preventDefault();
+	}
+	function onMouseMove(e: MouseEvent) {
+		if (!isDragging) return;
+		const sidebarWidth = sidebarOpen ? 260 : 0;
+		const availableWidth = window.innerWidth - sidebarWidth;
+		const mouseXRelative = e.clientX - sidebarWidth;
+		const newPercent = (mouseXRelative / availableWidth) * 100;
+		if (newPercent > 10 && newPercent < 90) {
+			splitPercent = newPercent;
+		}
+	}
 
-  function stopDragging() { isDragging = false; }
-	
-  let processedContent = $derived(activeFile?.content?.replace(/\n/g, '  \n') || '');
-	
+	function stopDragging() {
+		isDragging = false;
+	}
+
+	let processedContent = $derived(activeFile?.content?.replace(/\n/g, '  \n') || '');
+
 	function focusElement(node: HTMLElement) {
-    node.focus();
+		node.focus();
 	}
 
 	function closeAllPopups() {
 		showNamingModal = false;
 		showDeleteConfirmModal = false;
 		showChoiceMenu = false;
-  	// Add any other popups here
+		errorModal = false;
+
+		// Add any other popups here
 	}
 </script>
 
-<svelte:window 
-  onclick={() => { menuVisible = false; showChoiceMenu = false; }} 
-  onmousemove={onMouseMove} 
-  onmouseup={stopDragging} 
+<svelte:window
+	onclick={() => {
+		menuVisible = false;
+		showChoiceMenu = false;
+	}}
+	onmousemove={onMouseMove}
+	onmouseup={stopDragging}
 	onkeydown={(e) => {
-  if (e.key === 'Escape') {
-    closeAllPopups();
-  }
+		if (e.key === 'Escape') {
+			closeAllPopups();
+		}
 	}}
 />
 
 <div class="workspace" class:sidebar-closed={!sidebarOpen}>
-  <aside class="sidebar" oncontextmenu={(e) => openSidebarMenu(e, null)}>
-    <div class="tree-container">
-      {#each tree as item (item.id)}
-        {@render treeNode(item, 0)}
-      {/each}
-    </div>
-    <div class="sidebar-footer">
-      {#if showChoiceMenu}
-        <div class="choice-popup">
-          <button class="choice-popup-new-file" onclick={() => triggerAction('file', null)}>📄 File</button>
-          <button class="choice-popup-new-folder" onclick={() => triggerAction('folder', null)}>📁 Folder</button>
-        </div>
-      {/if}
-      <button class="btn-new" onclick={(e) => { e.stopPropagation(); showChoiceMenu = !showChoiceMenu; }}>
-        + NEW
-      </button>
-    </div>
-  </aside>
-  <main class="main-content">
-    <header class="top-bar">
-        <button class="toggle-btn" onclick={() => sidebarOpen = !sidebarOpen}>
-            {sidebarOpen ? '«' : '»'}
-        </button>
-        <div class="path">~/ {activeFile?.name || 'scratchpad'}</div>
-        <div class="mode-toggles">
-            <button class="btn-editor" class:active={viewMode === 'editor'} onclick={() => viewMode = 'editor'}>Editor</button>
-            <button class="btn-split" class:active={viewMode === 'split'} onclick={() => viewMode = 'split'}>Split</button>
-            <button class="btn-preview" class:active={viewMode === 'preview'} onclick={() => viewMode = 'preview'}>Preview</button>
-        </div>
-        <button class="save-btn" class:saving={isSaving} onclick={saveFile}>
-            {isSaving ? 'SAVING...' : 'SAVE'}
-        </button>
-    </header>
-    <div class="stage">
-      {#if !activeFile}
-        <div class="welcome-screen">
-          <div class="icon">📄</div>
-          <h2>No file selected</h2>
+	<aside class="sidebar" oncontextmenu={(e) => openSidebarMenu(e, null)}>
+		<div class="tree-container">
+			{#each tree as item (item.id)}
+				{@render treeNode(item, 0)}
+			{/each}
+		</div>
+		<div class="sidebar-footer">
+			{#if showChoiceMenu}
+				<div class="choice-popup">
+					<button class="choice-popup-new-file" onclick={() => triggerAction('file', null)}
+						>📄 File</button
+					>
+					<button class="choice-popup-new-folder" onclick={() => triggerAction('folder', null)}
+						>📁 Folder</button
+					>
+				</div>
+			{/if}
+			<button
+				class="btn-new"
+				onclick={(e) => {
+					e.stopPropagation();
+					showChoiceMenu = !showChoiceMenu;
+				}}
+			>
+				+ NEW
+			</button>
+		</div>
+	</aside>
+	<main class="main-content">
+		<header class="top-bar">
+			<button class="toggle-btn" onclick={() => (sidebarOpen = !sidebarOpen)}>
+				{sidebarOpen ? '«' : '»'}
+			</button>
+			<div class="path">~/ {activeFile?.name || 'scratchpad'}</div>
+			<div class="mode-toggles">
+				<button
+					class="btn-editor"
+					class:active={viewMode === 'editor'}
+					onclick={() => (viewMode = 'editor')}>Editor</button
+				>
+				<button
+					class="btn-split"
+					class:active={viewMode === 'split'}
+					onclick={() => (viewMode = 'split')}>Split</button
+				>
+				<button
+					class="btn-preview"
+					class:active={viewMode === 'preview'}
+					onclick={() => (viewMode = 'preview')}>Preview</button
+				>
+			</div>
+			<button class="save-btn" class:saving={isSaving} onclick={saveFile}>
+				{isSaving ? 'SAVING...' : 'SAVE'}
+			</button>
+		</header>
+		<div class="stage">
+			{#if !activeFile}
+				<div class="welcome-screen">
+					<div class="icon">📄</div>
+					<h2>No file selected</h2>
 					<p>Select a file from the sidebar or create a new one to begin.</p>
-        </div>
-      {:else}
-        {#if viewMode !== 'preview'}
-          <div 
-            class="panel editor" 
-            style:width={viewMode === 'split' ? `${splitPercent}%` : '100%'}
-          >
-            <textarea bind:value={activeFile.content} spellcheck="false"></textarea>
-          </div>
-        {/if}
-        {#if viewMode === 'split'}
-          <div 
+				</div>
+			{:else}
+				{#if viewMode !== 'preview'}
+					<div
+						class="panel editor"
+						style:width={viewMode === 'split' ? `${splitPercent}%` : '100%'}
+					>
+						<textarea bind:value={activeFile.content} spellcheck="false"></textarea>
+					</div>
+				{/if}
+				{#if viewMode === 'split'}
+					<div
 						role="slider"
 						aria-label="Resize panels"
 						aria-valuenow={splitPercent}
 						aria-valuemin="10"
 						aria-valuemax="90"
 						tabindex="0"
-            class="resizer-handle" 
-            class:is-dragging={isDragging}
-            onmousedown={startDragging} 
+						class="resizer-handle"
+						class:is-dragging={isDragging}
+						onmousedown={startDragging}
 						onkeydown={(e) => {
 							if (e.key === 'ArrowLeft') splitPercent = Math.max(10, splitPercent - 1);
 							if (e.key === 'ArrowRight') splitPercent = Math.min(90, splitPercent + 1);
 						}}
-          >
-            <div class="line"></div>
+					>
+						<div class="line"></div>
 					</div>
-        {/if}
-        {#if viewMode !== 'editor'}
-          <div 
-            class="panel preview" 
-            class:split-view={viewMode === 'split'}
-            class:full-view={viewMode === 'preview'}
-            style:width={viewMode === 'split' ? `${100 - splitPercent}%` : '100%'}
-          >
-            <div class="preview-inner">
-              <SvelteMarkdown 
-								source={processedContent} 
-								options={{ breaks: true, gfm: true }}
-							/>
-            </div>
-          </div>
-        {/if}
-      {/if}
-    </div>
-  </main>
+				{/if}
+				{#if viewMode !== 'editor'}
+					<div
+						class="panel preview"
+						class:split-view={viewMode === 'split'}
+						class:full-view={viewMode === 'preview'}
+						style:width={viewMode === 'split' ? `${100 - splitPercent}%` : '100%'}
+					>
+						<div class="preview-inner">
+							<SvelteMarkdown source={processedContent} options={{ breaks: true, gfm: true }} />
+						</div>
+					</div>
+				{/if}
+			{/if}
+		</div>
+	</main>
 </div>
 
 {#if menuVisible}
-  <div class="context-menu" style:top="{menuPos.y}px" style:left="{menuPos.x}px">
-    {#if contextTarget}
-      <button onclick={() => triggerAction('rename')}>✎ Rename</button>
-      {#if contextTarget.type === 'folder'}
-        <button onclick={() => triggerAction('file', contextTarget?.id)}>📄 New Sub-file</button>
-        <button onclick={() => triggerAction('folder', contextTarget?.id)}>📁 New Sub-folder</button>
-      {/if}
-      <hr />
-      <button class="danger" onclick={deleteItem}>✕ Delete</button>
-    {:else}
-      <button onclick={() => triggerAction('file', null)}>📄 New File</button>
-      <button onclick={() => triggerAction('folder', null)}>📁 New Folder</button>
-    {/if}
-  </div>
+	<div class="context-menu" style:top="{menuPos.y}px" style:left="{menuPos.x}px">
+		{#if contextTarget}
+			<button onclick={() => triggerAction('rename')}>✎ Rename</button>
+			{#if contextTarget.type === 'folder'}
+				<button onclick={() => triggerAction('file', contextTarget?.id)}>📄 New Sub-file</button>
+				<button onclick={() => triggerAction('folder', contextTarget?.id)}>📁 New Sub-folder</button
+				>
+			{/if}
+			<hr />
+			<button class="danger" onclick={deleteItem}>✕ Delete</button>
+		{:else}
+			<button onclick={() => triggerAction('file', null)}>📄 New File</button>
+			<button onclick={() => triggerAction('folder', null)}>📁 New Folder</button>
+		{/if}
+	</div>
 {/if}
 
 {#if showNamingModal}
-  <div class="modal-overlay">
-    <div class="modal">
-      <h3>{modalAction.toUpperCase()} NAME</h3>
-      <input bind:value={modalInput} use:focusElement onkeydown={e => e.key === 'Enter' && confirmModal()} />
-      <div class="modal-btns">
-        <button onclick={() => showNamingModal = false}>CANCEL</button>
-        <button class="confirm" onclick={confirmModal}>CONFIRM</button>
-      </div>
-    </div>
-  </div>
+	<div class="modal-overlay">
+		<div class="modal">
+			<h3>{modalAction.toUpperCase()} NAME</h3>
+			<input
+				bind:value={modalInput}
+				use:focusElement
+				onkeydown={(e) => e.key === 'Enter' && confirmModal()}
+			/>
+			<div class="modal-btns">
+				<button onclick={() => (showNamingModal = false)}>CANCEL</button>
+				<button class="confirm" onclick={confirmModal}>CONFIRM</button>
+			</div>
+		</div>
+	</div>
 {/if}
 
 <!-- ------------------- maybe implement in triggerActionFunction ------------------- -->
 {#if showDeleteConfirmModal}
-  <div class="modal-overlay">
+	<div class="modal-overlay">
 		<!-- ------------------- display item name with variable ------------------- -->
-    <div class="delete-confirm-modal">
+		<div class="delete-confirm-modal">
 			<h3>Do you really want to delete this item</h3>
 			<div class="modal-btns">
-				<button onclick={() => showDeleteConfirmModal = false}>CANCEL</button>
+				<button onclick={() => (showDeleteConfirmModal = false)}>CANCEL</button>
 				<button class="confirm" onclick={deleteConfirmModal}>CONFIRM</button>
 			</div>
 		</div>
-  </div>
+	</div>
+{/if}
+
+<!-- ------------------- error Modal/ Pop up ------------------- -->
+{#if errorModal}
+	<div class="modal-overlay">
+		<div class="error-modal">
+			<h3>an error occurred</h3>
+			<p>{errorModalMessage}</p>
+			<p>{errorModalStatus}</p>
+			<div class="modal-btns">
+				<button onclick={() => (errorModal = false)}>ok</button>
+			</div>
+		</div>
+	</div>
 {/if}
 
 {#snippet treeNode(item: TreeItem, level: number)}
-  <button 
+	<button
 		type="button"
-    class="tree-row" 
-    style:padding-left="{level * 12 + 15}px"
-    class:active={activeFile?.id === item.id}
-    onclick={(e) => {
+		class="tree-row"
+		style:padding-left="{level * 12 + 15}px"
+		class:active={activeFile?.id === item.id}
+		onclick={(e) => {
 			e.stopPropagation();
 			if (item.type === 'folder') {
 				item.expanded = !item.expanded;
@@ -306,54 +478,56 @@
 				handleFileClick(item);
 			}
 		}}
-    oncontextmenu={(e) => openSidebarMenu(e, item)}
-  >
-    <span class="tree-icon">{item.type === 'folder' ? (item.expanded ? '▼' : '▶') : '📄'}</span>
-    <span class="tree-label">{item.name}</span>
-  </button>
-  {#if item.type === 'folder' && item.expanded && item.children}
-    {#each item.children as child (child.id)}
-      {@render treeNode(child, level + 1)}
-    {/each}
-  {/if}
+		oncontextmenu={(e) => openSidebarMenu(e, item)}
+	>
+		<span class="tree-icon">{item.type === 'folder' ? (item.expanded ? '▼' : '▶') : '📄'}</span>
+		<span class="tree-label">{item.name}</span>
+	</button>
+	{#if item.type === 'folder' && item.expanded && item.children}
+		{#each item.children as child (child.id)}
+			{@render treeNode(child, level + 1)}
+		{/each}
+	{/if}
 {/snippet}
 
 <style>
-  /* style is with ai (--> not a designer) */
-  :global(*) { 
-		scrollbar-width: thin; 
-		scrollbar-color: #333338 transparent; 
+	/* style is with ai (--> not a designer) */
+	/* check if there are css object double and if so merge them 
+	so if test1 and test2 both have a object but they have the same style then merge them into one*/
+	:global(*) {
+		scrollbar-width: thin;
+		scrollbar-color: #333338 transparent;
 	}
-  :global(*::-webkit-scrollbar) { 
-		width: 4px; 
+	:global(*::-webkit-scrollbar) {
+		width: 4px;
 	}
-  :global(*::-webkit-scrollbar-thumb) { 
-		background: #333338; 
+	:global(*::-webkit-scrollbar-thumb) {
+		background: #333338;
 	}
-  .workspace { 
-		display: flex; 
-		height: 100%; 
-		background: #0e0e10; 
-		color: #e8e6e0; 
-		font-family: 'JetBrains Mono', monospace; 
-		overflow: hidden; 
+	.workspace {
+		display: flex;
+		height: 100%;
+		background: #0e0e10;
+		color: #e8e6e0;
+		font-family: 'JetBrains Mono', monospace;
+		overflow: hidden;
 	}
-  .sidebar { 
-		width: 260px; 
-		background: #161618; 
-		border-right: 1px solid #808080; 
-		display: flex; 
-		flex-direction: column; 
+	.sidebar {
+		width: 260px;
+		background: #161618;
+		border-right: 1px solid #808080;
+		display: flex;
+		flex-direction: column;
 		transition: margin-left 0.2s;
-		position: relative; 
+		position: relative;
 	}
-  .sidebar-closed .sidebar { 
-		margin-left: -260px; 
+	.sidebar-closed .sidebar {
+		margin-left: -260px;
 	}
-  .tree-container { 
-	flex: 1; 
-	overflow-y: auto; 
-	padding-top: 10px; 
+	.tree-container {
+		flex: 1;
+		overflow-y: auto;
+		padding-top: 10px;
 	}
 	.tree-row {
 		width: 100%;
@@ -371,7 +545,7 @@
 		color: #efefef;
 		border-left: 2px solid transparent;
 		border-top: 1px solid #808080;
-		border-bottom: 1px solid #808080; 
+		border-bottom: 1px solid #808080;
 	}
 	.tree-container button + button {
 		border-top: none;
@@ -385,140 +559,144 @@
 		background: rgba(232, 160, 32, 0.05);
 		border-left-color: #e8a020;
 	}
-  .sidebar-footer { 
-		padding: 15px; 
-		border-top: 1px solid #808080; 
-		position: relative; 
+	.sidebar-footer {
+		padding: 15px;
+		border-top: 1px solid #808080;
+		position: relative;
 	}
-  .btn-new { 
-		width: 100%; 
-		padding: 8px; 
-		background: transparent; 
-		border: 1px solid #808080 ; 
-		color: #efefef ; 
-		font-size: 12px; 
-		cursor: pointer; 
+	.btn-new {
+		width: 100%;
+		padding: 8px;
+		background: transparent;
+		border: 1px solid #808080;
+		color: #efefef;
+		font-size: 12px;
+		cursor: pointer;
 	}
-  .choice-popup { 
-		position: absolute; 
+	.choice-popup {
+		position: absolute;
 		bottom: calc(100% + 5px);
-		left: 15px; 
-		right: 15px; 
-		background: #1e1e22; 
+		left: 15px;
+		right: 15px;
+		background: #1e1e22;
 		/* tells on which layer the item is */
-		z-index: 50; 
+		z-index: 50;
 	}
 	/* its a rule so if a button is under another button the top boder is removed */
 	/* the rule for were border-left: none if they were next to each other */
 	.choice-popup button + button {
 		border-top: none;
 	}
-	.choice-popup-new-file, .choice-popup-new-folder {
-		width: 100%; 
-		padding: 10px; 
-		background: transparent; 
-		border: 1px solid #808080 ; 
-		color: #e8e6e0; 
-		text-align: left; 
-		font-size: 11px; 
-		cursor: pointer; 
+	.choice-popup-new-file,
+	.choice-popup-new-folder {
+		width: 100%;
+		padding: 10px;
+		background: transparent;
+		border: 1px solid #808080;
+		color: #e8e6e0;
+		text-align: left;
+		font-size: 11px;
+		cursor: pointer;
 	}
-  .main-content { 
-		flex: 1; 
-		display: flex; 
-		flex-direction: column; 
-		min-width: 0; 
+	.main-content {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
 	}
-  .top-bar { 
-		height: 42px; 
-		background: #161618; 
-		border-bottom: 1px solid #808080 ; 
-		display: flex; 
-		align-items: center; 
-		padding: 0 15px; 
+	.top-bar {
+		height: 42px;
+		background: #161618;
+		border-bottom: 1px solid #808080;
+		display: flex;
+		align-items: center;
+		padding: 0 15px;
 	}
-  .path { 
-		font-size: 11px; 
-		color: #efefef;  
-		margin-left: 15px; 
+	.path {
+		font-size: 11px;
+		color: #efefef;
+		margin-left: 15px;
 	}
-  .mode-toggles { 
-		display: flex; 
-		margin-left: auto; 
-		height: 100%; 
+	.mode-toggles {
+		display: flex;
+		margin-left: auto;
+		height: 100%;
 	}
-	.mode-toggles button + button { 
+	.mode-toggles button + button {
 		border-right: none;
 	}
-  .btn-editor, .btn-split, .btn-preview { 
-		background: transparent; 
+	.btn-editor,
+	.btn-split,
+	.btn-preview {
+		background: transparent;
 		border: none;
-		border-left: 1px solid #808080 ;
-		color: #cccccc; 
-		padding: 0 15px; 
-		cursor: pointer; 
-		font-size: 10px; 
+		border-left: 1px solid #808080;
+		color: #cccccc;
+		padding: 0 15px;
+		cursor: pointer;
+		font-size: 10px;
 	}
-  .mode-toggles button.active { 
-		background: #e8a020; 
-		color: #000000; 
-		font-weight: bold; 
+	.mode-toggles button.active {
+		background: #e8a020;
+		color: #000000;
+		font-weight: bold;
 	}
-  .save-btn { 
-		height: 100%; 
-		padding: 0 20px; 
-		border: none; 
-		border-left: 1px solid #808080 ;
-		background: transparent; 
-		color: #e8a020; 
-		cursor: pointer; 
-		font-size: 10px; 
-		font-weight: bold; 
+	.save-btn {
+		height: 100%;
+		padding: 0 20px;
+		border: none;
+		border-left: 1px solid #808080;
+		background: transparent;
+		color: #e8a020;
+		cursor: pointer;
+		font-size: 10px;
+		font-weight: bold;
 	}
-  .stage { 
-		flex: 1; 
-		display: flex; 
-		overflow: hidden; 
-		position: relative; 
+	.stage {
+		flex: 1;
+		display: flex;
+		overflow: hidden;
+		position: relative;
 		width: 100%;
 	}
-  .panel { 
-		height: 100%; 
-		display: flex; 
+	.panel {
+		height: 100%;
+		display: flex;
 		flex-direction: column;
-		overflow: hidden; 
+		overflow: hidden;
 	}
 	.panel.editor {
 		min-width: 30%;
 	}
-  textarea { 
-		flex: 1; 
-		background: transparent; 
-		border: none; 
-		color: #efefef; 
-		padding: 30px; 
-		resize: none; 
-		outline: none; 
-		font-family: 'JetBrains Mono', monospace; 
-		font-size: 13px; 
-		line-height: 1.8; 
+	textarea {
+		flex: 1;
+		background: transparent;
+		border: none;
+		color: #efefef;
+		padding: 30px;
+		resize: none;
+		outline: none;
+		font-family: 'JetBrains Mono', monospace;
+		font-size: 13px;
+		line-height: 1.8;
 		overflow-y: auto;
 	}
-  .preview { 
-		background: #111113; 
-		overflow-y: auto; 
+	.preview {
+		background: #111113;
+		overflow-y: auto;
 	}
-  .preview.split-view { 
-		overflow-x: none; 
+	.preview.split-view {
+		overflow-x: none;
 	}
-  .preview.full-view, .preview-inner { 
-		margin: 0 auto; 
+	.preview.full-view,
+	.preview-inner {
+		margin: 0 auto;
 	}
-  .preview-inner { 
+	.preview-inner {
 		width: 100%;
 		color: #efefef;
-		padding: 2%; 
-		text-align: left; 
+		padding: 2%;
+		text-align: left;
 		max-width: 90%;
 		white-space: pre-wrap;
 	}
@@ -529,24 +707,25 @@
 	}
 	.panel.preview {
 		min-width: 30%;
-    overflow-wrap: break-word;
+		overflow-wrap: break-word;
 	}
-  .resizer-handle { 
-		width: 10px; 
-		margin: 0 -5px; 
-		cursor: col-resize; 
-		z-index: 10; 
-		display: flex; 
-		justify-content: center; 
+	.resizer-handle {
+		width: 10px;
+		margin: 0 -5px;
+		cursor: col-resize;
+		z-index: 10;
+		display: flex;
+		justify-content: center;
 	}
-  .resizer-handle .line { 
-		width: 1px; 
-		height: 100%; 
-		background: #808080; 
+	.resizer-handle .line {
+		width: 1px;
+		height: 100%;
+		background: #808080;
 	}
-  .resizer-handle:hover .line, .resizer-handle.is-dragging .line { 
-		background: #e8a020; 
-		width: 2px; 
+	.resizer-handle:hover .line,
+	.resizer-handle.is-dragging .line {
+		background: #e8a020;
+		width: 2px;
 	}
 	.resizer-handle:focus {
 		outline: none;
@@ -555,39 +734,39 @@
 		background: #e8a020;
 		box-shadow: 0 0 5px rgba(232, 160, 32, 0.5);
 	}
-  .context-menu { 
-		position: fixed; 
-		background: #161618; 
-		border: 1px solid #808080; 
-		z-index: 1000; 
+	.context-menu {
+		position: fixed;
+		background: #161618;
+		border: 1px solid #808080;
+		z-index: 1000;
 		padding: 4px 0;
-		width: 140px; 
-		box-shadow: 0 10px 30px rgba(0,0,0,0.5); 
+		width: 140px;
+		box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
 	}
 	/* idk if i should add borders between if so do with rule button + button | the existing line is "context-menu hr" */
-  .context-menu button { 
-		width: 100%; 
-		text-align: left; 
-		background: transparent; 
-		border: none; 
-		color: #cccccc; 
-		padding: 6px 12px; 
-		font-size: 11px; 
-		cursor: pointer; 
+	.context-menu button {
+		width: 100%;
+		text-align: left;
+		background: transparent;
+		border: none;
+		color: #cccccc;
+		padding: 6px 12px;
+		font-size: 11px;
+		cursor: pointer;
 	}
-  .context-menu button:hover { 
-		background: #1e1e22; 
-		color: #e8a020; 
+	.context-menu button:hover {
+		background: #1e1e22;
+		color: #e8a020;
 	}
-  .context-menu hr { 
-		border: none; 
-		border-top: 1px solid #808080; 
-		margin: 4px 0; 
+	.context-menu hr {
+		border: none;
+		border-top: 1px solid #808080;
+		margin: 4px 0;
 	}
 	.toggle-btn {
-    margin-right: 12px;
-    margin-left: -15px; /* left border is behind the tree panel */
-    z-index: 100;
+		margin-right: 12px;
+		margin-left: -15px; /* left border is behind the tree panel */
+		z-index: 100;
 	}
 	.toggle-btn {
 		background: transparent;
@@ -596,7 +775,7 @@
 		border-left: none;
 		padding: 2px 10px;
 		font-size: 16px;
-		border-radius: 0 4px 4px 0; 
+		border-radius: 0 4px 4px 0;
 		cursor: pointer;
 		position: relative;
 		transition: 0.3s;
@@ -663,14 +842,14 @@
 		display: flex;
 		flex-direction: column;
 	}
-	.modal-overlay { 
-		position: fixed; 
-		inset: 0; 
-		background: rgba(0,0,0,0.85); 
-		display: flex; 
-		align-items: center; 
-		justify-content: center; 
-		z-index: 2000; 
+	.modal-overlay {
+		position: fixed;
+		inset: 0;
+		background: rgba(0, 0, 0, 0.85);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		z-index: 2000;
 	}
 	.modal-btns {
 		display: flex;
@@ -718,14 +897,14 @@
 		gap: 10px;
 	}
 	.modal h3::after {
-		content: "";
+		content: '';
 		flex: 1;
 		height: 1px;
 		background: rgba(232, 160, 32, 0.2);
 	}
 	.modal input {
-		box-sizing: border-box; 
-		width: 100%;   
+		box-sizing: border-box;
+		width: 100%;
 		background: #0e0e10;
 		border: 1px solid #808080;
 		color: #efefef;
@@ -751,5 +930,25 @@
 	.delete-confirm-modal h3 {
 		margin-top: 0px;
 		font-family: 'JetBrains Mono', monospace;
+	}
+	/*-------------------------------- error Modal --------------------------------*/
+	.error-modal {
+		background: #161618;
+		border: 1px solid #efefef;
+		padding: 25px;
+		max-width: 32%;
+		min-width: 20%;
+		display: flex;
+		flex-direction: column;
+		font-family: 'JetBrains Mono', monospace;
+	}
+	.error-modal h3 {
+		margin-top: 0px;
+	}
+	.error-modal p {
+		margin-top: 0px;
+	}
+	.error-modal p + p {
+		margin-bottom: 0px;
 	}
 </style>
