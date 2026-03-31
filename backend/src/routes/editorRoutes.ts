@@ -8,6 +8,7 @@ import {
 import {
   createFile,
   deleteFile,
+  getFileContent,
   renameFile,
 } from "../controllers/md/fileController.js";
 
@@ -25,5 +26,6 @@ router.put("/rename-folder/:id", renameFolder);
 router.post("/create-file/:id", createFile);
 router.delete("/delete-file/:id", deleteFile);
 router.put("/rename-file/:id", renameFile);
+router.get("/get-file-content/:id", getFileContent);
 
 export default router;

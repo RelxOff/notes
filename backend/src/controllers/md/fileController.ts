@@ -3,6 +3,7 @@ import { throwError } from "../../middlewares/errorHandler.js";
 import {
   createFileService,
   deleteFileService,
+  getFileContentService,
   renameFileService,
 } from "../../services/md/fileService.js";
 import { isValidItemName } from "../../services/fm/otherService.js";
@@ -98,6 +99,35 @@ export async function renameFile(req: Request, res: Response) {
     return throwError(
       "md-fileController-renameFile",
       "couldnt rename MD file: " + error,
+      500,
+      res,
+    );
+  }
+}
+
+export async function getFileContent(req: Request, res: Response) {
+  try {
+    const id = req.params.id as string;
+    if (id.startsWith(":") || id === null)
+      throw new Error("id null or wrong domain input format");
+    if (!isValidUUID(id)) throw new Error("id is not a uuid");
+    const fileContent = await getFileContentService(id);
+    if (fileContent.error) {
+      return throwError(
+        "md-fileController-renameFile",
+        "couldnt get MD file content: " + fileContent.error,
+        500,
+        res,
+      );
+    }
+    return res
+      .status(200)
+      .setHeader("Content-Type", "text/plain")
+      .send(fileContent.data);
+  } catch (error) {
+    return throwError(
+      "md-fileController-getFileContent",
+      "couldnt get MD file content: " + error,
       500,
       res,
     );

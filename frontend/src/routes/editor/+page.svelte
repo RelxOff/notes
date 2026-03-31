@@ -2,6 +2,7 @@
 	import SvelteMarkdown from '@humanspeak/svelte-markdown';
 	import { apiFetch } from '$lib';
 	import { onMount } from 'svelte';
+	import Error from '../+error.svelte';
 	// ----------------------------------- types -----------------------------------
 	type ItemType = 'file' | 'folder';
 	// ----------------------------------- interfaces -----------------------------------
@@ -13,7 +14,7 @@
 		expanded?: boolean;
 		children?: TreeItem[];
 	}
-
+	// MD for data format after get tree request
 	interface MDTree {
 		id: string;
 		name: string;
@@ -23,7 +24,6 @@
 		childrenFiles: MDTreeFile[] | null; // id, name, parent folder, type, path
 		childrenFolders: MDTree[] | null;
 	}
-
 	interface MDTreeFile {
 		id: string;
 		name: string;
@@ -70,10 +70,9 @@
 	let contextTarget = $state<TreeItem | null>(null);
 
 	let errorModal = $state(false);
-	let errorModalMessage = $state('error unknown');
+	let errorModalMessage = $state('unknown error');
 	let errorModalStatus = $state(400);
 
-	let treeData = $state<TreeItem[]>([]);
 	// -------------------------------------- costum logic --------------------------------------
 	// get and load tree
 	async function loadTreeData() {
@@ -83,15 +82,14 @@
 				credentials: 'include'
 			});
 			const result = await response.json();
-			console.log('status: ', result.status);
 			console.log(`%cerror: ${result.error}`, 'background: #FFFFFF; color: #FF0000; font-weight: bold;');
 			if (response.ok && result.data) {
 				if (Array.isArray(result.data)) {
-					treeData = result.data.map((rootNode: MDTree) => transformToTreeItem(rootNode));
-					tree = treeData;
+					tree = result.data.map((rootNode: MDTree) => transformToTreeItem(rootNode));
+					tree = tree;
 				} else {
 					// i dont think this is ever run
-					treeData = [transformToTreeItem(result.data)]; // test this -----------------------------------------
+					tree = [transformToTreeItem(result.data)]; // test this -----------------------------------------
 				}
 			} else {
 				errorModal = true;
@@ -102,9 +100,9 @@
 			console.log(error);
 		}
 	}
-	// todo any ---------------------- any ----------------------
+	
 	// format response from get tree request
-	function transformToTreeItem(mdNode: any): TreeItem {
+	function transformToTreeItem(mdNode: any): TreeItem {// todo any ---------------------- any ----------------------
 		const node = mdNode || {};
 		const item: TreeItem = {
 			id: node.id, 
@@ -129,21 +127,22 @@
 	}
 
 	// get file content
-	async function getFileContent(){
-				try {
-			const response = await apiFetch('/editor-api/tree', {
+	async function getFileContent(id: string){
+		try {
+			const response = await apiFetch(`/editor-api/get-file-content/${id}`, {
 				method: 'GET',
-				credentials: 'include'
+				credentials: 'include',
+        headers: { 
+          "Content-Type": "text/plain"
+				}
 			});
-			const result = await response.json();
-			console.log('status: ', result.status);
-			console.log(`%cerror: ${result.error}`, 'background: #FFFFFF; color: #FF0000; font-weight: bold;');
-			if (response.ok && result.data) {
-				
+			if (response.ok) {
+				const result = await response.text();
+				return result;
 			} else {
 				errorModal = true;
-				errorModalMessage = result.error;
-				errorModalStatus = result.status;
+				errorModalMessage = response.statusText
+				errorModalStatus = response.status;
 			}
 		} catch (error) {
 			console.log(error);
@@ -155,9 +154,29 @@
 	});
 	// ----------------------------------- logic/ Functions -----------------------------------
 
-	function handleFileClick(file: TreeItem) {
-		console.log($state.snapshot(file));
-		activeFile = file;
+	async function handleFileClick(file: TreeItem) {
+		try {
+			if (activeFile?.id === file.id) {
+				console.log("same file", file.id);
+			} else if (file.content !== undefined) { 
+				// file content is undefined if it wasnt already loaded so clicked or opend before so if not undefined so it was already opened
+				console.log("already loaded", file.id);
+				activeFile = file;
+				file.content = file.content;
+			} else {
+				activeFile = file;
+				const fileContent = await getFileContent(file.id);
+				if (fileContent === undefined){
+					throw new globalThis.Error("test");
+				}
+				else{
+					file.content = fileContent;
+				}
+			}
+		} catch (error) {
+			console.log("ok");
+		}
+		
 	}
 	function openSidebarMenu(e: MouseEvent, item: TreeItem | null = null) {
 		e.preventDefault();
@@ -177,7 +196,7 @@
 		menuVisible = false;
 		showChoiceMenu = false;
 	}
-	function confirmModal() {
+	function confirmModal() { // why is recursion here you cant create a folder with children in it one item after another 
 		if (!modalInput.trim()) return;
 		if (modalAction === 'rename' && contextTarget) {
 			contextTarget.name = modalInput;
@@ -475,6 +494,7 @@
 			if (item.type === 'folder') {
 				item.expanded = !item.expanded;
 			} else {
+				// maybe put logic here because this the very first code it would trigger after click on file in sidepanel
 				handleFileClick(item);
 			}
 		}}

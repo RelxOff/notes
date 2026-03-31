@@ -51,7 +51,8 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
 				break;
 
 			case response.status >= 200 && response.status <= 299:
-				console.log('status ok:', response.statusText, response.url);
+				console.log('status ok: \n' + response.statusText, response.url); // + so no space after new line
+				console.log('status:', response.status);
 				break;
 
 			default:

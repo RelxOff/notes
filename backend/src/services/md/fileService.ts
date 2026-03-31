@@ -192,3 +192,27 @@ export async function renameFileService(id: string, newName: string) {
     };
   }
 }
+
+export async function getFileContentService(id: string) {
+  try {
+    const path = `MD/${id}.md`;
+    const { data, error } = await supabase.storage
+      .from("FileStorage")
+      .download(path);
+    if (error) {
+      return {
+        data: null,
+        error: "could not get file content from storage: " + error,
+        status: 500,
+      };
+    }
+    const content = await data.text();
+    return { data: content, error: null, status: 200 };
+  } catch (error) {
+    return {
+      data: null,
+      error: "error getting MD file content: " + error,
+      status: 500,
+    };
+  }
+}
