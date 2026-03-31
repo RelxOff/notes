@@ -73,6 +73,7 @@
 	let errorModalMessage = $state('unknown error');
 	let errorModalStatus = $state(400);
 
+	let isLoadingTree = $state(true);
 	// -------------------------------------- costum logic --------------------------------------
 	// get and load tree
 	async function loadTreeData() {
@@ -149,8 +150,15 @@
 		}
 	}
 	// on Mount to load data on loading website
-	onMount(() => {
-		loadTreeData();
+	onMount(async() => {
+		try {
+      isLoadingTree = true; 
+      await loadTreeData(); 
+    } catch (e) {
+      console.error(e);
+    } finally {
+      isLoadingTree = false; // stop loading regardless of success/fail
+    }
 	});
 	// ----------------------------------- logic/ Functions -----------------------------------
 
@@ -315,9 +323,17 @@
 <div class="workspace" class:sidebar-closed={!sidebarOpen}>
 	<aside class="sidebar" oncontextmenu={(e) => openSidebarMenu(e, null)}>
 		<div class="tree-container">
-			{#each tree as item (item.id)}
-				{@render treeNode(item, 0)}
-			{/each}
+			{#if isLoadingTree}
+        <div class="loading-container">
+          <span class="dot-loader">Loading</span>
+        </div>
+    	{:else if tree.length === 0}
+    	    <p>No files found.</p>
+    	{:else}
+    	  {#each tree as item (item.id)}
+    	    {@render treeNode(item, 0)}
+    	  {/each}
+    	{/if}
 		</div>
 		<div class="sidebar-footer">
 			{#if showChoiceMenu}
@@ -971,4 +987,30 @@
 	.error-modal p + p {
 		margin-bottom: 0px;
 	}
+	/* loading animation in sidepanel before/ while tree loads */
+	.loading-container {
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+	.dot-loader {
+    font-family: 'JetBrains Mono', monospace;
+    color: #808080;
+    font-size: 12px;
+    font-weight: bold;
+  }
+  .dot-loader::after {
+    content: '.';
+    display: inline-block;
+    width: 1.5em; /* Prevents the text from jumping as dots add up */
+    text-align: left;
+    animation: dots 1.5s steps(4, end) infinite;
+  }
+  @keyframes dots {
+    0%, 20%   { content: '.'; }
+    40%       { content: '..'; }
+    60%       { content: '...'; }
+    80%, 100% { content: ''; } 
+  }
 </style>
