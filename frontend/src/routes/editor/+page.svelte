@@ -59,7 +59,7 @@
 
 	let showChoiceMenu = $state(false);
 	let showNamingModal = $state(false);
-	let modalAction = $state<'file' | 'folder' | 'rename'>('file'); // maybe extend with other thing if needed
+	let modalAction = $state<'file' | 'folder' | 'rename' | "delete">('file'); // maybe extend with other thing if needed
 	let modalInput = $state('');
 	let pendingParentId = $state<string | null>(null);
 
@@ -71,7 +71,7 @@
 
 	let errorModal = $state(false);
 	let errorModalMessage = $state('unknown error');
-	let errorModalStatus = $state(400);
+	let errorModalStatus = $state<number | null>(400); // check if this is good because null
 
 	let isLoadingTree = $state(true);
 	// -------------------------------------- costum logic --------------------------------------
@@ -196,17 +196,91 @@
 		// need to do this $state.snapshot(var) to log runes
 		console.log($state.snapshot(item));
 	}
-	function triggerAction(action: typeof modalAction, parentId: string | null = null) {
-		modalAction = action;
-		pendingParentId = parentId;
-		modalInput = action === 'rename' ? contextTarget?.name || '' : '';
-		showNamingModal = true;
+	function triggerAction(action: typeof modalAction, parentId: string | null = null) { // for when try to do action so input field show
+		/*if(action === "delete"){
+			showDeleteConfirmModal = true;
+		} else {
+			modalInput = action === 'rename' ? contextTarget?.name || '' : '';
+			showNamingModal = true;
+		}
 		menuVisible = false;
 		showChoiceMenu = false;
+		modalAction = action;
+		pendingParentId = parentId;*/
+		// ---------------------------------------------
+
+		modalAction = action;
+  	pendingParentId = parentId;
+  	menuVisible = false;
+  	showChoiceMenu = false;
+
+		switch (action) {
+    	case 'file':
+        console.log("Action: Create File");
+				showNamingModal = true;
+        break;
+    	case 'folder':
+  	    console.log("Action: Create Folder");
+				showNamingModal = true;
+  	    break;
+    	case 'rename':
+  	    console.log("Action: Rename");
+				showNamingModal = true;
+  	    break;
+    	case 'delete':
+        console.log("Action: Delete");
+				showDeleteConfirmModal = true;
+        break;
+    	default:
+      	modalInput = '';
+				errorModalMessage = "unknown action type!";
+				errorModalStatus = null;
+				errorModal = true;
+      	console.warn("unknown action type:", action);
+      	return; 
+		}
 	}
+	// not relly confirm modal rather a confirm name input modal or something because this doesnt apply for delete
 	function confirmModal() { // why is recursion here you cant create a folder with children in it one item after another 
-		if (!modalInput.trim()) return;
+		console.log("---------------------------------------");
+		console.log(modalInput);
+		console.log(modalAction);
+		console.log(contextTarget);
+		console.log(pendingParentId);
+		console.log("---------------------------------------");
+
+		// new test logic
+		if (!modalInput.trim()) return; // return if modal input is empty even if input is only whitespaces
+		if (!contextTarget) return; //! check if logic is good
+
+		switch (modalAction) { // send api request for update and update the item locally for performance
+    	case 'file':
+        console.log("Action: Create File");
+				createItem(modalInput, pendingParentId, "file");
+				contextTarget.name = modalInput; // change name locally how it was in svar with return false
+        break;
+				case 'folder':
+					console.log("Action: Create Folder");
+					createItem(modalInput, pendingParentId, "folder");
+					contextTarget.name = modalInput; // change name locally how it was in svar with return false
+  	    break;
+    	case 'rename':
+  	    console.log("Action: Rename");
+				renameItem();
+  	    break;
+    	default:
+      	modalInput = '';
+				errorModalMessage = "unknown action type!";
+				errorModalStatus = null;
+				errorModal = true;
+      	console.warn("unknown action type:", modalAction);
+      	return; 
+		}
+
+
+		
 		if (modalAction === 'rename' && contextTarget) {
+			renameItem();
 			contextTarget.name = modalInput;
 		} else {
 			const newItem: TreeItem = {
@@ -237,6 +311,23 @@
 		showNamingModal = false;
 		modalInput = '';
 	}
+
+	function createItem(name: string, parentId: string | null = null, type: "folder" | "file"){ // parentId: string | null = null is better than without = null because then is var null and not existing
+		try {
+			
+		} catch (error) {
+			
+		}
+	}
+
+	function renameItem(){
+		try {
+			console.log("rename");
+		} catch (error) {
+			
+		}
+	}
+
 	function deleteConfirmModal() {
 		console.log('item deleted');
 		showDeleteConfirmModal = false;
@@ -446,7 +537,8 @@
 				>
 			{/if}
 			<hr />
-			<button class="danger" onclick={deleteItem}>✕ Delete</button>
+			<!--<button class="danger" onclick={deleteItem}>✕ Delete</button> --------------------------------------------------------- -->
+			<button class="danger" onclick={() => triggerAction("delete", contextTarget?.id)}>✕ Delete</button>
 		{:else}
 			<button onclick={() => triggerAction('file', null)}>📄 New File</button>
 			<button onclick={() => triggerAction('folder', null)}>📁 New Folder</button>
@@ -1003,7 +1095,7 @@
   .dot-loader::after {
     content: '.';
     display: inline-block;
-    width: 1.5em; /* Prevents the text from jumping as dots add up */
+    width: 1.5em; 
     text-align: left;
     animation: dots 1.5s steps(4, end) infinite;
   }
