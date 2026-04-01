@@ -9,6 +9,7 @@
 	interface TreeItem {
 		id: string;
 		name: string;
+		parentFolder: string | null;
 		type: ItemType;
 		content?: string;
 		expanded?: boolean;
@@ -103,26 +104,31 @@
 	}
 	
 	// format response from get tree request
-	function transformToTreeItem(mdNode: any): TreeItem {// todo any ---------------------- any ----------------------
+	function transformToTreeItem(mdNode: any, parentId: string | null = null): TreeItem {// todo remove any ---------------------- any ----------------------
 		const node = mdNode || {};
 		const item: TreeItem = {
-			id: node.id, 
-			name: node.name || 'Untitled',
-			type: node.type || 'folder',
-			expanded: true, // change if bloated
-			children: []
+		  id: node.id, 
+		  name: node.name || 'Untitled',
+		  type: node.type || 'folder',
+		  expanded: true,
+		  parentFolder: parentId, // <--- Now assigned correctly
+		  children: []
 		};
 		const rawFolders = node.childrenFolders || node.folders || [];
-		const folderChildren = rawFolders.map((f: any) => transformToTreeItem(f));
+  	const folderChildren = rawFolders.map((f: any) => 
+  	  transformToTreeItem(f, item.id) // Pass this item's ID as the child's parent
+  	);
 
 		const rawFiles = node.childrenFiles || node.files || [];
-		const fileChildren = rawFiles.map((file: any) => ({
-			id: file.id || file._id || Math.random().toString(),
-			name: file.name || 'Unnamed File',
-			type: 'file' as ItemType
-		}));
+  	const fileChildren = rawFiles.map((file: any) => ({
+  	  id: file.id || file._id || Math.random().toString(),
+  	  name: file.name || 'Unnamed File',
+  	  type: 'file' as ItemType,
+  	  parentFolder: item.id, // <--- Files also need the parent ID
+  	  children: [] // Files usually have empty children arrays
+  	}));
 
-		item.children = [...folderChildren, ...fileChildren];
+  	item.children = [...folderChildren, ...fileChildren];
 
 		return item;
 	}
@@ -197,18 +203,6 @@
 		console.log($state.snapshot(item));
 	}
 	function triggerAction(action: typeof modalAction, parentId: string | null = null) { // for when try to do action so input field show
-		/*if(action === "delete"){
-			showDeleteConfirmModal = true;
-		} else {
-			modalInput = action === 'rename' ? contextTarget?.name || '' : '';
-			showNamingModal = true;
-		}
-		menuVisible = false;
-		showChoiceMenu = false;
-		modalAction = action;
-		pendingParentId = parentId;*/
-		// ---------------------------------------------
-
 		modalAction = action;
 		pendingParentId = parentId;
 		menuVisible = false;
@@ -216,19 +210,19 @@
 
 		switch (action) {
 			case 'file':
-        console.log("Action: Create File");
+        console.log("Action: Create File triggerAction");
 				showNamingModal = true;
         break;
 			case 'folder':
-				console.log("Action: Create Folder");
+				console.log("Action: Create Folder triggerAction");
 				showNamingModal = true;
 				break;
 			case 'rename':
-				console.log("Action: Rename");
+				console.log("Action: Rename triggerAction");
 				showNamingModal = true;
 				break;
 			case 'delete':
-        console.log("Action: Delete");
+        console.log("Action: Delete triggerAction");
 				showDeleteConfirmModal = true;
         break;
 			default:
@@ -240,33 +234,30 @@
 				return; 
 		}
 	}
+
 	// not relly confirm modal rather a confirm name input modal or something because this doesnt apply for delete
 	function confirmModal() { // why is recursion here you cant create a folder with children in it one item after another 
-		console.log("---------------------------------------");
+		/*console.log("---------------------------------------");
 		console.log(modalInput);
 		console.log(modalAction);
 		console.log(contextTarget);
 		console.log(pendingParentId);
-		console.log("---------------------------------------");
+		console.log("---------------------------------------");*/
 
 		// new test logic
-		if (!modalInput.trim()) return; // return if modal input is empty even if input is only whitespaces
-		if (!contextTarget) return; //! check if logic is good
-
+		//if (!contextTarget) return; //! check if logic is good
 		switch (modalAction) { // send api request for update and update the item locally for performance
 			case 'file':
-        console.log("Action: Create File");
-				createItem(modalInput, pendingParentId, "file");
-				contextTarget.name = modalInput; // change name locally how it was in svar with return false
+				console.log("Action: Create File");
+				createItem(modalInput.trim(), pendingParentId, "file");
         break;
 			case 'folder':
-					console.log("Action: Create Folder");
-					createItem(modalInput, pendingParentId, "folder");
-					contextTarget.name = modalInput; // change name locally how it was in svar with return false
+				console.log("Action: Create Folder");
+				createItem(modalInput.trim(), pendingParentId, "folder");
 				break;
 			case 'rename':
 				console.log("Action: Rename");
-				renameItem();
+				renameItem(contextTarget!.id, modalInput.trim()); // rename doesnt show up if there is no item in as contextarget
 				break;
 			default:
 				modalInput = '';
@@ -277,8 +268,7 @@
 				return; 
 		}
 
-
-		
+		/*
 		if (modalAction === 'rename' && contextTarget) {
 			renameItem();
 			contextTarget.name = modalInput;
@@ -310,33 +300,152 @@
 		}
 		showNamingModal = false;
 		modalInput = '';
+		*/
 	}
 
-	function createItem(name: string, parentId: string | null = null, type: "folder" | "file"){ // parentId: string | null = null is better than without = null because then is var null and not existing
+	function isReservedName(name: string): boolean {
+    // list of reserved names (they could be troubeling if used)
+    const forbidden = [
+      "admin", "root", "system", "config", "bin", 
+      "body", "undefined", "null", "none"
+    ];
+    // return boolean
+    return forbidden.includes(name.toLowerCase().trim());
+  }
+
+	function isValidItemName(name: string): boolean {
+    // check length
+    if (name.length > 255) {
+      console.error("validation failed: name exceeds 255 characters");
+      return false;
+    }
+    // check for illegal characters because they could destroy/ irretate system
+    const illegalChars = /[\\/:*?"<>|@]/;
+    if (illegalChars.test(name)) {
+      console.error("validation vailed: contains illegal characters");
+      return false;
+    }
+    // check for reserved names
+    if (isReservedName(name)) return false;
+
+    return true;
+  }
+
+	// parentId: string | null = null is better than without = null because then is var null and not existing
+	async function createItem(name: string, parentId: string | null = null, type: "folder" | "file"){ 
 		try {
-			
+			console.log("create", type)
+			const newName = name; // eliminate whitespaces
+			if (!newName) throw new globalThis.Error("empty input");
+			if (!isValidItemName(newName)) throw new globalThis.Error("invalid name");
+			/* ------------------------------------------- file ------------------------------------------- */
+			if (type === "file") {
+				console.log(name);
+				console.log(parentId);
+				const response = await apiFetch(`/editor-api/create-file/`, {
+					method: 'POST',
+					credentials: 'include',
+					headers: { 
+						"Content-Type": " application/json"
+					}, body: JSON.stringify({
+							name: name,
+							parentId: parentId
+						})
+				});
+				const result = await response.json();
+				if (response.ok){
+					// extract item from api response
+					const newItem: TreeItem = result.data[0];
+					addItemToTree(newItem);
+				} else {
+					throw new globalThis.Error("create file request failed");
+				}
+			/* ------------------------------------------- folder ------------------------------------------- */
+			} else if (type === "folder") {
+					const response = await apiFetch(`/editor-api/create-folder/`, {
+					method: 'POST',
+					credentials: 'include',
+					headers: { 
+						"Content-Type": " application/json"
+					}, body: JSON.stringify({
+							name: name,
+							parentId: parentId
+						})
+				});
+				const result = await response.json();
+				if (response.ok){
+					// extract item from api response
+					const newItem: TreeItem = result.data[0];
+					addItemToTree(newItem);
+				} else {
+					throw new globalThis.Error("create folder request failed");
+				}
+			} else {
+				throw new globalThis.Error("item type doesnt match");
+			}
+			showNamingModal = false;
+			modalInput = '';
 		} catch (error) {
-			
+				errorModalMessage = "create item error\n" + error;
+				errorModalStatus = null;
+				errorModal = true;
 		}
 	}
 
-	function renameItem(){
+	function addItemToTree(newItem: TreeItem){
 		try {
-			console.log("rename");
+			if (newItem.parentFolder) {
+				const addRecursively = (items: TreeItem[]): boolean => {
+					for (const item of items) {
+						// search for the item which has the same id as the newItem.parentId
+						if (item.id === newItem.parentFolder) {
+            	// if found inject child item / new item
+            	item.children = [
+            	  ...(item.children || []),
+            	  { ...newItem, children: [] } // add children array to item for later
+            	];
+            	item.expanded = true; // auto expand to find it faster
+            	return true;
+          	}
+						// if not found dive deeper
+						if (item.children && addRecursively(item.children)) return true;
+					}
+					return false;
+				};
+				const found = addRecursively(tree);
+				if (!found) {
+      	  console.warn("Could not find parent folder in the current tree.");
+      	}
+				// force svelete to update
+				tree = [...tree]; 
+			} else {
+				// if parent folder is root then add to root
+				tree = [...tree, { ...newItem, children: [] }];
+			}
 		} catch (error) {
-			
+				errorModalMessage = "couldnt add item to tree\n" + error;
+				errorModalStatus = null;
+				errorModal = true;
 		}
 	}
 
-	function deleteConfirmModal() {
-		console.log('item deleted');
-		showDeleteConfirmModal = false;
+
+	function renameItem(id: string, newName: string){
+		try {
+			const newName = modalInput.trim();
+			if (!newName) {
+				console.log("empty input"); 
+				return; 
+			}
+			console.log("rename" + newName + "|");
+		} catch (error) {
+			
+		}
 	}
 
 	function deleteItem() {
-		showDeleteConfirmModal = true;
-		// maybe implement in triggerActionFunction
-		// below should come the api call and the closing of the pop up in different function
+		console.log('item deleted', contextTarget!.id);
+		showDeleteConfirmModal = false;	
 		/* maybe later
     if (!contextTarget) return;
     const removeRecursively = (items: TreeItem[]): TreeItem[] => {
@@ -414,6 +523,10 @@
 	}
 
 	function closeAllPopups() {
+		if (errorModal && showNamingModal) {
+			errorModal = false;
+			return;
+		}
 		showNamingModal = false;
 		showDeleteConfirmModal = false;
 		showChoiceMenu = false;
@@ -601,7 +714,7 @@
 			<h3>Do you really want to delete this item</h3>
 			<div class="modal-btns">
 				<button onclick={() => (showDeleteConfirmModal = false)}>CANCEL</button>
-				<button class="confirm" onclick={deleteConfirmModal}>CONFIRM</button>
+				<button class="confirm" onclick={deleteItem}>CONFIRM</button>
 			</div>
 		</div>
 	</div>
@@ -1111,6 +1224,7 @@
 		margin-top: 0px;
 	}
 	.error-modal p {
+		white-space: pre-line;
 		margin-top: 0px;
 	}
 	.error-modal p + p {

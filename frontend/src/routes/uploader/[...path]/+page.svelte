@@ -285,8 +285,7 @@
         // upload files
         console.log("create/ upload");
         console.log(file);
-        const isNameValid = isValidItemName(file.name);
-        if (!isNameValid){
+        if (!isValidItemName(file.name)){
           console.log("name not valid", file.name)
           throw new Error("illegal name")
         }
@@ -440,8 +439,7 @@
         console.log("rename");
         // id --> folder/file.ext | name --> file.ext
         const item = api.getFile(id);
-        const isNameValid = isValidItemName(name);
-        if (!isNameValid){
+        if (!isValidItemName(name)){
           console.log("name not valid", name)
           throw new Error("illegal name")
         }

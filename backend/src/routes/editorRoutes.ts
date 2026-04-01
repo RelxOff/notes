@@ -24,7 +24,7 @@ router.delete("/delete-folder/:id", deleteFolder);
 router.put("/rename-folder/:id", renameFolder);
 
 // File
-router.post("/create-file/:id", createFile);
+router.post("/create-file/", createFile);
 router.delete("/delete-file/:id", deleteFile);
 router.put("/rename-file/:id", renameFile);
 router.get("/get-file-content/:id", getFileContent);

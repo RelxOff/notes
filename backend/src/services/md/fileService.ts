@@ -116,19 +116,19 @@ export async function createFileService(name: string, parentId: string | null) {
       }
     }
     // update status to complete
-    const { error: errorUpdateFile } = await supabase
+    const updateFile = await supabase
       .from("md_files")
       .update({ status: "complete" })
       .eq("id", generatedFileId)
       .select();
-    if (errorUpdateFile) {
+    if (updateFile.error) {
       return {
-        error: "Error updating file metadata" + errorUpdateFile.message,
+        error: "Error updating file metadata" + updateFile.error.message,
         status: 500,
       };
     }
 
-    return { data: newFile, error: null, status: 201 }; // todo return mdtree fromat too for sidepanel tree
+    return { data: updateFile.data[0], error: null, status: 201 }; // todo check if the pending thing is corrected or still existing
   } catch (error) {
     return {
       data: null,
