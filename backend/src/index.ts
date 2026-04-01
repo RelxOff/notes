@@ -11,6 +11,7 @@ import editorRoutes from "./routes/editorRoutes";
 import { createClient } from "@supabase/supabase-js";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+import { rateLimit } from "express-rate-limit";
 
 // idk if the component should be in another folder
 // create supabase client function
@@ -40,6 +41,9 @@ app.use(
   }),
 );
 
+// so every user is seen as individuall users
+app.set("trust proxy", 1);
+
 app.use(express.text());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -50,6 +54,18 @@ app.get("/", (req: Request, res: Response) => {
 
 //auth
 app.use(cookieParser()); // with this so i can access req.cookie.token in backend
+
+// global rate limiter so the user cant spam and 10 requests per minute is plenty
+const globalLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute 60 * 1000ms = 1 minute
+  max: 10, // limit each IP to 10 requests per windowMs --> 1 minute
+  message:
+    "too many save requests, please wait a moment. STOP SPAMMING!!!!!!!!!!!!!!",
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+app.use(globalLimiter);
 
 app.use("/auth", authRoutes);
 app.use("/api", routes);
