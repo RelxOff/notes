@@ -5,6 +5,7 @@ import {
   deleteFileService,
   getFileContentService,
   renameFileService,
+  saveFileContentService,
 } from "../../services/md/fileService.js";
 import { isValidItemName } from "../../services/fm/otherService.js";
 import { validate as isValidUUID } from "uuid";
@@ -128,6 +129,35 @@ export async function getFileContent(req: Request, res: Response) {
     return throwError(
       "md-fileController-getFileContent",
       "couldnt get MD file content: " + error,
+      500,
+      res,
+    );
+  }
+}
+export async function saveFileContent(req: Request, res: Response) {
+  try {
+    const id = req.params.id as string;
+    if (id.startsWith(":") || id === null)
+      throw new Error("id null or wrong domain input format");
+    if (!isValidUUID(id)) throw new Error("id is not a uuid");
+    const newContent = req.body;
+    console.log(req);
+    if (!newContent) return res.status(204).send("no content to update!");
+
+    const newFileContent = await saveFileContentService(id, newContent);
+    if (newFileContent.error) {
+      return throwError(
+        "md-fileController-saveFileContent",
+        "couldnt save MD file content: " + newFileContent.error,
+        500,
+        res,
+      );
+    }
+    return res.status(200).send("file updated successfully.");
+  } catch (error) {
+    return throwError(
+      "md-fileController-saveFileContent",
+      "couldnt save MD file content: " + error,
       500,
       res,
     );

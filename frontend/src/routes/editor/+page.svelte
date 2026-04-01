@@ -168,21 +168,21 @@
 				console.log("same file", file.id);
 			} else if (file.content !== undefined) { 
 				// file content is undefined if it wasnt already loaded so clicked or opend before so if not undefined so it was already opened
-				console.log("already loaded", file.id);
+				console.log("already loaded once before", file.id);
 				activeFile = file;
 				file.content = file.content;
 			} else {
 				activeFile = file;
 				const fileContent = await getFileContent(file.id);
 				if (fileContent === undefined){
-					throw new globalThis.Error("test");
+					throw new globalThis.Error("test"); // change error text ------------------------------------------------------
 				}
 				else{
 					file.content = fileContent;
 				}
 			}
 		} catch (error) {
-			console.log("ok");
+			console.log("ok"); // insert error modal --------------------------------------------------------------------------
 		}
 		
 	}
@@ -210,34 +210,34 @@
 		// ---------------------------------------------
 
 		modalAction = action;
-  	pendingParentId = parentId;
-  	menuVisible = false;
-  	showChoiceMenu = false;
+		pendingParentId = parentId;
+		menuVisible = false;
+		showChoiceMenu = false;
 
 		switch (action) {
-    	case 'file':
+			case 'file':
         console.log("Action: Create File");
 				showNamingModal = true;
         break;
-    	case 'folder':
-  	    console.log("Action: Create Folder");
+			case 'folder':
+				console.log("Action: Create Folder");
 				showNamingModal = true;
-  	    break;
-    	case 'rename':
-  	    console.log("Action: Rename");
+				break;
+			case 'rename':
+				console.log("Action: Rename");
 				showNamingModal = true;
-  	    break;
-    	case 'delete':
+				break;
+			case 'delete':
         console.log("Action: Delete");
 				showDeleteConfirmModal = true;
         break;
-    	default:
-      	modalInput = '';
+			default:
+				modalInput = '';
 				errorModalMessage = "unknown action type!";
 				errorModalStatus = null;
 				errorModal = true;
-      	console.warn("unknown action type:", action);
-      	return; 
+				console.warn("unknown action type:", action);
+				return; 
 		}
 	}
 	// not relly confirm modal rather a confirm name input modal or something because this doesnt apply for delete
@@ -254,27 +254,27 @@
 		if (!contextTarget) return; //! check if logic is good
 
 		switch (modalAction) { // send api request for update and update the item locally for performance
-    	case 'file':
+			case 'file':
         console.log("Action: Create File");
 				createItem(modalInput, pendingParentId, "file");
 				contextTarget.name = modalInput; // change name locally how it was in svar with return false
         break;
-				case 'folder':
+			case 'folder':
 					console.log("Action: Create Folder");
 					createItem(modalInput, pendingParentId, "folder");
 					contextTarget.name = modalInput; // change name locally how it was in svar with return false
-  	    break;
-    	case 'rename':
-  	    console.log("Action: Rename");
+				break;
+			case 'rename':
+				console.log("Action: Rename");
 				renameItem();
-  	    break;
-    	default:
-      	modalInput = '';
+				break;
+			default:
+				modalInput = '';
 				errorModalMessage = "unknown action type!";
 				errorModalStatus = null;
 				errorModal = true;
-      	console.warn("unknown action type:", modalAction);
-      	return; 
+				console.warn("unknown action type:", modalAction);
+				return; 
 		}
 
 
@@ -352,14 +352,17 @@
 		*/
 	}
 	async function saveFile() {
-		if (!activeFile) return;
+		if (!activeFile) return; // if no file is selected
 		isSaving = true;
 		console.log('Saved:', activeFile.name);
 		console.log(activeFile.content);
+		const fileContent = activeFile.content;
+		
 		setTimeout(() => {
 			isSaving = false;
 		}, 600);
 	}
+
 	let splitPercent = $state(50);
 	let isDragging = $state(false);
 	function startDragging(e: MouseEvent) {

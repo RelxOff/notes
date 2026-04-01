@@ -10,6 +10,7 @@ import {
   deleteFile,
   getFileContent,
   renameFile,
+  saveFileContent,
 } from "../controllers/md/fileController.js";
 
 const router = Router();
@@ -27,5 +28,6 @@ router.post("/create-file/:id", createFile);
 router.delete("/delete-file/:id", deleteFile);
 router.put("/rename-file/:id", renameFile);
 router.get("/get-file-content/:id", getFileContent);
+router.put("/save-file-content/:id", saveFileContent);
 
 export default router;

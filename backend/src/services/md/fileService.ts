@@ -175,15 +175,19 @@ export async function deleteFileService(id: string) {
 }
 export async function renameFileService(id: string, newName: string) {
   try {
-    const { data, error } = await supabase
+    const renamedFile = await supabase
       .from("md_files")
       .update({ name: newName })
       .eq("id", id)
       .select();
-    if (error) {
-      return { data: null, error: "rename error in db: " + error, status: 500 };
+    if (renamedFile.error) {
+      return {
+        data: null,
+        error: "rename error in db: " + renamedFile.error,
+        status: 500,
+      };
     }
-    return { data: data, error: null, status: 200 };
+    return { data: renamedFile.data, error: null, status: 200 };
   } catch (error) {
     return {
       data: null,
@@ -196,22 +200,45 @@ export async function renameFileService(id: string, newName: string) {
 export async function getFileContentService(id: string) {
   try {
     const path = `MD/${id}.md`;
-    const { data, error } = await supabase.storage
+    const fileContent = await supabase.storage
       .from("FileStorage")
       .download(path);
-    if (error) {
+    if (fileContent.error) {
       return {
         data: null,
-        error: "could not get file content from storage: " + error,
+        error: "could not get file content from storage: " + fileContent.error,
         status: 500,
       };
     }
-    const content = await data.text();
+    const content = await fileContent.data.text();
     return { data: content, error: null, status: 200 };
   } catch (error) {
     return {
       data: null,
       error: "error getting MD file content: " + error,
+      status: 500,
+    };
+  }
+}
+
+export async function saveFileContentService(id: string, newContent: string) {
+  try {
+    const newFileContent = await supabase.storage
+      .from("FileStorage")
+      .update(`MD/${id}.md`, newContent, {
+        contentType: "text/markdown", // set metadata
+        upsert: true, // true --> creates file if doesnt exist
+      });
+    if (newFileContent.error)
+      return {
+        data: null,
+        error: "error saving MD fiel: " + newFileContent.error,
+      };
+    return { data: "update successfully", error: null, status: 200 };
+  } catch (error) {
+    return {
+      data: null,
+      error: "error saving MD file content: " + error,
       status: 500,
     };
   }
