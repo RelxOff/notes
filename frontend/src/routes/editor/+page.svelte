@@ -354,13 +354,36 @@
 	async function saveFile() {
 		if (!activeFile) return; // if no file is selected
 		isSaving = true;
+		console.log("-------------------------------------------------");
 		console.log('Saved:', activeFile.name);
 		console.log(activeFile.content);
+		console.log("-------------------------------------------------");
 		const fileContent = activeFile.content;
+		const fileId = activeFile.id;
 		
-		setTimeout(() => {
+		try {
+			const response = await apiFetch(`/editor-api/save-file-content/${fileId}`, {
+				method: 'PUT',
+				credentials: 'include',
+        headers: { 
+          "Content-Type": "text/plain"
+				}, body: fileContent
+			});
+			if (response.ok) {
+				const result = await response.text();
+				console.log(result);
+				// if 204 is returned no text is displayed even if res.status(204).send("no content test")
+				// the message isnt displayed but when the status is 200 the text would be displayed
+			} else {
+				errorModal = true;
+				errorModalMessage = response.statusText	
+				errorModalStatus = response.status;
+			}
+		} catch (error) {
+			console.log(error);
+		} finally {
 			isSaving = false;
-		}, 600);
+		}
 	}
 
 	let splitPercent = $state(50);
@@ -475,7 +498,11 @@
 				>
 			</div>
 			<button class="save-btn" class:saving={isSaving} onclick={saveFile}>
-				{isSaving ? 'SAVING...' : 'SAVE'}
+				{#if isSaving}
+					<span class="dot-loader">Saving</span>
+				{:else}
+					Save
+				{/if}
 			</button>
 		</header>
 		<div class="stage">
@@ -774,14 +801,21 @@
 	}
 	.save-btn {
 		height: 100%;
-		padding: 0 20px;
-		border: none;
-		border-left: 1px solid #808080;
-		background: transparent;
-		color: #e8a020;
-		cursor: pointer;
-		font-size: 10px;
-		font-weight: bold;
+    width: 80px; 
+    position: relative;
+    padding: 0; 
+    border: none;
+    border-left: 1px solid #808080;
+    background: transparent;
+    color: #e8a020;
+    cursor: pointer;
+    font-size: 10px;
+    font-weight: bold;
+    
+    /* 3. Center whatever is inside */
+    display: flex;
+    justify-content: center;
+    align-items: center;
 	}
 	.stage {
 		flex: 1;
@@ -1090,14 +1124,17 @@
     justify-content: center;
   }
 	.dot-loader {
-    font-family: 'JetBrains Mono', monospace;
-    color: #808080;
-    font-size: 12px;
+		font-family: 'JetBrains Mono', monospace;
+		color: #808080;
+    position: absolute; 
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
     font-weight: bold;
   }
   .dot-loader::after {
-    content: '.';
-    display: inline-block;
+    content: '';
+		position: absolute;
     width: 1.5em; 
     text-align: left;
     animation: dots 1.5s steps(4, end) infinite;

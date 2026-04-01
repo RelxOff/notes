@@ -141,25 +141,20 @@ export async function saveFileContent(req: Request, res: Response) {
       throw new Error("id null or wrong domain input format");
     if (!isValidUUID(id)) throw new Error("id is not a uuid");
     const newContent = req.body;
-    console.log(req);
-    if (!newContent) return res.status(204).send("no content to update!");
+    // does it make sense you need to be able to save even nothing
+    // if (!newContent) return res.status(204).send("no content to update!");
 
     const newFileContent = await saveFileContentService(id, newContent);
     if (newFileContent.error) {
-      return throwError(
-        "md-fileController-saveFileContent",
-        "couldnt save MD file content: " + newFileContent.error,
-        500,
-        res,
-      );
+      return res.status(500).send("file save failed/ error");
     }
-    return res.status(200).send("file updated successfully.");
+    return res.status(200).send("file updated successfully! :)");
   } catch (error) {
-    return throwError(
-      "md-fileController-saveFileContent",
-      "couldnt save MD file content: " + error,
-      500,
-      res,
-    );
+    return res
+      .status(500)
+      .send(
+        "md-fileController-saveFileContent | couldnt save MD file content: " +
+          error,
+      );
   }
 }
