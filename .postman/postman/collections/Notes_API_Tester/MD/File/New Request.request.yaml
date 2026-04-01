@@ -1,0 +1,14 @@
+$kind: http-request
+name: New Request
+url: http://localhost:3000/editor-api/save-file-content/:id
+method: PUT
+pathVariables:
+  id: e1502e09-996f-41d3-a699-85e93c6cc7fb
+body:
+  type: text
+  content: "# test 1\r
+
+    \r
+
+    ## e1502e09-996f-41d3-a699-85e93c6cc7fb\r\n"
+order: 4500887350295593
