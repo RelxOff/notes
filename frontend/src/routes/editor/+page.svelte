@@ -2,7 +2,6 @@
 	import SvelteMarkdown from '@humanspeak/svelte-markdown';
 	import { apiFetch } from '$lib';
 	import { onMount } from 'svelte';
-	import Error from '../+error.svelte';
 	// ----------------------------------- types -----------------------------------
 	type ItemType = 'file' | 'folder';
 	// ----------------------------------- interfaces -----------------------------------
@@ -97,12 +96,15 @@
 					tree = [transformToTreeItem(result.data)]; // test this -----------------------------------------
 				}
 			} else {
-				errorModal = true;
 				errorModalMessage = result.error;
 				errorModalStatus = result.status;
+				errorModal = true;
 			}
 		} catch (error) {
 			console.log(error);
+			errorModalMessage = "couldnt load tree";
+			errorModalStatus = null;
+			errorModal = true;
 		}
 	}
 
@@ -157,8 +159,12 @@
 			}
 		} catch (error) {
 			console.log(error);
+			errorModal = true;
+			errorModalMessage = "unable to get file content";
+			errorModalStatus = null;
 		}
 	}
+
 	// on Mount to load data on loading website
 	onMount(async () => {
 		try {
@@ -194,6 +200,7 @@
 			console.log('ok'); // insert error modal --------------------------------------------------------------------------
 		}
 	}
+
 	function openSidebarMenu(e: MouseEvent, item: TreeItem | null = null) {
 		e.preventDefault();
 		e.stopPropagation();
@@ -204,78 +211,90 @@
 		// need to do this $state.snapshot(var) to log runes
 		console.log($state.snapshot(item));
 	}
-	function triggerAction(action: typeof modalAction, parentId: string | null = null) {
-		// for when try to do action so input field show
-		modalAction = action;
-		pendingParentId = parentId;
-		menuVisible = false;
-		showChoiceMenu = false;
 
-		switch (action) {
-			case 'file':
-				console.log('Action: Create File triggerAction');
-				showNamingModal = true;
-				break;
-			case 'folder':
-				console.log('Action: Create Folder triggerAction');
-				showNamingModal = true;
-				break;
-			case 'rename':
-				console.log('Action: Rename triggerAction');
-				showNamingModal = true;
-				break;
-			case 'delete':
-				console.log('Action: Delete triggerAction');
-				showDeleteConfirmModal = true;
-				break;
-			default:
-				modalInput = '';
-				errorModalMessage = 'unknown action type!';
-				errorModalStatus = null;
-				errorModal = true;
-				console.warn('unknown action type:', action);
-				return;
+	function triggerAction(action: typeof modalAction, parentId: string | null = null) {
+		try {
+			// for when try to do action so input field show
+			modalAction = action;
+			pendingParentId = parentId; // its not for everyone the parent id and for rename and delete the value isnt even used
+			menuVisible = false;
+			showChoiceMenu = false;
+	
+			switch (action) {
+				case 'file':
+					console.log('Action: Create File triggerAction');
+					showNamingModal = true;
+					break;
+				case 'folder':
+					console.log('Action: Create Folder triggerAction');
+					showNamingModal = true;
+					break;
+				case 'rename':
+					console.log('Action: Rename triggerAction');
+					showNamingModal = true;
+					break;
+				case 'delete':
+					console.log('Action: Delete triggerAction');
+					showDeleteConfirmModal = true;
+					break;
+				default:
+					modalInput = '';
+					errorModalMessage = 'unknown action type!';
+					errorModalStatus = null;
+					errorModal = true;
+					console.warn('unknown action type:', action);
+					return;
+			}
+		} catch (error) {
+			errorModalMessage = 'modal cant be opened';
+			errorModalStatus = null;
+			errorModal = true;
 		}
 	}
 
 	// not relly confirm modal rather a confirm name input modal or something because this doesnt apply for delete
 	function confirmModal() {
-		// why is recursion here you cant create a folder with children in it one item after another
-		/*console.log("---------------------------------------");
-		console.log(modalAction);
-		console.log(modalInput);
-		console.log(contextTarget);
-		console.log(pendingParentId);
-		console.log("---------------------------------------");*/
-
-		// new test logic
-		//if (!contextTarget) return; //! check if logic is good
-		switch (
-			modalAction // send api request for update and update the item locally for performance
-		) {
-			case 'file':
-				console.log('Action: Create File');
-				createItem(modalInput.trim(), pendingParentId, 'file');
-				break;
-			case 'folder':
-				console.log('Action: Create Folder');
-				createItem(modalInput.trim(), pendingParentId, 'folder');
-				break;
-			case 'rename':
-				console.log('Action: Rename');
-				renameItem(contextTarget!.id, modalInput.trim(), contextTarget!.type); // rename doesnt show up if there is no item in as contextarget
-				break;
-			case 'delete':
-				console.log('Action: Delete');
-				deleteItem(contextTarget!.id, contextTarget!.type); // delete doesnt show up if there is no item in as contextarget
-				break;
-			default:
-				modalInput = '';
-				errorModalMessage = 'unknown action type!';
-				errorModalStatus = null;
-				errorModal = true;
-				console.warn('unknown action type:', modalAction);
+		try {
+			// new test logic
+			//if (!contextTarget) return; //! check if logic is good
+			const target = contextTarget;
+			if ((modalAction === 'rename' || modalAction === 'delete') && !target) {
+				console.error("Missing contextTarget for this action");
 				return;
+			}
+			switch (
+				modalAction // send api request for update and update the item locally for performance
+			) {
+				case 'file':
+					console.log('Action: Create File');
+					createItem(modalInput.trim(), pendingParentId, 'file');
+					break;
+				case 'folder':
+					console.log('Action: Create Folder');
+					createItem(modalInput.trim(), pendingParentId, 'folder');
+					break;
+				case 'rename':
+					console.log('Action: Rename');
+					if (!target) return;
+					renameItem(contextTarget!.id, modalInput.trim(), target.type); // rename doesnt show up if there is no item in as contextarget
+					break;
+				case 'delete':
+					console.log('Action: Delete');
+					if (!target) return;
+					deleteItem(contextTarget!.id, target.type); // delete doesnt show up if there is no item in as contextarget
+					break;
+				default:
+					modalInput = '';
+					errorModalMessage = 'unknown action type!';
+					errorModalStatus = null;
+					errorModal = true;
+					console.warn('unknown action type:', modalAction);
+					return;
+			}
+		} catch (error) {
+			errorModalMessage = 'modal cant be confirmed';
+			errorModalStatus = null;
+			errorModal = true;
 		}
 	}
 
@@ -619,9 +638,17 @@
 			}
 		} catch (error) {
 			console.log(error);
+			errorModal = true;
+			errorModalMessage = "file couldnt be saved";
+			errorModalStatus = null;
 		} finally {
 			isSaving = false;
 		}
+	}
+
+	function moveItem(targetId: string | null = null, direction: 'up' | 'down') {
+		console.log('target id:', targetId);
+		console.log('direction:', direction);
 	}
 
 	let splitPercent = $state(50);
@@ -802,17 +829,23 @@
 {#if menuVisible}
 	<div class="context-menu" style:top="{menuPos.y}px" style:left="{menuPos.x}px">
 		{#if contextTarget}
+			{@const targetItem = contextTarget}
 			<button onclick={() => triggerAction('rename')}>✎ Rename</button>
 			{#if contextTarget.type === 'folder'}
-				<button onclick={() => triggerAction('file', contextTarget?.id)}>📄 New Sub-file</button>
-				<button onclick={() => triggerAction('folder', contextTarget?.id)}>📁 New Sub-folder</button
-				>
+				<button onclick={() => triggerAction('file', targetItem.id)}>📄 New Sub-file</button>
+				<button onclick={() => triggerAction('folder', targetItem.id)}>📁 New Sub-folder</button>
 			{/if}
-			<hr />
-			<!--<button class="danger" onclick={deleteItem}>✕ Delete</button> --------------------------------------------------------- -->
-			<button class="danger" onclick={() => triggerAction('delete', contextTarget?.id)}
-				>✕ Delete</button
-			>
+			<hr /> <!-- this is for the border above the delete -->
+			<button class="menu-item" onclick={() => moveItem(targetItem.id, 'up')}>
+  			<span>Move Up</span>
+  			<span class="shortcut">▲</span>
+			</button>
+			<button class="menu-item" onclick={() => moveItem(targetItem.id, 'down')}>
+  			<span>Move Down</span>
+  			<span class="shortcut">▼</span>
+			</button>
+			<hr /> <!-- this is for the border above the delete -->
+			<button class="danger" onclick={() => triggerAction('delete', targetItem.id)}>✕ Delete</button>
 		{:else}
 			<button onclick={() => triggerAction('file', null)}>📄 New File</button>
 			<button onclick={() => triggerAction('folder', null)}>📁 New Folder</button>
@@ -864,6 +897,7 @@
 		</div>
 	</div>
 {/if}
+<!-- ------------------- tree side panel ------------------- -->
 
 {#snippet treeNode(item: TreeItem, level: number)}
 	<button
@@ -885,6 +919,7 @@
 		<span class="tree-icon">{item.type === 'folder' ? (item.expanded ? '▼' : '▶') : '📄'}</span>
 		<span class="tree-label">{item.name}</span>
 	</button>
+
 	{#if item.type === 'folder' && item.expanded && item.children}
 		{#each item.children as child (child.id)}
 			{@render treeNode(child, level + 1)}
