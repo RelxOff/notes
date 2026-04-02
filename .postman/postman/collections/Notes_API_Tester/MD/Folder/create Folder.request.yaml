@@ -1,17 +1,14 @@
 $kind: http-request
 name: create Folder
-url: http://localhost:3000/editor-api/create-folder/:id
+url: http://localhost:3000/editor-api/create-folder/
 method: POST
-pathVariables:
-  - key: id
-    value: ""
 body:
   type: json
   content: "{\r
 
-    \    \"name\": \"\",\r
+    \    \"name\": \"tester\",\r
 
-    \    \"parentId\": \"\"\r
+    \    \"parentId\": null\r
 
     }"
 order: 1774432656933

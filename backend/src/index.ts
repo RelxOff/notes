@@ -41,6 +41,9 @@ app.use(
   }),
 );
 
+//auth
+app.use(cookieParser()); // with this so i can access req.cookie.token in backend
+
 // so every user is seen as individuall users
 app.set("trust proxy", 1);
 
@@ -51,9 +54,6 @@ app.use(express.urlencoded({ extended: true }));
 app.get("/", (req: Request, res: Response) => {
   res.send("API is up and running! 🚀");
 });
-
-//auth
-app.use(cookieParser()); // with this so i can access req.cookie.token in backend
 
 // global rate limiter so the user cant spam and 10 requests per minute is plenty
 const globalLimiter = rateLimit({

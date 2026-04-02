@@ -60,8 +60,8 @@ export async function createFolderService(
       return {
         // statement ? true : false
         error: folderExists.exists
-          ? "folder exist error" + folderExists.error
-          : "folder error" + folderExists.error,
+          ? "folder exist error " + folderExists.error
+          : "folder error " + folderExists.error,
         status: folderExists.status,
       };
     }

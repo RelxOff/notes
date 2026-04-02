@@ -52,7 +52,7 @@
 			]
 		}
 	]);*/
-	
+
 	let activeFile = $state<TreeItem | null>(null);
 	let sidebarOpen = $state(true);
 	let viewMode = $state<'editor' | 'split' | 'preview'>('split');
@@ -60,7 +60,7 @@
 
 	let showChoiceMenu = $state(false);
 	let showNamingModal = $state(false);
-	let modalAction = $state<'file' | 'folder' | 'rename' | "delete">('file'); // maybe extend with other thing if needed
+	let modalAction = $state<'file' | 'folder' | 'rename' | 'delete'>('file'); // maybe extend with other thing if needed
 	let modalInput = $state('');
 	let pendingParentId = $state<string | null>(null);
 
@@ -84,7 +84,10 @@
 				credentials: 'include'
 			});
 			const result = await response.json();
-			console.log(`%cerror: ${result.error}`, 'background: #FFFFFF; color: #FF0000; font-weight: bold;');
+			console.log(
+				`%cerror: ${result.error}`,
+				'background: #FFFFFF; color: #FF0000; font-weight: bold;'
+			);
 			if (response.ok && result.data) {
 				if (Array.isArray(result.data)) {
 					tree = result.data.map((rootNode: MDTree) => transformToTreeItem(rootNode));
@@ -102,45 +105,46 @@
 			console.log(error);
 		}
 	}
-	
+
 	// format response from get tree request
-	function transformToTreeItem(mdNode: any, parentId: string | null = null): TreeItem {// todo remove any ---------------------- any ----------------------
+	function transformToTreeItem(mdNode: any, parentId: string | null = null): TreeItem {
+		// todo remove any ---------------------- any ----------------------
 		const node = mdNode || {};
 		const item: TreeItem = {
-		  id: node.id, 
-		  name: node.name || 'Untitled',
-		  type: node.type || 'folder',
-		  expanded: true,
-		  parentFolder: parentId, // <--- Now assigned correctly
-		  children: []
+			id: node.id,
+			name: node.name || 'Untitled',
+			type: node.type || 'folder',
+			expanded: true,
+			parentFolder: parentId, // <--- Now assigned correctly
+			children: []
 		};
 		const rawFolders = node.childrenFolders || node.folders || [];
-  	const folderChildren = rawFolders.map((f: any) => 
-  	  transformToTreeItem(f, item.id) // Pass this item's ID as the child's parent
-  	);
+		const folderChildren = rawFolders.map(
+			(f: any) => transformToTreeItem(f, item.id) // Pass this item's ID as the child's parent
+		);
 
 		const rawFiles = node.childrenFiles || node.files || [];
-  	const fileChildren = rawFiles.map((file: any) => ({
-  	  id: file.id || file._id || Math.random().toString(),
-  	  name: file.name || 'Unnamed File',
-  	  type: 'file' as ItemType,
-  	  parentFolder: item.id, // <--- Files also need the parent ID
-  	  children: [] // Files usually have empty children arrays
-  	}));
+		const fileChildren = rawFiles.map((file: any) => ({
+			id: file.id || file._id || Math.random().toString(),
+			name: file.name || 'Unnamed File',
+			type: 'file' as ItemType,
+			parentFolder: item.id, // <--- Files also need the parent ID
+			children: [] // Files usually have empty children arrays
+		}));
 
-  	item.children = [...folderChildren, ...fileChildren];
+		item.children = [...folderChildren, ...fileChildren];
 
 		return item;
 	}
 
 	// get file content
-	async function getFileContent(id: string){
+	async function getFileContent(id: string) {
 		try {
 			const response = await apiFetch(`/editor-api/get-file-content/${id}`, {
 				method: 'GET',
 				credentials: 'include',
-        headers: { 
-          "Content-Type": "text/plain"
+				headers: {
+					'Content-Type': 'text/plain'
 				}
 			});
 			if (response.ok) {
@@ -148,7 +152,7 @@
 				return result;
 			} else {
 				errorModal = true;
-				errorModalMessage = response.statusText
+				errorModalMessage = response.statusText;
 				errorModalStatus = response.status;
 			}
 		} catch (error) {
@@ -156,41 +160,39 @@
 		}
 	}
 	// on Mount to load data on loading website
-	onMount(async() => {
+	onMount(async () => {
 		try {
-      isLoadingTree = true; 
-      await loadTreeData(); 
-    } catch (e) {
-      console.error(e);
-    } finally {
-      isLoadingTree = false; // stop loading regardless of success/fail
-    }
+			isLoadingTree = true;
+			await loadTreeData();
+		} catch (e) {
+			console.error(e);
+		} finally {
+			isLoadingTree = false; // stop loading regardless of success/fail
+		}
 	});
 	// ----------------------------------- logic/ Functions -----------------------------------
 
 	async function handleFileClick(file: TreeItem) {
 		try {
 			if (activeFile?.id === file.id) {
-				console.log("same file", file.id);
-			} else if (file.content !== undefined) { 
+				console.log('same file', file.id);
+			} else if (file.content !== undefined) {
 				// file content is undefined if it wasnt already loaded so clicked or opend before so if not undefined so it was already opened
-				console.log("already loaded once before", file.id);
+				console.log('already loaded once before', file.id);
 				activeFile = file;
 				file.content = file.content;
 			} else {
 				activeFile = file;
 				const fileContent = await getFileContent(file.id);
-				if (fileContent === undefined){
-					throw new globalThis.Error("test"); // change error text ------------------------------------------------------
-				}
-				else{
+				if (fileContent === undefined) {
+					throw new globalThis.Error('test'); // change error text ------------------------------------------------------
+				} else {
 					file.content = fileContent;
 				}
 			}
 		} catch (error) {
-			console.log("ok"); // insert error modal --------------------------------------------------------------------------
+			console.log('ok'); // insert error modal --------------------------------------------------------------------------
 		}
-		
 	}
 	function openSidebarMenu(e: MouseEvent, item: TreeItem | null = null) {
 		e.preventDefault();
@@ -202,7 +204,8 @@
 		// need to do this $state.snapshot(var) to log runes
 		console.log($state.snapshot(item));
 	}
-	function triggerAction(action: typeof modalAction, parentId: string | null = null) { // for when try to do action so input field show
+	function triggerAction(action: typeof modalAction, parentId: string | null = null) {
+		// for when try to do action so input field show
 		modalAction = action;
 		pendingParentId = parentId;
 		menuVisible = false;
@@ -210,203 +213,203 @@
 
 		switch (action) {
 			case 'file':
-        console.log("Action: Create File triggerAction");
+				console.log('Action: Create File triggerAction');
 				showNamingModal = true;
-        break;
+				break;
 			case 'folder':
-				console.log("Action: Create Folder triggerAction");
+				console.log('Action: Create Folder triggerAction');
 				showNamingModal = true;
 				break;
 			case 'rename':
-				console.log("Action: Rename triggerAction");
+				console.log('Action: Rename triggerAction');
 				showNamingModal = true;
 				break;
 			case 'delete':
-        console.log("Action: Delete triggerAction");
+				console.log('Action: Delete triggerAction');
 				showDeleteConfirmModal = true;
-        break;
+				break;
 			default:
 				modalInput = '';
-				errorModalMessage = "unknown action type!";
+				errorModalMessage = 'unknown action type!';
 				errorModalStatus = null;
 				errorModal = true;
-				console.warn("unknown action type:", action);
-				return; 
+				console.warn('unknown action type:', action);
+				return;
 		}
 	}
 
 	// not relly confirm modal rather a confirm name input modal or something because this doesnt apply for delete
-	function confirmModal() { // why is recursion here you cant create a folder with children in it one item after another 
+	function confirmModal() {
+		// why is recursion here you cant create a folder with children in it one item after another
 		/*console.log("---------------------------------------");
-		console.log(modalInput);
 		console.log(modalAction);
+		console.log(modalInput);
 		console.log(contextTarget);
 		console.log(pendingParentId);
 		console.log("---------------------------------------");*/
 
 		// new test logic
 		//if (!contextTarget) return; //! check if logic is good
-		switch (modalAction) { // send api request for update and update the item locally for performance
+		switch (
+			modalAction // send api request for update and update the item locally for performance
+		) {
 			case 'file':
-				console.log("Action: Create File");
-				createItem(modalInput.trim(), pendingParentId, "file");
-        break;
+				console.log('Action: Create File');
+				createItem(modalInput.trim(), pendingParentId, 'file');
+				break;
 			case 'folder':
-				console.log("Action: Create Folder");
-				createItem(modalInput.trim(), pendingParentId, "folder");
+				console.log('Action: Create Folder');
+				createItem(modalInput.trim(), pendingParentId, 'folder');
 				break;
 			case 'rename':
-				console.log("Action: Rename");
-				renameItem(contextTarget!.id, modalInput.trim()); // rename doesnt show up if there is no item in as contextarget
+				console.log('Action: Rename');
+				renameItem(contextTarget!.id, modalInput.trim(), contextTarget!.type); // rename doesnt show up if there is no item in as contextarget
+				break;
+			case 'delete':
+				console.log('Action: Delete');
+				deleteItem(contextTarget!.id, contextTarget!.type); // delete doesnt show up if there is no item in as contextarget
 				break;
 			default:
 				modalInput = '';
-				errorModalMessage = "unknown action type!";
+				errorModalMessage = 'unknown action type!';
 				errorModalStatus = null;
 				errorModal = true;
-				console.warn("unknown action type:", modalAction);
-				return; 
+				console.warn('unknown action type:', modalAction);
+				return;
 		}
-
-		/*
-		if (modalAction === 'rename' && contextTarget) {
-			renameItem();
-			contextTarget.name = modalInput;
-		} else {
-			const newItem: TreeItem = {
-				id: crypto.randomUUID(),
-				name: modalInput,
-				type: modalAction === 'folder' ? 'folder' : 'file',
-				content: modalAction === 'file' ? `# ${modalInput}\n` : '',
-				children: modalAction === 'folder' ? [] : undefined,
-				expanded: true
-			};
-			if (pendingParentId) {
-				const addRecursively = (items: TreeItem[]) => {
-					for (const item of items) {
-						if (item.id === pendingParentId) {
-							item.children = [...(item.children || []), newItem];
-							item.expanded = true;
-							return true;
-						}
-						if (item.children && addRecursively(item.children)) return true;
-					}
-					return false;
-				};
-				addRecursively(tree);
-			} else {
-				tree = [...tree, newItem];
-			}
-		}
-		showNamingModal = false;
-		modalInput = '';
-		*/
 	}
 
 	function isReservedName(name: string): boolean {
-    // list of reserved names (they could be troubeling if used)
-    const forbidden = [
-      "admin", "root", "system", "config", "bin", 
-      "body", "undefined", "null", "none"
-    ];
-    // return boolean
-    return forbidden.includes(name.toLowerCase().trim());
-  }
+		// list of reserved names (they could be troubeling if used)
+		const forbidden = [
+			'admin',
+			'root',
+			'system',
+			'config',
+			'bin',
+			'body',
+			'undefined',
+			'null',
+			'none'
+		];
+		// return boolean
+		return forbidden.includes(name.toLowerCase().trim());
+	}
 
 	function isValidItemName(name: string): boolean {
-    // check length
-    if (name.length > 255) {
-      console.error("validation failed: name exceeds 255 characters");
-      return false;
-    }
-    // check for illegal characters because they could destroy/ irretate system
-    const illegalChars = /[\\/:*?"<>|@]/;
-    if (illegalChars.test(name)) {
-      console.error("validation vailed: contains illegal characters");
-      return false;
-    }
-    // check for reserved names
-    if (isReservedName(name)) return false;
+		// check length
+		if (name.length > 255) {
+			console.error('validation failed: name exceeds 255 characters');
+			return false;
+		}
+		// check for illegal characters because they could destroy/ irretate system
+		const illegalChars = /[\\/:*?"<>|@]/;
+		if (illegalChars.test(name)) {
+			console.error('validation vailed: contains illegal characters');
+			return false;
+		}
+		// check for reserved names
+		if (isReservedName(name)) return false;
 
-    return true;
-  }
+		return true;
+	}
 
+	/* ------------------------------------------------------------------------ CREATE ------------------------------------------------------------------------*/
 	// parentId: string | null = null is better than without = null because then is var null and not existing
-	async function createItem(name: string, parentId: string | null = null, type: "folder" | "file"){ 
+	async function createItem(name: string, parentId: string | null = null, type: 'folder' | 'file') {
 		try {
-			console.log("create", type)
+			console.log('-------------------------------------------------');
+			console.log(parentId);
+			console.log('-------------------------------------------------');
 			const newName = name; // eliminate whitespaces
-			if (!newName) throw new globalThis.Error("empty input");
-			if (!isValidItemName(newName)) throw new globalThis.Error("invalid name");
+			if (!newName) throw new globalThis.Error('empty input');
+			if (!isValidItemName(newName)) throw new globalThis.Error('invalid name');
 			/* ------------------------------------------- file ------------------------------------------- */
-			if (type === "file") {
+			if (type === 'file') {
 				console.log(name);
 				console.log(parentId);
 				const response = await apiFetch(`/editor-api/create-file/`, {
 					method: 'POST',
 					credentials: 'include',
-					headers: { 
-						"Content-Type": " application/json"
-					}, body: JSON.stringify({
-							name: name,
-							parentId: parentId
-						})
+					headers: {
+						'Content-Type': ' application/json'
+					},
+					body: JSON.stringify({
+						name: name,
+						parentId: parentId
+					})
 				});
 				const result = await response.json();
-				if (response.ok){
+				if (response.ok) {
 					// extract item from api response
-					const newItem: TreeItem = result.data[0];
-					addItemToTree(newItem);
+					// add type
+					const newFileItem: TreeItem = {
+						...result,
+						type: 'file',
+						parentFolder: result.parent_folder
+					};
+					addItemToTree(newFileItem);
 				} else {
-					throw new globalThis.Error("create file request failed");
+					throw new globalThis.Error('create file request failed');
 				}
-			/* ------------------------------------------- folder ------------------------------------------- */
-			} else if (type === "folder") {
-					const response = await apiFetch(`/editor-api/create-folder/`, {
+				/* ------------------------------------------- folder ------------------------------------------- */
+			} else if (type === 'folder') {
+				const response = await apiFetch(`/editor-api/create-folder/`, {
 					method: 'POST',
 					credentials: 'include',
-					headers: { 
-						"Content-Type": " application/json"
-					}, body: JSON.stringify({
-							name: name,
-							parentId: parentId
-						})
+					headers: {
+						'Content-Type': ' application/json'
+					},
+					body: JSON.stringify({
+						name: name,
+						parentId: parentId
+					})
 				});
 				const result = await response.json();
-				if (response.ok){
+				if (response.ok) {
 					// extract item from api response
-					const newItem: TreeItem = result.data[0];
-					addItemToTree(newItem);
+					// add type, expanded and children
+					const newFolderItem: TreeItem = {
+						...result[0],
+						type: 'folder',
+						parentFolder: result[0].parent_folder,
+						expanded: true,
+						children: []
+					};
+					addItemToTree(newFolderItem);
 				} else {
-					throw new globalThis.Error("create folder request failed");
+					throw new globalThis.Error('create folder request failed');
 				}
 			} else {
-				throw new globalThis.Error("item type doesnt match");
+				throw new globalThis.Error('item type doesnt match');
 			}
 			showNamingModal = false;
 			modalInput = '';
 		} catch (error) {
-				errorModalMessage = "create item error\n" + error;
-				errorModalStatus = null;
-				errorModal = true;
+			errorModalMessage = 'create item error\n' + error;
+			errorModalStatus = null;
+			errorModal = true;
 		}
 	}
 
-	function addItemToTree(newItem: TreeItem){
+	function addItemToTree(newItem: TreeItem) {
 		try {
 			if (newItem.parentFolder) {
 				const addRecursively = (items: TreeItem[]): boolean => {
 					for (const item of items) {
 						// search for the item which has the same id as the newItem.parentId
 						if (item.id === newItem.parentFolder) {
-            	// if found inject child item / new item
-            	item.children = [
-            	  ...(item.children || []),
-            	  { ...newItem, children: [] } // add children array to item for later
-            	];
-            	item.expanded = true; // auto expand to find it faster
-            	return true;
-          	}
+							// if found inject child item / new item
+							item.children = [
+								...(item.children || []),
+								{
+									...newItem,
+									children: []
+								} // add children array to item for later
+							];
+							item.expanded = true; // auto expand to find it faster
+							return true;
+						}
 						// if not found dive deeper
 						if (item.children && addRecursively(item.children)) return true;
 					}
@@ -414,69 +417,195 @@
 				};
 				const found = addRecursively(tree);
 				if (!found) {
-      	  console.warn("Could not find parent folder in the current tree.");
-      	}
+					console.warn('could not find parent folder in the current tree.');
+				}
 				// force svelete to update
-				tree = [...tree]; 
+				tree = [...tree];
 			} else {
 				// if parent folder is root then add to root
 				tree = [...tree, { ...newItem, children: [] }];
 			}
 		} catch (error) {
-				errorModalMessage = "couldnt add item to tree\n" + error;
-				errorModalStatus = null;
-				errorModal = true;
+			errorModalMessage = 'couldnt add item to tree\n' + error;
+			errorModalStatus = null;
+			errorModal = true;
 		}
 	}
 
-
-	function renameItem(id: string, newName: string){
+	/* ------------------------------------------------------------------------ RENAME ------------------------------------------------------------------------*/
+	async function renameItem(id: string, newName: string, type: 'file' | 'folder') {
 		try {
-			const newName = modalInput.trim();
 			if (!newName) {
-				console.log("empty input"); 
-				return; 
+				console.log('empty input');
+				return;
 			}
-			console.log("rename" + newName + "|");
+			console.log('rename' + newName + '|');
+
+			/* ------------------------------------------- file ------------------------------------------- */
+			if (type === 'file') {
+				const response = await apiFetch(`/editor-api/rename-file/${id}`, {
+					method: 'PUT',
+					credentials: 'include',
+					headers: {
+						'Content-Type': ' application/json'
+					},
+					body: JSON.stringify({
+						newName: newName
+					})
+				});
+				const result = await response.json();
+				console.log(result[0]);
+				if (response.ok) {
+					renameItemInTree(result[0].id, result[0].name);
+				} else {
+					throw new globalThis.Error('delete file request failed');
+				}
+				/* ------------------------------------------- folder ------------------------------------------- */
+			} else if (type === 'folder') {
+				const response = await apiFetch(`/editor-api/rename-folder/${id}`, {
+					method: 'PUT',
+					credentials: 'include',
+					headers: {
+						'Content-Type': ' application/json'
+					},
+					body: JSON.stringify({
+						newName: newName
+					})
+				});
+				const result = await response.json();
+				console.log(result[0]);
+				if (response.ok) {
+					renameItemInTree(result[0].id, result[0].name);
+				} else {
+					throw new globalThis.Error('delete folder request failed');
+				}
+			} else {
+				throw new globalThis.Error('item type doesnt match');
+			}
+			showNamingModal = false;
+			modalInput = '';
 		} catch (error) {
-			
+			errorModalMessage = 'couldnt rename item \n' + error;
+			errorModalStatus = null;
+			errorModal = true;
 		}
 	}
 
-	function deleteItem() {
-		console.log('item deleted', contextTarget!.id);
-		showDeleteConfirmModal = false;	
-		/* maybe later
-    if (!contextTarget) return;
-    const removeRecursively = (items: TreeItem[]): TreeItem[] => {
-      return items.filter(item => {
-        if (item.id === contextTarget?.id) return false;
-        if (item.children) item.children = removeRecursively(item.children);
-        return true;
-      });
-    };
-    tree = removeRecursively(tree);
-    if (activeFile?.id === contextTarget.id) activeFile = null;
-    menuVisible = false;
-		*/
+	function renameItemInTree(targetId: string, newName: string) {
+		try {
+			const renameRecursively = (items: TreeItem[]): TreeItem[] => {
+				return items.map((item) => {
+					// if id match then return the item with the new name
+					if (item.id === targetId) {
+						return { ...item, name: newName };
+					}
+					// if id doesnt match then search deeper
+					if (item.children && item.children.length > 0) {
+						return {
+							...item,
+							children: renameRecursively(item.children)
+						};
+					}
+					// if no id matches return item as it is/was
+					return item;
+				});
+			};
+
+			// force svelete to update
+			tree = [...renameRecursively(tree)];
+		} catch (error) {
+			errorModalMessage = 'Could not rename item\n' + error;
+			errorModalStatus = null;
+			errorModal = true;
+		}
 	}
+
+	/* ------------------------------------------------------------------------ DELETE ------------------------------------------------------------------------*/
+	async function deleteItem(id: string, type: 'folder' | 'file') {
+		try {
+			/* ------------------------------------------- file ------------------------------------------- */
+			if (type === 'file') {
+				const response = await apiFetch(`/editor-api/delete-file/${id}`, {
+					method: 'DELETE',
+					credentials: 'include',
+					headers: {
+						'Content-Type': ' application/json'
+					}
+				});
+				const result = await response.json();
+				if (response.ok) {
+					removeItemFromTree(result[0].id);
+				} else {
+					throw new globalThis.Error('delete file request failed');
+				}
+				/* ------------------------------------------- folder ------------------------------------------- */
+			} else if (type === 'folder') {
+				const response = await apiFetch(`/editor-api/delete-folder/${id}`, {
+					method: 'DELETE',
+					credentials: 'include',
+					headers: {
+						'Content-Type': ' application/json'
+					}
+				});
+				const result = await response.json();
+				if (response.ok) {
+					removeItemFromTree(result);
+				} else {
+					throw new globalThis.Error('delete folder request failed');
+				}
+			} else {
+				throw new globalThis.Error('item type doesnt match');
+			}
+			console.log('item deleted', contextTarget!.id);
+			showDeleteConfirmModal = false;
+		} catch (error) {
+			errorModalMessage = 'delete item error\n' + error;
+			errorModalStatus = null;
+			errorModal = true;
+		}
+	}
+
+	function removeItemFromTree(targetId: string) {
+		try {
+			// remove function
+			const filterTree = (items: TreeItem[]): TreeItem[] => {
+				return items
+					.filter((item) => item.id !== targetId) // remove item
+					.map((item) => ({
+						// check the left items
+						...item,
+						children: filterTree(item.children || []) // search in children
+					}));
+			};
+
+			// force svelte to relaod tree and run remove function
+			tree = [...filterTree(tree)];
+		} catch (error) {
+			errorModalMessage = 'could not remove item from tree\n' + error;
+			errorModalStatus = null;
+			errorModal = true;
+		}
+	}
+
+	/* ------------------------------------------------------------------------ SAVE FILE ------------------------------------------------------------------------*/
 	async function saveFile() {
 		if (!activeFile) return; // if no file is selected
 		isSaving = true;
-		console.log("-------------------------------------------------");
+		console.log('-------------------------------------------------');
 		console.log('Saved:', activeFile.name);
 		console.log(activeFile.content);
-		console.log("-------------------------------------------------");
+		console.log('-------------------------------------------------');
 		const fileContent = activeFile.content;
 		const fileId = activeFile.id;
-		
+
 		try {
 			const response = await apiFetch(`/editor-api/save-file-content/${fileId}`, {
 				method: 'PUT',
 				credentials: 'include',
-        headers: { 
-          "Content-Type": "text/plain"
-				}, body: fileContent
+				headers: {
+					'Content-Type': 'text/plain'
+				},
+				body: fileContent
 			});
 			if (response.ok) {
 				const result = await response.text();
@@ -485,7 +614,7 @@
 				// the message isnt displayed but when the status is 200 the text would be displayed
 			} else {
 				errorModal = true;
-				errorModalMessage = response.statusText	
+				errorModalMessage = response.statusText;
 				errorModalStatus = response.status;
 			}
 		} catch (error) {
@@ -554,16 +683,16 @@
 	<aside class="sidebar" oncontextmenu={(e) => openSidebarMenu(e, null)}>
 		<div class="tree-container">
 			{#if isLoadingTree}
-        <div class="loading-container">
-          <span class="dot-loader">Loading</span>
-        </div>
-    	{:else if tree.length === 0}
-    	    <p>No files found.</p>
-    	{:else}
-    	  {#each tree as item (item.id)}
-    	    {@render treeNode(item, 0)}
-    	  {/each}
-    	{/if}
+				<div class="loading-container">
+					<span class="dot-loader">Loading</span>
+				</div>
+			{:else if tree.length === 0}
+				<p>No files found.</p>
+			{:else}
+				{#each tree as item (item.id)}
+					{@render treeNode(item, 0)}
+				{/each}
+			{/if}
 		</div>
 		<div class="sidebar-footer">
 			{#if showChoiceMenu}
@@ -681,7 +810,9 @@
 			{/if}
 			<hr />
 			<!--<button class="danger" onclick={deleteItem}>✕ Delete</button> --------------------------------------------------------- -->
-			<button class="danger" onclick={() => triggerAction("delete", contextTarget?.id)}>✕ Delete</button>
+			<button class="danger" onclick={() => triggerAction('delete', contextTarget?.id)}
+				>✕ Delete</button
+			>
 		{:else}
 			<button onclick={() => triggerAction('file', null)}>📄 New File</button>
 			<button onclick={() => triggerAction('folder', null)}>📁 New Folder</button>
@@ -714,7 +845,7 @@
 			<h3>Do you really want to delete this item</h3>
 			<div class="modal-btns">
 				<button onclick={() => (showDeleteConfirmModal = false)}>CANCEL</button>
-				<button class="confirm" onclick={deleteItem}>CONFIRM</button>
+				<button class="confirm" onclick={confirmModal}>CONFIRM</button>
 			</div>
 		</div>
 	</div>
@@ -914,21 +1045,21 @@
 	}
 	.save-btn {
 		height: 100%;
-    width: 80px; 
-    position: relative;
-    padding: 0; 
-    border: none;
-    border-left: 1px solid #808080;
-    background: transparent;
-    color: #e8a020;
-    cursor: pointer;
-    font-size: 10px;
-    font-weight: bold;
-    
-    /* 3. Center whatever is inside */
-    display: flex;
-    justify-content: center;
-    align-items: center;
+		width: 80px;
+		position: relative;
+		padding: 0;
+		border: none;
+		border-left: 1px solid #808080;
+		background: transparent;
+		color: #e8a020;
+		cursor: pointer;
+		font-size: 10px;
+		font-weight: bold;
+
+		/* 3. Center whatever is inside */
+		display: flex;
+		justify-content: center;
+		align-items: center;
 	}
 	.stage {
 		flex: 1;
@@ -1232,31 +1363,41 @@
 	}
 	/* loading animation in sidepanel before/ while tree loads */
 	.loading-container {
-    padding: 20px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
+		padding: 20px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
 	.dot-loader {
 		font-family: 'JetBrains Mono', monospace;
 		color: #808080;
-    position: absolute; 
-    left: 50%;
-    transform: translateX(-50%);
-    white-space: nowrap;
-    font-weight: bold;
-  }
-  .dot-loader::after {
-    content: '';
 		position: absolute;
-    width: 1.5em; 
-    text-align: left;
-    animation: dots 1.5s steps(4, end) infinite;
-  }
-  @keyframes dots {
-    0%, 20%   { content: '.'; }
-    40%       { content: '..'; }
-    60%       { content: '...'; }
-    80%, 100% { content: ''; } 
-  }
+		left: 50%;
+		transform: translateX(-50%);
+		white-space: nowrap;
+		font-weight: bold;
+	}
+	.dot-loader::after {
+		content: '';
+		position: absolute;
+		width: 1.5em;
+		text-align: left;
+		animation: dots 1.5s steps(4, end) infinite;
+	}
+	@keyframes dots {
+		0%,
+		20% {
+			content: '.';
+		}
+		40% {
+			content: '..';
+		}
+		60% {
+			content: '...';
+		}
+		80%,
+		100% {
+			content: '';
+		}
+	}
 </style>

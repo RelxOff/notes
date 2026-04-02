@@ -139,7 +139,7 @@ export async function createFileService(name: string, parentId: string | null) {
 }
 export async function deleteFileService(id: string) {
   try {
-    const idArray: string[] = [`MD/${id}`]; //! is path correct ??
+    const idArray: string[] = [`MD/${id}`];
     const deletedFileStorage = await supabase.storage
       .from("FileStorage")
       .remove(idArray);

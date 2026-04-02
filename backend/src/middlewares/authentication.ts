@@ -21,7 +21,6 @@ const authorizeMe = (
   next: NextFunction,
 ) => {
   const token = req.cookies.token;
-
   if (!token) {
     return res.status(401).json({ message: "not authorized pls login" });
   }

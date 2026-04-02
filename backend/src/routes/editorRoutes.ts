@@ -12,14 +12,17 @@ import {
   renameFile,
   saveFileContent,
 } from "../controllers/md/fileController.js";
+import authorizeMe from "../middlewares/authentication.js";
 
 const router = Router();
+
+router.use(authorizeMe);
 
 // Other
 router.get("/tree", getTreeStructure);
 
 // Folder
-router.post("/create-folder/:id", createFolder);
+router.post("/create-folder/", createFolder);
 router.delete("/delete-folder/:id", deleteFolder);
 router.put("/rename-folder/:id", renameFolder);
 
