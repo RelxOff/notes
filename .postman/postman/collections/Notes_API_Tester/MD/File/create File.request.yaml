@@ -1,17 +1,14 @@
 $kind: http-request
 name: create File
-url: http://localhost:3000/editor-api/create-file/:id
+url: http://localhost:3000/editor-api/create-file/
 method: POST
-pathVariables:
-  - key: id
-    value: ""
 body:
   type: json
   content: "{\r
 
-    \    \"name\": \"\",\r
+    \    \"name\": \"test213123\",\r
 
-    \    \"parentId\": \"\"\r
+    \    \"parentId\": null\r
 
     }"
 order: 1774441236091
