@@ -1,0 +1,1438 @@
+<script lang="ts">
+	import SvelteMarkdown from '@humanspeak/svelte-markdown';
+	import { apiFetch } from '$lib';
+	import { onMount } from 'svelte';
+	// ----------------------------------- types -----------------------------------
+	type ItemType = 'file' | 'folder';
+	// ----------------------------------- interfaces -----------------------------------
+	interface TreeItem {
+		id: string;
+		name: string;
+		parentFolder: string | null;
+		type: ItemType;
+		content?: string;
+		expanded?: boolean;
+		children?: TreeItem[];
+	}
+	// MD for data format after get tree request
+	interface MDTree {
+		id: string;
+		name: string;
+		parent_folder: string | null;
+		type: 'folder' | 'file';
+		path: string;
+		childrenFiles: MDTreeFile[] | null; // id, name, parent folder, type, path
+		childrenFolders: MDTree[] | null;
+	}
+	interface MDTreeFile {
+		id: string;
+		name: string;
+		parent_folder: string | null;
+		type: 'folder' | 'file';
+		path: string;
+	}
+	// ----------------------------------- Runes -----------------------------------
+	let tree = $state<TreeItem[]>([]);
+
+	/* mock data
+	let tree = $state<TreeItem[]>([
+		{
+			id: '1',
+			name: 'Notes',
+			type: 'folder',
+			expanded: true,
+			children: [
+				{
+					id: '3',
+					name: 'Getting Started',
+					type: 'file',
+					content: '# Welcome\nThis is your content.'
+				}
+			]
+		}
+	]);*/
+
+	let activeFile = $state<TreeItem | null>(null);
+	let sidebarOpen = $state(true);
+	let viewMode = $state<'editor' | 'split' | 'preview'>('split');
+	let isSaving = $state(false);
+
+	let showChoiceMenu = $state(false);
+	let showNamingModal = $state(false);
+	let modalAction = $state<'file' | 'folder' | 'rename' | 'delete'>('file'); // maybe extend with other thing if needed
+	let modalInput = $state('');
+	let pendingParentId = $state<string | null>(null);
+
+	let showDeleteConfirmModal = $state(false);
+
+	let menuVisible = $state(false);
+	let menuPos = $state({ x: 0, y: 0 });
+	let contextTarget = $state<TreeItem | null>(null);
+
+	let errorModal = $state(false);
+	let errorModalMessage = $state('unknown error');
+	let errorModalStatus = $state<number | null>(400); // check if this is good because null
+
+	let isLoadingTree = $state(true);
+	// -------------------------------------- costum logic --------------------------------------
+	// get and load tree
+	async function loadTreeData() {
+		try {
+			const response = await apiFetch('/editor-api/tree', {
+				method: 'GET',
+				credentials: 'include'
+			});
+			const result = await response.json();
+			console.log(
+				`%cerror: ${result.error}`,
+				'background: #FFFFFF; color: #FF0000; font-weight: bold;'
+			);
+			if (response.ok && result.data) {
+				if (Array.isArray(result.data)) {
+					tree = result.data.map((rootNode: MDTree) => transformToTreeItem(rootNode));
+					tree = tree;
+				} else {
+					// i dont think this is ever run
+					tree = [transformToTreeItem(result.data)]; // test this -----------------------------------------
+				}
+			} else {
+				errorModalMessage = result.error;
+				errorModalStatus = result.status;
+				errorModal = true;
+			}
+		} catch (error) {
+			console.log(error);
+			errorModalMessage = "couldnt load tree";
+			errorModalStatus = null;
+			errorModal = true;
+		}
+	}
+
+	// format response from get tree request
+	function transformToTreeItem(mdNode: any, parentId: string | null = null): TreeItem {
+		// todo remove any ---------------------- any ----------------------
+		const node = mdNode || {};
+		const item: TreeItem = {
+			id: node.id,
+			name: node.name || 'Untitled',
+			type: node.type || 'folder',
+			expanded: true,
+			parentFolder: parentId, // <--- Now assigned correctly
+			children: []
+		};
+		const rawFolders = node.childrenFolders || node.folders || [];
+		const folderChildren = rawFolders.map(
+			(f: any) => transformToTreeItem(f, item.id) // Pass this item's ID as the child's parent
+		);
+
+		const rawFiles = node.childrenFiles || node.files || [];
+		const fileChildren = rawFiles.map((file: any) => ({
+			id: file.id || file._id || Math.random().toString(),
+			name: file.name || 'Unnamed File',
+			type: 'file' as ItemType,
+			parentFolder: item.id, // <--- Files also need the parent ID
+			children: [] // Files usually have empty children arrays
+		}));
+
+		item.children = [...folderChildren, ...fileChildren];
+
+		return item;
+	}
+
+	// get file content
+	async function getFileContent(id: string) {
+		try {
+			const response = await apiFetch(`/editor-api/get-file-content/${id}`, {
+				method: 'GET',
+				credentials: 'include',
+				headers: {
+					'Content-Type': 'text/plain'
+				}
+			});
+			if (response.ok) {
+				const result = await response.text();
+				return result;
+			} else {
+				errorModal = true;
+				errorModalMessage = response.statusText;
+				errorModalStatus = response.status;
+			}
+		} catch (error) {
+			console.log(error);
+			errorModal = true;
+			errorModalMessage = "unable to get file content";
+			errorModalStatus = null;
+		}
+	}
+
+	// on Mount to load data on loading website
+	onMount(async () => {
+		try {
+			isLoadingTree = true;
+			await loadTreeData();
+		} catch (e) {
+			console.error(e);
+		} finally {
+			isLoadingTree = false; // stop loading regardless of success/fail
+		}
+	});
+	// ----------------------------------- logic/ Functions -----------------------------------
+
+	async function handleFileClick(file: TreeItem) {
+		try {
+			if (activeFile?.id === file.id) {
+				console.log('same file', file.id);
+			} else if (file.content !== undefined) {
+				// file content is undefined if it wasnt already loaded so clicked or opend before so if not undefined so it was already opened
+				console.log('already loaded once before', file.id);
+				activeFile = file;
+				file.content = file.content;
+			} else {
+				activeFile = file;
+				const fileContent = await getFileContent(file.id);
+				if (fileContent === undefined) {
+					throw new globalThis.Error('test'); // change error text ------------------------------------------------------
+				} else {
+					file.content = fileContent;
+				}
+			}
+		} catch (error) {
+			console.log('ok'); // insert error modal --------------------------------------------------------------------------
+		}
+	}
+
+	function openSidebarMenu(e: MouseEvent, item: TreeItem | null = null) {
+		e.preventDefault();
+		e.stopPropagation();
+		contextTarget = item;
+		menuPos = { x: e.clientX, y: e.clientY };
+		menuVisible = true;
+		showChoiceMenu = false;
+		// need to do this $state.snapshot(var) to log runes
+		console.log($state.snapshot(item));
+	}
+
+	function triggerAction(action: typeof modalAction, parentId: string | null = null) {
+		try {
+			// for when try to do action so input field show
+			modalAction = action;
+			pendingParentId = parentId; // its not for everyone the parent id and for rename and delete the value isnt even used
+			menuVisible = false;
+			showChoiceMenu = false;
+	
+			switch (action) {
+				case 'file':
+					console.log('Action: Create File triggerAction');
+					showNamingModal = true;
+					break;
+				case 'folder':
+					console.log('Action: Create Folder triggerAction');
+					showNamingModal = true;
+					break;
+				case 'rename':
+					console.log('Action: Rename triggerAction');
+					showNamingModal = true;
+					break;
+				case 'delete':
+					console.log('Action: Delete triggerAction');
+					showDeleteConfirmModal = true;
+					break;
+				default:
+					modalInput = '';
+					errorModalMessage = 'unknown action type!';
+					errorModalStatus = null;
+					errorModal = true;
+					console.warn('unknown action type:', action);
+					return;
+			}
+		} catch (error) {
+			errorModalMessage = 'modal cant be opened';
+			errorModalStatus = null;
+			errorModal = true;
+		}
+	}
+
+	// not relly confirm modal rather a confirm name input modal or something because this doesnt apply for delete
+	function confirmModal() {
+		try {
+			// new test logic
+			//if (!contextTarget) return; //! check if logic is good
+			const target = contextTarget;
+			if ((modalAction === 'rename' || modalAction === 'delete') && !target) {
+				console.error("Missing contextTarget for this action");
+				return;
+			}
+			switch (
+				modalAction // send api request for update and update the item locally for performance
+			) {
+				case 'file':
+					console.log('Action: Create File');
+					createItem(modalInput.trim(), pendingParentId, 'file');
+					break;
+				case 'folder':
+					console.log('Action: Create Folder');
+					createItem(modalInput.trim(), pendingParentId, 'folder');
+					break;
+				case 'rename':
+					console.log('Action: Rename');
+					if (!target) return;
+					renameItem(contextTarget!.id, modalInput.trim(), target.type); // rename doesnt show up if there is no item in as contextarget
+					break;
+				case 'delete':
+					console.log('Action: Delete');
+					if (!target) return;
+					deleteItem(contextTarget!.id, target.type); // delete doesnt show up if there is no item in as contextarget
+					break;
+				default:
+					modalInput = '';
+					errorModalMessage = 'unknown action type!';
+					errorModalStatus = null;
+					errorModal = true;
+					console.warn('unknown action type:', modalAction);
+					return;
+			}
+		} catch (error) {
+			errorModalMessage = 'modal cant be confirmed';
+			errorModalStatus = null;
+			errorModal = true;
+		}
+	}
+
+	function isReservedName(name: string): boolean {
+		// list of reserved names (they could be troubeling if used)
+		const forbidden = [
+			'admin',
+			'root',
+			'system',
+			'config',
+			'bin',
+			'body',
+			'undefined',
+			'null',
+			'none'
+		];
+		// return boolean
+		return forbidden.includes(name.toLowerCase().trim());
+	}
+
+	function isValidItemName(name: string): boolean {
+		// check length
+		if (name.length > 255) {
+			console.error('validation failed: name exceeds 255 characters');
+			return false;
+		}
+		// check for illegal characters because they could destroy/ irretate system
+		const illegalChars = /[\\/:*?"<>|@]/;
+		if (illegalChars.test(name)) {
+			console.error('validation vailed: contains illegal characters');
+			return false;
+		}
+		// check for reserved names
+		if (isReservedName(name)) return false;
+
+		return true;
+	}
+
+	/* ------------------------------------------------------------------------ CREATE ------------------------------------------------------------------------*/
+	// parentId: string | null = null is better than without = null because then is var null and not existing
+	async function createItem(name: string, parentId: string | null = null, type: 'folder' | 'file') {
+		try {
+			console.log('-------------------------------------------------');
+			console.log(parentId);
+			console.log('-------------------------------------------------');
+			const newName = name; // eliminate whitespaces
+			if (!newName) throw new globalThis.Error('empty input');
+			if (!isValidItemName(newName)) throw new globalThis.Error('invalid name');
+			/* ------------------------------------------- file ------------------------------------------- */
+			if (type === 'file') {
+				console.log(name);
+				console.log(parentId);
+				const response = await apiFetch(`/editor-api/create-file/`, {
+					method: 'POST',
+					credentials: 'include',
+					headers: {
+						'Content-Type': ' application/json'
+					},
+					body: JSON.stringify({
+						name: name,
+						parentId: parentId
+					})
+				});
+				const result = await response.json();
+				if (response.ok) {
+					// extract item from api response
+					// add type
+					const newFileItem: TreeItem = {
+						...result,
+						type: 'file',
+						parentFolder: result.parent_folder
+					};
+					addItemToTree(newFileItem);
+				} else {
+					throw new globalThis.Error('create file request failed');
+				}
+				/* ------------------------------------------- folder ------------------------------------------- */
+			} else if (type === 'folder') {
+				const response = await apiFetch(`/editor-api/create-folder/`, {
+					method: 'POST',
+					credentials: 'include',
+					headers: {
+						'Content-Type': ' application/json'
+					},
+					body: JSON.stringify({
+						name: name,
+						parentId: parentId
+					})
+				});
+				const result = await response.json();
+				if (response.ok) {
+					// extract item from api response
+					// add type, expanded and children
+					const newFolderItem: TreeItem = {
+						...result[0],
+						type: 'folder',
+						parentFolder: result[0].parent_folder,
+						expanded: true,
+						children: []
+					};
+					addItemToTree(newFolderItem);
+				} else {
+					throw new globalThis.Error('create folder request failed');
+				}
+			} else {
+				throw new globalThis.Error('item type doesnt match');
+			}
+			showNamingModal = false;
+			modalInput = '';
+		} catch (error) {
+			errorModalMessage = 'create item error\n' + error;
+			errorModalStatus = null;
+			errorModal = true;
+		}
+	}
+
+	function addItemToTree(newItem: TreeItem) {
+		try {
+			if (newItem.parentFolder) {
+				const addRecursively = (items: TreeItem[]): boolean => {
+					for (const item of items) {
+						// search for the item which has the same id as the newItem.parentId
+						if (item.id === newItem.parentFolder) {
+							// if found inject child item / new item
+							item.children = [
+								...(item.children || []),
+								{
+									...newItem,
+									children: []
+								} // add children array to item for later
+							];
+							item.expanded = true; // auto expand to find it faster
+							return true;
+						}
+						// if not found dive deeper
+						if (item.children && addRecursively(item.children)) return true;
+					}
+					return false;
+				};
+				const found = addRecursively(tree);
+				if (!found) {
+					console.warn('could not find parent folder in the current tree.');
+				}
+				// force svelete to update
+				tree = [...tree];
+			} else {
+				// if parent folder is root then add to root
+				tree = [...tree, { ...newItem, children: [] }];
+			}
+		} catch (error) {
+			errorModalMessage = 'couldnt add item to tree\n' + error;
+			errorModalStatus = null;
+			errorModal = true;
+		}
+	}
+
+	/* ------------------------------------------------------------------------ RENAME ------------------------------------------------------------------------*/
+	async function renameItem(id: string, newName: string, type: 'file' | 'folder') {
+		try {
+			if (!newName) {
+				console.log('empty input');
+				return;
+			}
+			console.log('rename' + newName + '|');
+
+			/* ------------------------------------------- file ------------------------------------------- */
+			if (type === 'file') {
+				const response = await apiFetch(`/editor-api/rename-file/${id}`, {
+					method: 'PUT',
+					credentials: 'include',
+					headers: {
+						'Content-Type': ' application/json'
+					},
+					body: JSON.stringify({
+						newName: newName
+					})
+				});
+				const result = await response.json();
+				console.log(result[0]);
+				if (response.ok) {
+					renameItemInTree(result[0].id, result[0].name);
+				} else {
+					throw new globalThis.Error('delete file request failed');
+				}
+				/* ------------------------------------------- folder ------------------------------------------- */
+			} else if (type === 'folder') {
+				const response = await apiFetch(`/editor-api/rename-folder/${id}`, {
+					method: 'PUT',
+					credentials: 'include',
+					headers: {
+						'Content-Type': ' application/json'
+					},
+					body: JSON.stringify({
+						newName: newName
+					})
+				});
+				const result = await response.json();
+				console.log(result[0]);
+				if (response.ok) {
+					renameItemInTree(result[0].id, result[0].name);
+				} else {
+					throw new globalThis.Error('delete folder request failed');
+				}
+			} else {
+				throw new globalThis.Error('item type doesnt match');
+			}
+			showNamingModal = false;
+			modalInput = '';
+		} catch (error) {
+			errorModalMessage = 'couldnt rename item \n' + error;
+			errorModalStatus = null;
+			errorModal = true;
+		}
+	}
+
+	function renameItemInTree(targetId: string, newName: string) {
+		try {
+			const renameRecursively = (items: TreeItem[]): TreeItem[] => {
+				return items.map((item) => {
+					// if id match then return the item with the new name
+					if (item.id === targetId) {
+						return { ...item, name: newName };
+					}
+					// if id doesnt match then search deeper
+					if (item.children && item.children.length > 0) {
+						return {
+							...item,
+							children: renameRecursively(item.children)
+						};
+					}
+					// if no id matches return item as it is/was
+					return item;
+				});
+			};
+
+			// force svelete to update
+			tree = [...renameRecursively(tree)];
+		} catch (error) {
+			errorModalMessage = 'Could not rename item\n' + error;
+			errorModalStatus = null;
+			errorModal = true;
+		}
+	}
+
+	/* ------------------------------------------------------------------------ DELETE ------------------------------------------------------------------------*/
+	async function deleteItem(id: string, type: 'folder' | 'file') {
+		try {
+			/* ------------------------------------------- file ------------------------------------------- */
+			if (type === 'file') {
+				const response = await apiFetch(`/editor-api/delete-file/${id}`, {
+					method: 'DELETE',
+					credentials: 'include',
+					headers: {
+						'Content-Type': ' application/json'
+					}
+				});
+				const result = await response.json();
+				if (response.ok) {
+					removeItemFromTree(result[0].id);
+				} else {
+					throw new globalThis.Error('delete file request failed');
+				}
+				/* ------------------------------------------- folder ------------------------------------------- */
+			} else if (type === 'folder') {
+				const response = await apiFetch(`/editor-api/delete-folder/${id}`, {
+					method: 'DELETE',
+					credentials: 'include',
+					headers: {
+						'Content-Type': ' application/json'
+					}
+				});
+				const result = await response.json();
+				if (response.ok) {
+					removeItemFromTree(result);
+				} else {
+					throw new globalThis.Error('delete folder request failed');
+				}
+			} else {
+				throw new globalThis.Error('item type doesnt match');
+			}
+			console.log('item deleted', contextTarget!.id);
+			showDeleteConfirmModal = false;
+		} catch (error) {
+			errorModalMessage = 'delete item error\n' + error;
+			errorModalStatus = null;
+			errorModal = true;
+		}
+	}
+
+	function removeItemFromTree(targetId: string) {
+		try {
+			// remove function
+			const filterTree = (items: TreeItem[]): TreeItem[] => {
+				return items
+					.filter((item) => item.id !== targetId) // remove item
+					.map((item) => ({
+						// check the left items
+						...item,
+						children: filterTree(item.children || []) // search in children
+					}));
+			};
+
+			// force svelte to relaod tree and run remove function
+			tree = [...filterTree(tree)];
+		} catch (error) {
+			errorModalMessage = 'could not remove item from tree\n' + error;
+			errorModalStatus = null;
+			errorModal = true;
+		}
+	}
+
+	/* ------------------------------------------------------------------------ SAVE FILE ------------------------------------------------------------------------*/
+	async function saveFile() {
+		if (!activeFile) return; // if no file is selected
+		isSaving = true;
+		console.log('-------------------------------------------------');
+		console.log('Saved:', activeFile.name);
+		console.log(activeFile.content);
+		console.log('-------------------------------------------------');
+		const fileContent = activeFile.content;
+		const fileId = activeFile.id;
+
+		try {
+			const response = await apiFetch(`/editor-api/save-file-content/${fileId}`, {
+				method: 'PUT',
+				credentials: 'include',
+				headers: {
+					'Content-Type': 'text/plain'
+				},
+				body: fileContent
+			});
+			if (response.ok) {
+				const result = await response.text();
+				console.log(result);
+				// if 204 is returned no text is displayed even if res.status(204).send("no content test")
+				// the message isnt displayed but when the status is 200 the text would be displayed
+			} else {
+				errorModal = true;
+				errorModalMessage = response.statusText;
+				errorModalStatus = response.status;
+			}
+		} catch (error) {
+			console.log(error);
+			errorModal = true;
+			errorModalMessage = "file couldnt be saved";
+			errorModalStatus = null;
+		} finally {
+			isSaving = false;
+		}
+	}
+
+	function moveItem(targetId: string | null = null, direction: 'up' | 'down') {
+		console.log('target id:', targetId);
+		console.log('direction:', direction);
+	}
+
+	let splitPercent = $state(50);
+	let isDragging = $state(false);
+	function startDragging(e: MouseEvent) {
+		isDragging = true;
+		e.preventDefault();
+	}
+	function onMouseMove(e: MouseEvent) {
+		if (!isDragging) return;
+		const sidebarWidth = sidebarOpen ? 260 : 0;
+		const availableWidth = window.innerWidth - sidebarWidth;
+		const mouseXRelative = e.clientX - sidebarWidth;
+		const newPercent = (mouseXRelative / availableWidth) * 100;
+		if (newPercent > 10 && newPercent < 90) {
+			splitPercent = newPercent;
+		}
+	}
+
+	function stopDragging() {
+		isDragging = false;
+	}
+
+	let processedContent = $derived(activeFile?.content?.replace(/\n/g, '  \n') || '');
+
+	function focusElement(node: HTMLElement) {
+		node.focus();
+	}
+
+	function closeAllPopups() {
+		if (errorModal && showNamingModal) {
+			errorModal = false;
+			return;
+		}
+		showNamingModal = false;
+		showDeleteConfirmModal = false;
+		showChoiceMenu = false;
+		errorModal = false;
+
+		// Add any other popups here
+	}
+</script>
+
+<svelte:window
+	onclick={() => {
+		menuVisible = false;
+		showChoiceMenu = false;
+	}}
+	onmousemove={onMouseMove}
+	onmouseup={stopDragging}
+	onkeydown={(e) => {
+		if (e.key === 'Escape') {
+			closeAllPopups();
+		}
+	}}
+/>
+
+<div class="workspace" class:sidebar-closed={!sidebarOpen}>
+	<aside class="sidebar" oncontextmenu={(e) => openSidebarMenu(e, null)}>
+		<div class="tree-container">
+			{#if isLoadingTree}
+				<div class="loading-container">
+					<span class="dot-loader">Loading</span>
+				</div>
+			{:else if tree.length === 0}
+				<p>No files found.</p>
+			{:else}
+				{#each tree as item (item.id)}
+					{@render treeNode(item, 0)}
+				{/each}
+			{/if}
+		</div>
+		<div class="sidebar-footer">
+			{#if showChoiceMenu}
+				<div class="choice-popup">
+					<button class="choice-popup-new-file" onclick={() => triggerAction('file', null)}
+						>📄 File</button
+					>
+					<button class="choice-popup-new-folder" onclick={() => triggerAction('folder', null)}
+						>📁 Folder</button
+					>
+				</div>
+			{/if}
+			<button
+				class="btn-new"
+				onclick={(e) => {
+					e.stopPropagation();
+					showChoiceMenu = !showChoiceMenu;
+				}}
+			>
+				+ NEW
+			</button>
+		</div>
+	</aside>
+	<main class="main-content">
+		<header class="top-bar">
+			<button class="toggle-btn" onclick={() => (sidebarOpen = !sidebarOpen)}>
+				{sidebarOpen ? '«' : '»'}
+			</button>
+			<div class="path">~/ {activeFile?.name || 'scratchpad'}</div>
+			<div class="mode-toggles">
+				<button
+					class="btn-editor"
+					class:active={viewMode === 'editor'}
+					onclick={() => (viewMode = 'editor')}>Editor</button
+				>
+				<button
+					class="btn-split"
+					class:active={viewMode === 'split'}
+					onclick={() => (viewMode = 'split')}>Split</button
+				>
+				<button
+					class="btn-preview"
+					class:active={viewMode === 'preview'}
+					onclick={() => (viewMode = 'preview')}>Preview</button
+				>
+			</div>
+			<button class="save-btn" class:saving={isSaving} onclick={saveFile}>
+				{#if isSaving}
+					<span class="dot-loader">Saving</span>
+				{:else}
+					Save
+				{/if}
+			</button>
+		</header>
+		<div class="stage">
+			{#if !activeFile}
+				<div class="welcome-screen">
+					<div class="icon">📄</div>
+					<h2>No file selected</h2>
+					<p>Select a file from the sidebar or create a new one to begin.</p>
+				</div>
+			{:else}
+				{#if viewMode !== 'preview'}
+					<div
+						class="panel editor"
+						style:width={viewMode === 'split' ? `${splitPercent}%` : '100%'}
+					>
+						<textarea bind:value={activeFile.content} spellcheck="false"></textarea>
+					</div>
+				{/if}
+				{#if viewMode === 'split'}
+					<div
+						role="slider"
+						aria-label="Resize panels"
+						aria-valuenow={splitPercent}
+						aria-valuemin="10"
+						aria-valuemax="90"
+						tabindex="0"
+						class="resizer-handle"
+						class:is-dragging={isDragging}
+						onmousedown={startDragging}
+						onkeydown={(e) => {
+							if (e.key === 'ArrowLeft') splitPercent = Math.max(10, splitPercent - 1);
+							if (e.key === 'ArrowRight') splitPercent = Math.min(90, splitPercent + 1);
+						}}
+					>
+						<div class="line"></div>
+					</div>
+				{/if}
+				{#if viewMode !== 'editor'}
+					<div
+						class="panel preview"
+						class:split-view={viewMode === 'split'}
+						class:full-view={viewMode === 'preview'}
+						style:width={viewMode === 'split' ? `${100 - splitPercent}%` : '100%'}
+					>
+						<div class="preview-inner">
+							<SvelteMarkdown source={processedContent} options={{ breaks: true, gfm: true }} />
+						</div>
+					</div>
+				{/if}
+			{/if}
+		</div>
+	</main>
+</div>
+
+{#if menuVisible}
+	<div class="context-menu" style:top="{menuPos.y}px" style:left="{menuPos.x}px">
+		{#if contextTarget}
+			{@const targetItem = contextTarget}
+			<button onclick={() => triggerAction('rename')}>✎ Rename</button>
+			{#if contextTarget.type === 'folder'}
+				<button onclick={() => triggerAction('file', targetItem.id)}>📄 New Sub-file</button>
+				<button onclick={() => triggerAction('folder', targetItem.id)}>📁 New Sub-folder</button>
+			{/if}
+			<hr /> <!-- this is for the border above the delete -->
+			<button class="menu-item" onclick={() => moveItem(targetItem.id, 'up')}>
+  			<span>Move Up</span>
+  			<span class="shortcut">▲</span>
+			</button>
+			<button class="menu-item" onclick={() => moveItem(targetItem.id, 'down')}>
+  			<span>Move Down</span>
+  			<span class="shortcut">▼</span>
+			</button>
+			<hr /> <!-- this is for the border above the delete -->
+			<button class="danger" onclick={() => triggerAction('delete', targetItem.id)}>✕ Delete</button>
+		{:else}
+			<button onclick={() => triggerAction('file', null)}>📄 New File</button>
+			<button onclick={() => triggerAction('folder', null)}>📁 New Folder</button>
+		{/if}
+	</div>
+{/if}
+
+{#if showNamingModal}
+	<div class="modal-overlay">
+		<div class="modal">
+			<h3>{modalAction.toUpperCase()} NAME</h3>
+			<input
+				bind:value={modalInput}
+				use:focusElement
+				onkeydown={(e) => e.key === 'Enter' && confirmModal()}
+			/>
+			<div class="modal-btns">
+				<button onclick={() => (showNamingModal = false)}>CANCEL</button>
+				<button class="confirm" onclick={confirmModal}>CONFIRM</button>
+			</div>
+		</div>
+	</div>
+{/if}
+
+<!-- ------------------- maybe implement in triggerActionFunction ------------------- -->
+{#if showDeleteConfirmModal}
+	<div class="modal-overlay">
+		<!-- ------------------- display item name with variable ------------------- -->
+		<div class="delete-confirm-modal">
+			<h3>Do you really want to delete this item</h3>
+			<div class="modal-btns">
+				<button onclick={() => (showDeleteConfirmModal = false)}>CANCEL</button>
+				<button class="confirm" onclick={confirmModal}>CONFIRM</button>
+			</div>
+		</div>
+	</div>
+{/if}
+
+<!-- ------------------- error Modal/ Pop up ------------------- -->
+{#if errorModal}
+	<div class="modal-overlay">
+		<div class="error-modal">
+			<h3>an error occurred</h3>
+			<p>{errorModalMessage}</p>
+			<p>{errorModalStatus}</p>
+			<div class="modal-btns">
+				<button onclick={() => (errorModal = false)}>ok</button>
+			</div>
+		</div>
+	</div>
+{/if}
+<!-- ------------------- tree side panel ------------------- -->
+
+{#snippet treeNode(item: TreeItem, level: number)}
+	<button
+		type="button"
+		class="tree-row"
+		style:padding-left="{level * 12 + 15}px"
+		class:active={activeFile?.id === item.id}
+		onclick={(e) => {
+			e.stopPropagation();
+			if (item.type === 'folder') {
+				item.expanded = !item.expanded;
+			} else {
+				// maybe put logic here because this the very first code it would trigger after click on file in sidepanel
+				handleFileClick(item);
+			}
+		}}
+		oncontextmenu={(e) => openSidebarMenu(e, item)}
+	>
+		<span class="tree-icon">{item.type === 'folder' ? (item.expanded ? '▼' : '▶') : '📄'}</span>
+		<span class="tree-label">{item.name}</span>
+	</button>
+
+	{#if item.type === 'folder' && item.expanded && item.children}
+		{#each item.children as child (child.id)}
+			{@render treeNode(child, level + 1)}
+		{/each}
+	{/if}
+{/snippet}
+
+<style>
+	/* style is with ai (--> not a designer) */
+	/* check if there are css object double and if so merge them 
+	so if test1 and test2 both have a object but they have the same style then merge them into one*/
+	:global(*) {
+		scrollbar-width: thin;
+		scrollbar-color: #333338 transparent;
+	}
+	:global(*::-webkit-scrollbar) {
+		width: 4px;
+	}
+	:global(*::-webkit-scrollbar-thumb) {
+		background: #333338;
+	}
+	.workspace {
+		display: flex;
+		height: 100%;
+		background: #0e0e10;
+		color: #e8e6e0;
+		font-family: 'JetBrains Mono', monospace;
+		overflow: hidden;
+	}
+	.sidebar {
+		width: 260px;
+		background: #161618;
+		border-right: 1px solid #808080;
+		display: flex;
+		flex-direction: column;
+		transition: margin-left 0.2s;
+		position: relative;
+	}
+	.sidebar-closed .sidebar {
+		margin-left: -260px;
+	}
+	.tree-container {
+		flex: 1;
+		overflow-y: auto;
+		padding-top: 10px;
+	}
+	.tree-row {
+		width: 100%;
+		background: transparent;
+		border: none;
+		text-align: left;
+		font-family: inherit;
+		display: flex;
+		align-items: center;
+		cursor: pointer;
+		outline: none;
+		height: 32px;
+		gap: 8px;
+		font-size: 12px;
+		color: #efefef;
+		border-left: 2px solid transparent;
+		border-top: 1px solid #808080;
+		border-bottom: 1px solid #808080;
+	}
+	.tree-container button + button {
+		border-top: none;
+	}
+	.tree-row:hover {
+		background: #8080804a;
+		color: #e8e6e0;
+	}
+	.tree-row.active {
+		color: #e8a020;
+		background: rgba(232, 160, 32, 0.05);
+		border-left-color: #e8a020;
+	}
+	.sidebar-footer {
+		padding: 15px;
+		border-top: 1px solid #808080;
+		position: relative;
+	}
+	.btn-new {
+		width: 100%;
+		padding: 8px;
+		background: transparent;
+		border: 1px solid #808080;
+		color: #efefef;
+		font-size: 12px;
+		cursor: pointer;
+	}
+	.choice-popup {
+		position: absolute;
+		bottom: calc(100% + 5px);
+		left: 15px;
+		right: 15px;
+		background: #1e1e22;
+		/* tells on which layer the item is */
+		z-index: 50;
+	}
+	/* its a rule so if a button is under another button the top boder is removed */
+	/* the rule for were border-left: none if they were next to each other */
+	.choice-popup button + button {
+		border-top: none;
+	}
+	.choice-popup-new-file,
+	.choice-popup-new-folder {
+		width: 100%;
+		padding: 10px;
+		background: transparent;
+		border: 1px solid #808080;
+		color: #e8e6e0;
+		text-align: left;
+		font-size: 11px;
+		cursor: pointer;
+	}
+	.main-content {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+	.top-bar {
+		height: 42px;
+		background: #161618;
+		border-bottom: 1px solid #808080;
+		display: flex;
+		align-items: center;
+		padding: 0 15px;
+	}
+	.path {
+		font-size: 11px;
+		color: #efefef;
+		margin-left: 15px;
+	}
+	.mode-toggles {
+		display: flex;
+		margin-left: auto;
+		height: 100%;
+	}
+	.mode-toggles button + button {
+		border-right: none;
+	}
+	.btn-editor,
+	.btn-split,
+	.btn-preview {
+		background: transparent;
+		border: none;
+		border-left: 1px solid #808080;
+		color: #cccccc;
+		padding: 0 15px;
+		cursor: pointer;
+		font-size: 10px;
+	}
+	.mode-toggles button.active {
+		background: #e8a020;
+		color: #000000;
+		font-weight: bold;
+	}
+	.save-btn {
+		height: 100%;
+		width: 80px;
+		position: relative;
+		padding: 0;
+		border: none;
+		border-left: 1px solid #808080;
+		background: transparent;
+		color: #e8a020;
+		cursor: pointer;
+		font-size: 10px;
+		font-weight: bold;
+
+		/* 3. Center whatever is inside */
+		display: flex;
+		justify-content: center;
+		align-items: center;
+	}
+	.stage {
+		flex: 1;
+		display: flex;
+		overflow: hidden;
+		position: relative;
+		width: 100%;
+	}
+	.panel {
+		height: 100%;
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+	}
+	.panel.editor {
+		min-width: 30%;
+	}
+	textarea {
+		flex: 1;
+		background: transparent;
+		border: none;
+		color: #efefef;
+		padding: 30px;
+		resize: none;
+		outline: none;
+		font-family: 'JetBrains Mono', monospace;
+		font-size: 13px;
+		line-height: 1.8;
+		overflow-y: auto;
+	}
+	.preview {
+		background: #111113;
+		overflow-y: auto;
+	}
+	.preview.split-view {
+		overflow-x: none;
+	}
+	.preview.full-view,
+	.preview-inner {
+		margin: 0 auto;
+	}
+	.preview-inner {
+		width: 100%;
+		color: #efefef;
+		padding: 2%;
+		text-align: left;
+		max-width: 90%;
+		white-space: pre-wrap;
+	}
+	.panel.preview:not(.split-view) .preview-inner {
+		height: 100%;
+		border-left: 1px solid #808080;
+		border-right: 1px solid #808080;
+	}
+	.panel.preview {
+		min-width: 30%;
+		overflow-wrap: break-word;
+	}
+	.resizer-handle {
+		width: 10px;
+		margin: 0 -5px;
+		cursor: col-resize;
+		z-index: 10;
+		display: flex;
+		justify-content: center;
+	}
+	.resizer-handle .line {
+		width: 1px;
+		height: 100%;
+		background: #808080;
+	}
+	.resizer-handle:hover .line,
+	.resizer-handle.is-dragging .line {
+		background: #e8a020;
+		width: 2px;
+	}
+	.resizer-handle:focus {
+		outline: none;
+	}
+	.resizer-handle:focus-visible .line {
+		background: #e8a020;
+		box-shadow: 0 0 5px rgba(232, 160, 32, 0.5);
+	}
+	.context-menu {
+		position: fixed;
+		background: #161618;
+		border: 1px solid #808080;
+		z-index: 1000;
+		padding: 4px 0;
+		width: 140px;
+		box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+	}
+	/* idk if i should add borders between if so do with rule button + button | the existing line is "context-menu hr" */
+	.context-menu button {
+		width: 100%;
+		text-align: left;
+		background: transparent;
+		border: none;
+		color: #cccccc;
+		padding: 6px 12px;
+		font-size: 11px;
+		cursor: pointer;
+	}
+	.context-menu button:hover {
+		background: #1e1e22;
+		color: #e8a020;
+	}
+	.context-menu hr {
+		border: none;
+		border-top: 1px solid #808080;
+		margin: 4px 0;
+	}
+	.toggle-btn {
+		margin-right: 12px;
+		margin-left: -15px; /* left border is behind the tree panel */
+		z-index: 100;
+	}
+	.toggle-btn {
+		background: transparent;
+		color: #e8a020;
+		border: 1px solid rgba(232, 160, 32, 0.67);
+		border-left: none;
+		padding: 2px 10px;
+		font-size: 16px;
+		border-radius: 0 4px 4px 0;
+		cursor: pointer;
+		position: relative;
+		transition: 0.3s;
+	}
+	.toggle-btn:hover {
+		background: #e8a020;
+		color: #000;
+		box-shadow: 0 0 10px rgba(232, 160, 32, 0.4);
+	}
+	/* button layout in grey is minimalstic looks good but idk which to choose
+	.toggle-btn {
+		background: #1e1e22;
+		color: #808080;
+		border: 1px solid #808080;
+		border-left: none; 
+		border-radius: 0 4px 4px 0; 
+		padding: 4px 8px;
+		cursor: pointer;
+		font-size: 14px;
+		transition: all 0.2s ease;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		height: 24px;
+	}
+	.toggle-btn:hover {
+		color: #e8a020;
+		border-color: #e8a020;
+		background: rgba(232, 160, 32, 0.05);
+	}*/
+	.welcome-screen {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		height: 100%;
+		text-align: center;
+		user-select: none;
+	}
+	.welcome-screen .icon {
+		font-size: 64px;
+		margin-bottom: 20px;
+		opacity: 0.5;
+	}
+	.welcome-screen h2 {
+		font-family: 'Syne', sans-serif;
+		font-size: 18px;
+		letter-spacing: 2px;
+		text-transform: uppercase;
+		margin-bottom: 8px;
+		color: #808080;
+	}
+	.welcome-screen p {
+		font-size: 12px;
+		color: #808080;
+	}
+	/*-------------------------------- Name input for Item (Modal) --------------------------------*/
+	.modal {
+		background: #161618;
+		border: 1px solid #efefef;
+		padding: 25px;
+		width: 360px;
+		display: flex;
+		flex-direction: column;
+	}
+	.modal-overlay {
+		position: fixed;
+		inset: 0;
+		background: rgba(0, 0, 0, 0.85);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		z-index: 2000;
+	}
+	.modal-btns {
+		display: flex;
+		justify-content: flex-end;
+		gap: 12px;
+		margin-top: 10px;
+	}
+	.modal-btns button {
+		padding: 8px 16px;
+		font-family: 'JetBrains Mono', monospace;
+		font-size: 11px;
+		font-weight: 600;
+		cursor: pointer;
+		transition: all 0.2s ease;
+		border: 1px solid transparent;
+		text-transform: uppercase;
+		letter-spacing: 1px;
+	}
+	.modal-btns button:first-child {
+		background: transparent;
+		color: #808080;
+	}
+	.modal-btns button:first-child:hover {
+		color: #efefef;
+	}
+	.modal-btns .confirm {
+		background: var(--accent, #e8a020);
+		color: #000;
+		border-radius: 2px;
+	}
+	.modal-btns .confirm:hover {
+		background: #fff;
+		box-shadow: 0 0 15px rgba(232, 160, 32, 0.3);
+	}
+	.modal h3 {
+		margin: 0 0 20px 0;
+		font-family: 'JetBrains Mono', monospace;
+		font-size: 10px;
+		font-weight: 800;
+		color: #e8a020;
+		letter-spacing: 3px;
+		text-transform: uppercase;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+	.modal h3::after {
+		content: '';
+		flex: 1;
+		height: 1px;
+		background: rgba(232, 160, 32, 0.2);
+	}
+	.modal input {
+		box-sizing: border-box;
+		width: 100%;
+		background: #0e0e10;
+		border: 1px solid #808080;
+		color: #efefef;
+		padding: 12px;
+		outline: none;
+		font-family: 'JetBrains Mono', monospace;
+		font-size: 13px;
+		margin-bottom: 25px;
+		transition: border-color 0.2s;
+	}
+	.modal input:focus {
+		border-color: #e8a020;
+	}
+	/*-------------------------------- Name input for Item (Modal) --------------------------------*/
+	.delete-confirm-modal {
+		background: #161618;
+		border: 1px solid #efefef;
+		padding: 25px;
+		width: fit-content;
+		display: flex;
+		flex-direction: column;
+	}
+	.delete-confirm-modal h3 {
+		margin-top: 0px;
+		font-family: 'JetBrains Mono', monospace;
+	}
+	/*-------------------------------- error Modal --------------------------------*/
+	.error-modal {
+		background: #161618;
+		border: 1px solid #efefef;
+		padding: 25px;
+		max-width: 32%;
+		min-width: 20%;
+		display: flex;
+		flex-direction: column;
+		font-family: 'JetBrains Mono', monospace;
+	}
+	.error-modal h3 {
+		margin-top: 0px;
+	}
+	.error-modal p {
+		white-space: pre-line;
+		margin-top: 0px;
+	}
+	.error-modal p + p {
+		margin-bottom: 0px;
+	}
+	/* loading animation in sidepanel before/ while tree loads */
+	.loading-container {
+		padding: 20px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+	.dot-loader {
+		font-family: 'JetBrains Mono', monospace;
+		color: #808080;
+		position: absolute;
+		left: 50%;
+		transform: translateX(-50%);
+		white-space: nowrap;
+		font-weight: bold;
+	}
+	.dot-loader::after {
+		content: '';
+		position: absolute;
+		width: 1.5em;
+		text-align: left;
+		animation: dots 1.5s steps(4, end) infinite;
+	}
+	@keyframes dots {
+		0%,
+		20% {
+			content: '.';
+		}
+		40% {
+			content: '..';
+		}
+		60% {
+			content: '...';
+		}
+		80%,
+		100% {
+			content: '';
+		}
+	}
+</style>
