@@ -44,3 +44,8 @@ export interface MDTreeFile {
   path: string;
   sort_order: number;
 }
+
+export interface SwapOrder {
+  id: string;
+  sort_order: number;
+}

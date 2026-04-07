@@ -92,6 +92,11 @@
 		}
 	]);*/
 
+	// watches sort_order if changed it runs the code inside
+	const sortedTree = $derived(
+		tree.toSorted(sortItemsByTypeAndOrder)
+	);
+
 	let activeFile = $state<TreeItem | null>(null);
 	let sidebarOpen = $state(true);
 	let viewMode = $state<'editor' | 'split' | 'preview'>('split');
@@ -183,33 +188,38 @@
 
 	// sorts the item based on the sort_order value in each group (file and folder)
 	function sortItemsByTypeAndOrder(a: TreeItem, b: TreeItem): number {
-	  // sets priority so folders come first and then files
-	  if (a.type === 'folder' && b.type === 'file') return -1;
-	  if (a.type === 'file' && b.type === 'folder') return 1;
-
-		// if value null or undefined set as very high number so it is pushed to the bottom
-	  const orderA = a.sort_order ?? 999999;
-	  const orderB = b.sort_order ?? 999999;
-
-	  // log item name if value null or undefined
-	  if (a.sort_order === null || a.sort_order === undefined) {
-			console.log(`%c ${a.name} is null or undefined --> to bottom`, 'background: #FFFFFF; color: #FF0000; font-weight: bold;');
-	  }
-	  if (b.sort_order === null || b.sort_order === undefined) {
-			console.log(`%c ${b.name} is null or undefined --> to bottom`, 'background: #FFFFFF; color: #FF0000; font-weight: bold;');
-	  }
-
-	  // log item names if both have the same sort_order value
-	  if (orderA === orderB && a.id !== b.id) {
-			console.log(`%c ${a.name} and ${b.name} have the same ${orderA} `, 'background: #FFFFFF; color: #FF0000; font-weight: bold;');
-	    // sorts alphabetical if both have the same sort_order value
-	    return a.name.localeCompare(b.name);
-	  }
-
-	  // if negative order stays if positive B moves in front of A
-		// 3 - 5 = -2 --> negative order stays
-		// 10 - 2 = 8 --> positive B moves in front of A
-	  return orderA - orderB;
+		try {
+			// sets priority so folders come first and then files
+			if (a.type === 'folder' && b.type === 'file') return -1;
+			if (a.type === 'file' && b.type === 'folder') return 1;
+	
+			// if value null or undefined set as very high number so it is pushed to the bottom
+			const orderA = a.sort_order ?? 999999;
+			const orderB = b.sort_order ?? 999999;
+	
+			// log item name if value null or undefined
+			if (a.sort_order === null || a.sort_order === undefined) {
+				console.log(`%c ${a.name} is null or undefined --> to bottom`, 'background: #FFFFFF; color: #FF0000; font-weight: bold;');
+			}
+			if (b.sort_order === null || b.sort_order === undefined) {
+				console.log(`%c ${b.name} is null or undefined --> to bottom`, 'background: #FFFFFF; color: #FF0000; font-weight: bold;');
+			}
+	
+			// log item names if both have the same sort_order value
+			if (orderA === orderB && a.id !== b.id) {
+				console.log(`%c ${a.name} and ${b.name} have the same ${orderA} `, 'background: #FFFFFF; color: #FF0000; font-weight: bold;');
+				// sorts alphabetical if both have the same sort_order value
+				return a.name.localeCompare(b.name);
+			}
+	
+			// if negative order stays if positive B moves in front of A
+			// 3 - 5 = -2 --> negative order stays
+			// 10 - 2 = 8 --> positive B moves in front of A
+			return orderA - orderB;
+		} catch (error) {
+			console.log('%c sortItemsByTypeAndOrder failed ', 'background: #FFFFFF; color: #FF0000; font-weight: bold;');
+			return 0;
+		}
 	}
 
 	// get file content
@@ -719,9 +729,86 @@
 		}
 	}
 
-	function moveItem(targetId: string | null = null, direction: 'up' | 'down') {
-		console.log('target id:', targetId);
-		console.log('direction:', direction);
+	/* ------------------------------------------------------------------------ MOVE ITEM ------------------------------------------------------------------------*/
+	async function moveItem(targetId: string | null = null, direction: 'up' | 'down') {
+		try {
+			console.log('target id:', targetId);
+			console.log('direction:', direction);
+			// recursivly searches for the id in the tree and if found return the whole array in which the id is (with this it also returns its siblings)
+			// search in own depth then in the children of folders and so on	
+			const findInTree = (items: TreeItem[]): { item: TreeItem, siblings: TreeItem[] } | null => {
+				for (const node of items) {
+					if (node.id === targetId) return { item: node, siblings: items };
+					if (node.children) {
+						const found = findInTree(node.children);
+						if (found) return found;
+					}
+				}
+				return null;
+			};
+			
+			// run the function and then look for error and assigne item and siblings
+			const context = findInTree(tree);
+			if (!context) throw new globalThis.Error('item and its siblings couldnt be found in the tree');
+			
+			const { item, siblings } = context;
+			
+			// create siblings array with only items with the same type
+			const sameTypeSiblings: TreeItem[] = siblings
+			.filter(s => s.type === item.type)
+			.sort(sortItemsByTypeAndOrder);
+			
+			// search for neighbour
+			const currentIndex = sameTypeSiblings.findIndex(s => s.id === targetId);
+	
+			// check if item is already at the very top or bottom
+			if (direction === 'up' && currentIndex === 0) {
+				console.warn(`${item.name} is already at the very top`);
+				return;
+			}
+			if (direction === 'down' && currentIndex === sameTypeSiblings.length - 1) {
+				console.warn(`${item.name} is already at the very bottom`);
+				return;
+			}
+			
+			// determine wheter the item above or below is the item the target should swap with
+			let neighborIndex;
+			if (direction === 'up') {
+			  neighborIndex = currentIndex - 1;
+			} else {
+			  neighborIndex = currentIndex + 1;
+			}
+			const neighbor = sameTypeSiblings[neighborIndex];
+	
+			// store values
+			const oldItemOrder = item.sort_order;
+			const oldNeighborOrder = neighbor.sort_order;
+			
+			// api call the data changes/ updates in backend too
+  	  const response = await apiFetch('http://localhost:3000/editor-api/swap-sort-order', {
+  	    method: 'POST',
+  	    headers: {
+						'Content-Type': ' application/json'
+					},
+  	    body: JSON.stringify({
+  	      type: item.type,
+  	      updates: [
+  	        { id: item.id, sort_order: item.sort_order },
+  	        { id: neighbor.id, sort_order: neighbor.sort_order }
+  	      ]
+  	    })
+  	  });
+			if (response.ok) {
+				// updates sort_order and therefore updates the tree in sidepanel
+				item.sort_order = oldNeighborOrder;
+				neighbor.sort_order = oldItemOrder;
+			} else throw new globalThis.Error("swap sor_order api request failed");
+  	} catch (error) {
+  	  console.log(error);
+			errorModal = true;
+			errorModalMessage = "swap sor_order failed";
+			errorModalStatus = null;
+  	}
 	}
 
 	let splitPercent = $state(50);
@@ -789,7 +876,7 @@
 			{:else if tree.length === 0}
 				<p>No files found.</p>
 			{:else}
-				{#each tree as item (item.id)}
+				{#each sortedTree as item (item.id)}
 					{@render treeNode(item, 0)}
 				{/each}
 			{/if}

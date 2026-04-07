@@ -1,5 +1,8 @@
 import { Router } from "express";
-import { getTreeStructure } from "../controllers/md/otherController.js";
+import {
+  getTreeStructure,
+  swapSortOrder,
+} from "../controllers/md/otherController.js";
 import {
   createFolder,
   deleteFolder,
@@ -20,6 +23,7 @@ router.use(authorizeMe);
 
 // Other
 router.get("/tree", getTreeStructure);
+router.post("/swap-sort-order", swapSortOrder);
 
 // Folder
 router.post("/create-folder/", createFolder);

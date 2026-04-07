@@ -1,4 +1,8 @@
-import { type MDTree, type MDTreeFile } from "../../interfaces/interface.js";
+import {
+  type MDTree,
+  type MDTreeFile,
+  type SwapOrder,
+} from "../../interfaces/interface.js";
 import { supabase } from "../../index.js";
 
 export async function getTreeStructureService() {
@@ -131,5 +135,48 @@ export async function createTree(
   } catch (error) {
     console.error("generating tree failed: ", error);
     throw error;
+  }
+}
+
+export async function swapSortOrderService(
+  type: "file" | "folder",
+  itemA: SwapOrder,
+  itemB: SwapOrder,
+) {
+  try {
+    // check which table to use
+    let tableName: string;
+    if (type === "file") {
+      tableName = "md_files";
+    } else {
+      // no else if because if type is not "file" or "folder" it fails at the very beginning because of parameter
+      tableName = "md_folders";
+    }
+
+    // db query
+    const [resA, resB] = await Promise.all([
+      supabase
+        .from(tableName)
+        .update({ sort_order: itemB.sort_order })
+        .eq("id", itemA.id),
+      supabase
+        .from(tableName)
+        .update({ sort_order: itemA.sort_order })
+        .eq("id", itemB.id),
+    ]);
+    // check if either db request failed
+    if (resA.error) throw new Error(`db request for A failed: ${resA.error}`);
+    if (resB.error) throw new Error(`db request for B failed: ${resB.error}`);
+    return {
+      data: "successfully swapped sort_orders",
+      error: null,
+      status: 200,
+    };
+  } catch (error) {
+    return {
+      data: null,
+      error: "swap sort_order values failed | " + error,
+      status: 500,
+    };
   }
 }
