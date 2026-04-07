@@ -7,7 +7,9 @@ export async function getTreeStructureService() {
     const { data: foldersInRoot, error: foldersInRootError } = await supabase
       .from("md_folders")
       .select("id")
-      .is("parent_folder", null);
+      .is("parent_folder", null)
+      .order("sort_order", { ascending: true });
+
     if (foldersInRootError) {
       throw new Error("couldnt get folder uuids in root");
     }
@@ -20,8 +22,9 @@ export async function getTreeStructureService() {
     // get files in root
     const { data: filesInRoot, error: filesInRootError } = await supabase
       .from("md_files")
-      .select("id, name")
-      .is("parent_folder", null);
+      .select("id, name, sort_order")
+      .is("parent_folder", null)
+      .order("sort_order", { ascending: true });
     if (filesInRootError) {
       throw new Error("couldnt get folder uuids in root");
     }
@@ -32,6 +35,7 @@ export async function getTreeStructureService() {
         name: f.name,
         parent_folder: null,
         type: "file",
+        sort_order: f.sort_order,
         path: f.name,
         childrenFiles: null,
         childrenFolders: null,
@@ -43,12 +47,14 @@ export async function getTreeStructureService() {
   } catch (error) {
     return {
       data: null,
-      error: "something went wrong while getting tree structure | " + error,
+      error: "tree generation failed | " + error,
       status: 500,
     };
   }
 }
 
+// name is a bit off
+// this function gets the children item and its children of each item in null
 export async function createTree(
   folderId: string,
   parentPath: string,
@@ -57,7 +63,7 @@ export async function createTree(
     // get id, name and parent folder
     const { data: folder, error: folderError } = await supabase
       .from("md_folders")
-      .select("id, name, parent_folder")
+      .select("id, name, parent_folder, sort_order")
       .eq("id", folderId)
       .single();
 
@@ -75,9 +81,14 @@ export async function createTree(
     const [filesRes, subFoldersRes] = await Promise.all([
       supabase
         .from("md_files")
-        .select("id, name")
-        .eq("parent_folder", folderId),
-      supabase.from("md_folders").select("id").eq("parent_folder", folderId),
+        .select("id, name, sort_order")
+        .eq("parent_folder", folderId)
+        .order("sort_order", { ascending: true }),
+      supabase
+        .from("md_folders")
+        .select("id")
+        .eq("parent_folder", folderId)
+        .order("sort_order", { ascending: true }),
     ]);
 
     // create files array
@@ -90,6 +101,7 @@ export async function createTree(
           name: f.name,
           parent_folder: folderId,
           type: "file",
+          sort_order: f.sort_order,
           path: `${currentPath}/${f.name.toLowerCase()}`,
         };
       });
@@ -111,6 +123,7 @@ export async function createTree(
       name: folder.name,
       parent_folder: folder.parent_folder,
       type: "folder",
+      sort_order: folder.sort_order,
       path: currentPath,
       childrenFiles,
       childrenFolders,

@@ -33,6 +33,7 @@ export interface MDTree {
   path: string;
   childrenFiles: MDTreeFile[] | null; // id, name, parent folder, type, path
   childrenFolders: MDTree[] | null;
+  sort_order: number;
 }
 
 export interface MDTreeFile {
@@ -41,4 +42,5 @@ export interface MDTreeFile {
   parent_folder: string | null;
   type: "folder" | "file";
   path: string;
+  sort_order: number;
 }

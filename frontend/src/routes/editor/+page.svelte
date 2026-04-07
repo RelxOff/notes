@@ -13,6 +13,7 @@
 		content?: string;
 		expanded?: boolean;
 		children?: TreeItem[];
+		sort_order: number;
 	}
 	// MD for data format after get tree request
 	interface MDTree {
@@ -23,6 +24,7 @@
 		path: string;
 		childrenFiles: MDTreeFile[] | null; // id, name, parent folder, type, path
 		childrenFolders: MDTree[] | null;
+		sort_order: number;
 	}
 	interface MDTreeFile {
 		id: string;
@@ -30,7 +32,45 @@
 		parent_folder: string | null;
 		type: 'folder' | 'file';
 		path: string;
+		sort_order: number;
 	}
+	/* was created with ai it looks how many items exist with the same parent folder and then adds 1 --> this is then the sort order value
+		-- 1. Create the Logic Function
+		CREATE OR REPLACE FUNCTION set_next_sort_order()
+		RETURNS TRIGGER AS $$
+		DECLARE
+		    max_order INT;
+		BEGIN
+		    -- TG_TABLE_NAME is a special variable that tells us which table fired the trigger
+		    IF (TG_TABLE_NAME = 'md_folders') THEN
+		        SELECT COALESCE(MAX(sort_order), -1) INTO max_order
+		        FROM md_folders 
+		        WHERE (parent_folder = NEW.parent_folder OR (parent_folder IS NULL AND NEW.parent_folder IS NULL));
+		    ELSE
+		        SELECT COALESCE(MAX(sort_order), -1) INTO max_order
+		        FROM md_files 
+		        WHERE (parent_folder = NEW.parent_folder OR (parent_folder IS NULL AND NEW.parent_folder IS NULL));
+		    END IF;
+
+		    NEW.sort_order := max_order + 1;
+		    RETURN NEW;
+		END;
+		$$ LANGUAGE plpgsql;
+
+		-- 2. Attach to Folders Table
+		CREATE TRIGGER tr_folders_auto_sort
+		BEFORE INSERT ON md_folders
+		FOR EACH ROW
+		WHEN (NEW.sort_order IS NULL) -- Only runs if you didn't manually provide a number
+		EXECUTE FUNCTION set_next_sort_order();
+
+		-- 3. Attach to Files Table
+		CREATE TRIGGER tr_files_auto_sort
+		BEFORE INSERT ON md_files
+		FOR EACH ROW
+		WHEN (NEW.sort_order IS NULL)
+		EXECUTE FUNCTION set_next_sort_order();
+	*/
 	// ----------------------------------- Runes -----------------------------------
 	let tree = $state<TreeItem[]>([]);
 
@@ -75,7 +115,7 @@
 
 	let isLoadingTree = $state(true);
 	// -------------------------------------- costum logic --------------------------------------
-	// get and load tree
+	// get and load tree (gettree)
 	async function loadTreeData() {
 		try {
 			const response = await apiFetch('/editor-api/tree', {
@@ -89,8 +129,8 @@
 			);
 			if (response.ok && result.data) {
 				if (Array.isArray(result.data)) {
-					tree = result.data.map((rootNode: MDTree) => transformToTreeItem(rootNode));
-					tree = tree;
+					let mappedTree = result.data.map((rootNode: MDTree) => transformToTreeItem(rootNode));
+					tree = mappedTree.sort(sortItemsByTypeAndOrder);
 				} else {
 					// i dont think this is ever run
 					tree = [transformToTreeItem(result.data)]; // test this -----------------------------------------
@@ -116,13 +156,14 @@
 			id: node.id,
 			name: node.name || 'Untitled',
 			type: node.type || 'folder',
-			expanded: true,
-			parentFolder: parentId, // <--- Now assigned correctly
+			sort_order: node.sort_order,
+			expanded: true, // decide if it needs to be change later ------------------------------------------------------------------
+			parentFolder: parentId,
 			children: []
 		};
 		const rawFolders = node.childrenFolders || node.folders || [];
 		const folderChildren = rawFolders.map(
-			(f: any) => transformToTreeItem(f, item.id) // Pass this item's ID as the child's parent
+			(f: any) => transformToTreeItem(f, item.id) // creates child items (f is the parent item as a whole and item.id is the parent id)
 		);
 
 		const rawFiles = node.childrenFiles || node.files || [];
@@ -130,13 +171,45 @@
 			id: file.id || file._id || Math.random().toString(),
 			name: file.name || 'Unnamed File',
 			type: 'file' as ItemType,
-			parentFolder: item.id, // <--- Files also need the parent ID
-			children: [] // Files usually have empty children arrays
+			sort_order: file.sort_order ?? 0,
+			parentFolder: item.id, 
+			children: [] // files usually have empty children arrays
 		}));
 
-		item.children = [...folderChildren, ...fileChildren];
+		item.children = [...folderChildren, ...fileChildren].sort(sortItemsByTypeAndOrder);
 
 		return item;
+	}
+
+	// sorts the item based on the sort_order value in each group (file and folder)
+	function sortItemsByTypeAndOrder(a: TreeItem, b: TreeItem): number {
+	  // sets priority so folders come first and then files
+	  if (a.type === 'folder' && b.type === 'file') return -1;
+	  if (a.type === 'file' && b.type === 'folder') return 1;
+
+		// if value null or undefined set as very high number so it is pushed to the bottom
+	  const orderA = a.sort_order ?? 999999;
+	  const orderB = b.sort_order ?? 999999;
+
+	  // log item name if value null or undefined
+	  if (a.sort_order === null || a.sort_order === undefined) {
+			console.log(`%c ${a.name} is null or undefined --> to bottom`, 'background: #FFFFFF; color: #FF0000; font-weight: bold;');
+	  }
+	  if (b.sort_order === null || b.sort_order === undefined) {
+			console.log(`%c ${b.name} is null or undefined --> to bottom`, 'background: #FFFFFF; color: #FF0000; font-weight: bold;');
+	  }
+
+	  // log item names if both have the same sort_order value
+	  if (orderA === orderB && a.id !== b.id) {
+			console.log(`%c ${a.name} and ${b.name} have the same ${orderA} `, 'background: #FFFFFF; color: #FF0000; font-weight: bold;');
+	    // sorts alphabetical if both have the same sort_order value
+	    return a.name.localeCompare(b.name);
+	  }
+
+	  // if negative order stays if positive B moves in front of A
+		// 3 - 5 = -2 --> negative order stays
+		// 10 - 2 = 8 --> positive B moves in front of A
+	  return orderA - orderB;
 	}
 
 	// get file content
@@ -835,14 +908,14 @@
 				<button onclick={() => triggerAction('file', targetItem.id)}>📄 New Sub-file</button>
 				<button onclick={() => triggerAction('folder', targetItem.id)}>📁 New Sub-folder</button>
 			{/if}
-			<hr /> <!-- this is for the border above the delete -->
+			<hr /> <!-- this is for the border above the two move buttons -->
 			<button class="menu-item" onclick={() => moveItem(targetItem.id, 'up')}>
-  			<span>Move Up</span>
   			<span class="shortcut">▲</span>
+  			<span>Move Up</span>
 			</button>
 			<button class="menu-item" onclick={() => moveItem(targetItem.id, 'down')}>
-  			<span>Move Down</span>
   			<span class="shortcut">▼</span>
+  			<span>Move Down</span>
 			</button>
 			<hr /> <!-- this is for the border above the delete -->
 			<button class="danger" onclick={() => triggerAction('delete', targetItem.id)}>✕ Delete</button>
@@ -916,7 +989,13 @@
 		}}
 		oncontextmenu={(e) => openSidebarMenu(e, item)}
 	>
-		<span class="tree-icon">{item.type === 'folder' ? (item.expanded ? '▼' : '▶') : '📄'}</span>
+		<span class="tree-icon">
+      {#if item.type === 'folder'}
+        {item.expanded ? '▼' : '▶'} 📁
+      {:else}
+        📄
+      {/if}
+    </span>
 		<span class="tree-label">{item.name}</span>
 	</button>
 
