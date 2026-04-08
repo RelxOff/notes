@@ -2,6 +2,9 @@
 	import SvelteMarkdown from "@humanspeak/svelte-markdown";
 	import { apiFetch } from "$lib";
 	import { onMount } from "svelte";
+	import { page } from '$app/state';
+	import { pushState } from "$app/navigation";
+	import { goto } from '$app/navigation';
 	// ----------------------------------- types -----------------------------------
 	type ItemType = "file" | "folder";
 	// ----------------------------------- interfaces -----------------------------------
@@ -117,6 +120,8 @@
 	let errorModalStatus = $state<number | null>(400); // check if this is good because null
 
 	let isLoadingTree = $state(true);
+
+	let ignoreNextUrlChange = false;
 	// -------------------------------------- costum logic --------------------------------------
 	// get and load tree (gettree)
 	async function loadTreeData() {
@@ -250,45 +255,87 @@
 		} catch (error) {
 			console.log(error);
 			errorModal = true;
-			((errorModalMessage = "unable to get file content"), error);
+			errorModalMessage = "unable to get file content: " + error;
 			errorModalStatus = null;
 		}
 	}
 
-	// on Mount to load data on loading website
-	onMount(async () => {
-		try {
-			isLoadingTree = true;
-			await loadTreeData();
-		} catch (error) {
-			console.error(error);
-		} finally {
-			isLoadingTree = false; // stop loading regardless of success/fail
-		}
-	});
 	// ----------------------------------- logic/ Functions -----------------------------------
 
 	async function handleFileClick(file: TreeItem) {
 		try {
+			ignoreNextUrlChange = true;
 			if (activeFile?.id === file.id) {
 				console.log("same file", file.id);
-			} else if (file.content !== undefined) {
-				// file content is undefined if it wasnt already loaded so clicked or opend before so if not undefined so it was already opened
+			} 
+			await openFileContent(file);
+			const itemPath = getPathByUuid(file.id);
+			goto(`/editor/${itemPath}`, { 
+				noScroll: true 
+			});
+			/* for later maybe i did all in this function
+			else if (file.content !== undefined) {
+				// file content is undefined 
+				// if it was already clicked the active file content isnt undefined it is defined 
+				// so if the file content isnt defined you get the file content in the else part
 				console.log("already loaded once before", file.id);
+				await openFileContent(file);
 				activeFile = file;
 				file.content = file.content;
+				// how can i put the call function plus goto into one thing so it isnt twice here -----------------------------
+				const itemPath = getPathByUuid(file.id);
+				goto(`/editor/${itemPath}`, { 
+					noScroll: true 
+				});
 			} else {
 				activeFile = file;
 				const fileContent = await getFileContent(file.id);
 				if (fileContent === undefined) {
-					throw new globalThis.Error("test"); // change error text ------------------------------------------------------
+					throw new globalThis.Error("file content is undefined??");
 				} else {
 					file.content = fileContent;
+					const itemPath = getPathByUuid(file.id); // -----------------------------
+					goto(`/editor/${itemPath}`, { 
+						noScroll: true 
+					});
 				}
-			}
+			}*/
 		} catch (error) {
-			console.log("ok"); //! insert error modal -------------------------------------------------------------------------------------------------------
+			errorModalMessage = "file click failed";
+			errorModalStatus = null;
+			errorModal = true;
 		}
+	}
+
+	async function openFileContent(file: TreeItem){
+		activeFile = file;
+		if (file.content !== undefined) {
+			file.content = file.content;
+		} else {
+			const fileContent = await getFileContent(file.id);
+			if (fileContent === undefined) {
+				throw new globalThis.Error("file content is undefined??");
+			} else {
+				file.content = fileContent;
+			}
+		}
+	}
+
+	function getPathByUuid(targetId: string): string | null {
+	  // Inner helper to handle the recursion through children
+	  function search(items: TreeItem[]): string | null {
+	    for (const item of items) {
+	      if (item.id === targetId) return item.name;
+
+	      if (item.type === "folder" && item.children?.length) {
+	        const childPath = search(item.children);
+	        if (childPath) return `${item.name}/${childPath}`;
+	      }
+	    }
+	    return null;
+	  }
+
+	  return search(tree); // Directly uses your global 'tree' rune
 	}
 
 	function openSidebarMenu(e: MouseEvent, item: TreeItem | null = null) {
@@ -800,7 +847,7 @@
 		} catch (error) {
 			console.log(error);
 			errorModal = true;
-			((errorModalMessage = "swap sor_order failed"), error);
+			errorModalMessage = "swap sort_order failed: "+ error;
 			errorModalStatus = null;
 		}
 	}
@@ -855,6 +902,82 @@
 			await saveFile();
 		}
 	}
+
+	function findItemByPath(pathParts: string[], itemName: string){
+
+		// define currentlevel
+  	let currentLevel = tree; 
+
+  	// search through each folder
+		// searches for the first name in path parts array and then goes to the next 
+		// because it know which folder is on which level and if it doesnt match the path in the url is wrong
+  	for (const folderName of pathParts) {
+			console.log(`Searching for ${folderName} in`, currentLevel.map(i => i.name));
+  	  const foundFolder = currentLevel.find(
+  	    (item) => item.name === folderName && item.type === "folder"
+  	  );
+  	  // if undefined then return null --> error
+  	  if (!foundFolder) {
+    	  console.log(`folder: "${folderName}" not found at this level`);
+    	  return null;
+    	}
+
+  	  // define next folder to be searched
+  	  currentLevel = foundFolder.children || [];
+  	}
+
+  	// now we are in correct folder therefore search for file
+  	const finalFile = currentLevel.find(
+  	  (item) => item.name === itemName && item.type === "file"
+  	);
+
+		if (!finalFile) {
+  	  console.log(`file: "${finalFile}" not found at final level`);
+    	return null;
+  	}
+
+  	return finalFile || null;
+	}
+
+	// runs on initial page load (onMount) and onChange when a variable(rune) or store refrenced inside is changed
+	$effect(() => {
+		try {
+			const rawPath = page.params.path;
+			if (ignoreNextUrlChange) { // so this is only done on initial page load
+        ignoreNextUrlChange = false; // reset the flag
+        return; 
+			} 
+			if (isLoadingTree) return;
+			if (rawPath) {
+				// split the array and define the folders and the file name
+				const pathParts = rawPath.split('/');
+				const itemName = pathParts.pop();
+				if (!itemName) throw new Error("cant get item name");
+			
+				// call function to recursivly search for the item
+				const item = findItemByPath(pathParts, itemName);
+				console.log(item);
+				if(!item) throw new Error("file couldnt be found")
+				openFileContent(item); // idk why no await
+			}
+		} catch (error) {
+			errorModalMessage = `initial page routing failed: ${error}`;
+			errorModalStatus = null;
+			errorModal = true;
+		}
+	});
+
+	// on Mount to load data on loading website
+	onMount(async () => {
+		try {
+			isLoadingTree = true;
+			await loadTreeData();
+		} catch (error) {
+			console.error(error);
+		} finally {
+			isLoadingTree = false; // stop loading regardless of success/fail
+		}
+	});
 </script>
 
 <svelte:window
