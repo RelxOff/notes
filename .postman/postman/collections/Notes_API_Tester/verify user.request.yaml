@@ -1,0 +1,5 @@
+$kind: http-request
+name: verify user
+url: http://localhost:3000/auth/verify
+method: GET
+order: 3582282785808088

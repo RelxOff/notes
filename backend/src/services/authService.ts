@@ -77,4 +77,16 @@ export const authService = {
     }
     return data;
   },
+  async getVerificationDetails(userId: string, email: string) {
+    const { data, error } = await supabase
+      .from("users")
+      .select("*")
+      .eq("id", userId)
+      .eq("email", email)
+      .single();
+
+    if (error || !data) throw new Error("User not found: " + error?.message);
+
+    return { user: data };
+  },
 };

@@ -1,6 +1,17 @@
+import { type Request } from "express";
+
 export interface IJWTData {
+  // still in use? -----------------------------------------------------------------
   jwtToken: string;
   email: string;
+}
+export interface UserPayload {
+  userId: string;
+  email: string;
+}
+// extend the Request with user
+export interface AuthenticatedRequest extends Request {
+  user?: UserPayload;
 }
 export interface FileUploadData {
   id: string;

@@ -1,9 +1,9 @@
 <script lang="ts">
-	import SvelteMarkdown from '@humanspeak/svelte-markdown';
-	import { apiFetch } from '$lib';
-	import { onMount } from 'svelte';
+	import SvelteMarkdown from "@humanspeak/svelte-markdown";
+	import { apiFetch } from "$lib";
+	import { onMount } from "svelte";
 	// ----------------------------------- types -----------------------------------
-	type ItemType = 'file' | 'folder';
+	type ItemType = "file" | "folder";
 	// ----------------------------------- interfaces -----------------------------------
 	interface TreeItem {
 		id: string;
@@ -20,7 +20,7 @@
 		id: string;
 		name: string;
 		parent_folder: string | null;
-		type: 'folder' | 'file';
+		type: "folder" | "file";
 		path: string;
 		childrenFiles: MDTreeFile[] | null; // id, name, parent folder, type, path
 		childrenFolders: MDTree[] | null;
@@ -30,7 +30,7 @@
 		id: string;
 		name: string;
 		parent_folder: string | null;
-		type: 'folder' | 'file';
+		type: "folder" | "file";
 		path: string;
 		sort_order: number;
 	}
@@ -93,19 +93,17 @@
 	]);*/
 
 	// watches sort_order if changed it runs the code inside
-	const sortedTree = $derived(
-		tree.toSorted(sortItemsByTypeAndOrder)
-	);
+	const sortedTree = $derived(tree.toSorted(sortItemsByTypeAndOrder));
 
 	let activeFile = $state<TreeItem | null>(null);
 	let sidebarOpen = $state(true);
-	let viewMode = $state<'editor' | 'split' | 'preview'>('split');
+	let viewMode = $state<"editor" | "split" | "preview">("split");
 	let isSaving = $state(false);
 
 	let showChoiceMenu = $state(false);
 	let showNamingModal = $state(false);
-	let modalAction = $state<'file' | 'folder' | 'rename' | 'delete'>('file'); // maybe extend with other thing if needed
-	let modalInput = $state('');
+	let modalAction = $state<"file" | "folder" | "rename" | "delete">("file"); // maybe extend with other thing if needed
+	let modalInput = $state("");
 	let pendingParentId = $state<string | null>(null);
 
 	let showDeleteConfirmModal = $state(false);
@@ -115,7 +113,7 @@
 	let contextTarget = $state<TreeItem | null>(null);
 
 	let errorModal = $state(false);
-	let errorModalMessage = $state('unknown error');
+	let errorModalMessage = $state("unknown error");
 	let errorModalStatus = $state<number | null>(400); // check if this is good because null
 
 	let isLoadingTree = $state(true);
@@ -123,15 +121,12 @@
 	// get and load tree (gettree)
 	async function loadTreeData() {
 		try {
-			const response = await apiFetch('/editor-api/tree', {
-				method: 'GET',
-				credentials: 'include'
+			const response = await apiFetch("/editor-api/tree", {
+				method: "GET",
+				credentials: "include"
 			});
 			const result = await response.json();
-			console.log(
-				`%cerror: ${result.error}`,
-				'background: #FFFFFF; color: #FF0000; font-weight: bold;'
-			);
+			console.log(`%cerror: ${result.error}`, "background: #FFFFFF; color: #FF0000; font-weight: bold;");
 			if (response.ok && result.data) {
 				if (Array.isArray(result.data)) {
 					let mappedTree = result.data.map((rootNode: MDTree) => transformToTreeItem(rootNode));
@@ -147,7 +142,7 @@
 			}
 		} catch (error) {
 			console.log(error);
-			errorModalMessage = "couldnt load tree";
+			((errorModalMessage = "couldnt load tree"), error);
 			errorModalStatus = null;
 			errorModal = true;
 		}
@@ -159,8 +154,8 @@
 		const node = mdNode || {};
 		const item: TreeItem = {
 			id: node.id,
-			name: node.name || 'Untitled',
-			type: node.type || 'folder',
+			name: node.name || "Untitled",
+			type: node.type || "folder",
 			sort_order: node.sort_order,
 			expanded: true, // decide if it needs to be change later ------------------------------------------------------------------
 			parentFolder: parentId,
@@ -174,10 +169,10 @@
 		const rawFiles = node.childrenFiles || node.files || [];
 		const fileChildren = rawFiles.map((file: any) => ({
 			id: file.id || file._id || Math.random().toString(),
-			name: file.name || 'Unnamed File',
-			type: 'file' as ItemType,
+			name: file.name || "Unnamed File",
+			type: "file" as ItemType,
 			sort_order: file.sort_order ?? 0,
-			parentFolder: item.id, 
+			parentFolder: item.id,
 			children: [] // files usually have empty children arrays
 		}));
 
@@ -190,34 +185,46 @@
 	function sortItemsByTypeAndOrder(a: TreeItem, b: TreeItem): number {
 		try {
 			// sets priority so folders come first and then files
-			if (a.type === 'folder' && b.type === 'file') return -1;
-			if (a.type === 'file' && b.type === 'folder') return 1;
-	
+			if (a.type === "folder" && b.type === "file") return -1;
+			if (a.type === "file" && b.type === "folder") return 1;
+
 			// if value null or undefined set as very high number so it is pushed to the bottom
 			const orderA = a.sort_order ?? 999999;
 			const orderB = b.sort_order ?? 999999;
-	
+
 			// log item name if value null or undefined
 			if (a.sort_order === null || a.sort_order === undefined) {
-				console.log(`%c ${a.name} is null or undefined --> to bottom`, 'background: #FFFFFF; color: #FF0000; font-weight: bold;');
+				console.log(
+					`%c ${a.name} is null or undefined --> to bottom`,
+					"background: #FFFFFF; color: #FF0000; font-weight: bold;"
+				);
 			}
 			if (b.sort_order === null || b.sort_order === undefined) {
-				console.log(`%c ${b.name} is null or undefined --> to bottom`, 'background: #FFFFFF; color: #FF0000; font-weight: bold;');
+				console.log(
+					`%c ${b.name} is null or undefined --> to bottom`,
+					"background: #FFFFFF; color: #FF0000; font-weight: bold;"
+				);
 			}
-	
+
 			// log item names if both have the same sort_order value
 			if (orderA === orderB && a.id !== b.id) {
-				console.log(`%c ${a.name} and ${b.name} have the same ${orderA} `, 'background: #FFFFFF; color: #FF0000; font-weight: bold;');
+				console.log(
+					`%c ${a.name} and ${b.name} have the same ${orderA} `,
+					"background: #FFFFFF; color: #FF0000; font-weight: bold;"
+				);
 				// sorts alphabetical if both have the same sort_order value
 				return a.name.localeCompare(b.name);
 			}
-	
+
 			// if negative order stays if positive B moves in front of A
 			// 3 - 5 = -2 --> negative order stays
 			// 10 - 2 = 8 --> positive B moves in front of A
 			return orderA - orderB;
 		} catch (error) {
-			console.log('%c sortItemsByTypeAndOrder failed ', 'background: #FFFFFF; color: #FF0000; font-weight: bold;');
+			console.log(
+				`%c sortItemsByTypeAndOrder failed: ${error}`,
+				"background: #FFFFFF; color: #FF0000; font-weight: bold;"
+			);
 			return 0;
 		}
 	}
@@ -226,10 +233,10 @@
 	async function getFileContent(id: string) {
 		try {
 			const response = await apiFetch(`/editor-api/get-file-content/${id}`, {
-				method: 'GET',
-				credentials: 'include',
+				method: "GET",
+				credentials: "include",
 				headers: {
-					'Content-Type': 'text/plain'
+					"Content-Type": "text/plain"
 				}
 			});
 			if (response.ok) {
@@ -243,7 +250,7 @@
 		} catch (error) {
 			console.log(error);
 			errorModal = true;
-			errorModalMessage = "unable to get file content";
+			((errorModalMessage = "unable to get file content"), error);
 			errorModalStatus = null;
 		}
 	}
@@ -253,8 +260,8 @@
 		try {
 			isLoadingTree = true;
 			await loadTreeData();
-		} catch (e) {
-			console.error(e);
+		} catch (error) {
+			console.error(error);
 		} finally {
 			isLoadingTree = false; // stop loading regardless of success/fail
 		}
@@ -264,23 +271,23 @@
 	async function handleFileClick(file: TreeItem) {
 		try {
 			if (activeFile?.id === file.id) {
-				console.log('same file', file.id);
+				console.log("same file", file.id);
 			} else if (file.content !== undefined) {
 				// file content is undefined if it wasnt already loaded so clicked or opend before so if not undefined so it was already opened
-				console.log('already loaded once before', file.id);
+				console.log("already loaded once before", file.id);
 				activeFile = file;
 				file.content = file.content;
 			} else {
 				activeFile = file;
 				const fileContent = await getFileContent(file.id);
 				if (fileContent === undefined) {
-					throw new globalThis.Error('test'); // change error text ------------------------------------------------------
+					throw new globalThis.Error("test"); // change error text ------------------------------------------------------
 				} else {
 					file.content = fileContent;
 				}
 			}
 		} catch (error) {
-			console.log('ok'); // insert error modal --------------------------------------------------------------------------
+			console.log("ok"); //! insert error modal -------------------------------------------------------------------------------------------------------
 		}
 	}
 
@@ -302,34 +309,34 @@
 			pendingParentId = parentId; // its not for everyone the parent id and for rename and delete the value isnt even used
 			menuVisible = false;
 			showChoiceMenu = false;
-	
+
 			switch (action) {
-				case 'file':
-					console.log('Action: Create File triggerAction');
+				case "file":
+					console.log("Action: Create File triggerAction");
 					showNamingModal = true;
 					break;
-				case 'folder':
-					console.log('Action: Create Folder triggerAction');
+				case "folder":
+					console.log("Action: Create Folder triggerAction");
 					showNamingModal = true;
 					break;
-				case 'rename':
-					console.log('Action: Rename triggerAction');
+				case "rename":
+					console.log("Action: Rename triggerAction");
 					showNamingModal = true;
 					break;
-				case 'delete':
-					console.log('Action: Delete triggerAction');
+				case "delete":
+					console.log("Action: Delete triggerAction");
 					showDeleteConfirmModal = true;
 					break;
 				default:
-					modalInput = '';
-					errorModalMessage = 'unknown action type!';
+					modalInput = "";
+					errorModalMessage = "unknown action type!";
 					errorModalStatus = null;
 					errorModal = true;
-					console.warn('unknown action type:', action);
+					console.warn("unknown action type:", action);
 					return;
 			}
 		} catch (error) {
-			errorModalMessage = 'modal cant be opened';
+			errorModalMessage = "modal cant be opened";
 			errorModalStatus = null;
 			errorModal = true;
 		}
@@ -341,41 +348,41 @@
 			// new test logic
 			//if (!contextTarget) return; //! check if logic is good
 			const target = contextTarget;
-			if ((modalAction === 'rename' || modalAction === 'delete') && !target) {
+			if ((modalAction === "rename" || modalAction === "delete") && !target) {
 				console.error("Missing contextTarget for this action");
 				return;
 			}
 			switch (
 				modalAction // send api request for update and update the item locally for performance
 			) {
-				case 'file':
-					console.log('Action: Create File');
-					createItem(modalInput.trim(), pendingParentId, 'file');
+				case "file":
+					console.log("Action: Create File");
+					createItem(modalInput.trim(), pendingParentId, "file");
 					break;
-				case 'folder':
-					console.log('Action: Create Folder');
-					createItem(modalInput.trim(), pendingParentId, 'folder');
+				case "folder":
+					console.log("Action: Create Folder");
+					createItem(modalInput.trim(), pendingParentId, "folder");
 					break;
-				case 'rename':
-					console.log('Action: Rename');
+				case "rename":
+					console.log("Action: Rename");
 					if (!target) return;
 					renameItem(contextTarget!.id, modalInput.trim(), target.type); // rename doesnt show up if there is no item in as contextarget
 					break;
-				case 'delete':
-					console.log('Action: Delete');
+				case "delete":
+					console.log("Action: Delete");
 					if (!target) return;
 					deleteItem(contextTarget!.id, target.type); // delete doesnt show up if there is no item in as contextarget
 					break;
 				default:
-					modalInput = '';
-					errorModalMessage = 'unknown action type!';
+					modalInput = "";
+					errorModalMessage = "unknown action type!";
 					errorModalStatus = null;
 					errorModal = true;
-					console.warn('unknown action type:', modalAction);
+					console.warn("unknown action type:", modalAction);
 					return;
 			}
 		} catch (error) {
-			errorModalMessage = 'modal cant be confirmed';
+			errorModalMessage = "modal cant be confirmed";
 			errorModalStatus = null;
 			errorModal = true;
 		}
@@ -383,17 +390,7 @@
 
 	function isReservedName(name: string): boolean {
 		// list of reserved names (they could be troubeling if used)
-		const forbidden = [
-			'admin',
-			'root',
-			'system',
-			'config',
-			'bin',
-			'body',
-			'undefined',
-			'null',
-			'none'
-		];
+		const forbidden = ["admin", "root", "system", "config", "bin", "body", "undefined", "null", "none"];
 		// return boolean
 		return forbidden.includes(name.toLowerCase().trim());
 	}
@@ -401,13 +398,13 @@
 	function isValidItemName(name: string): boolean {
 		// check length
 		if (name.length > 255) {
-			console.error('validation failed: name exceeds 255 characters');
+			console.error("validation failed: name exceeds 255 characters");
 			return false;
 		}
 		// check for illegal characters because they could destroy/ irretate system
 		const illegalChars = /[\\/:*?"<>|@]/;
 		if (illegalChars.test(name)) {
-			console.error('validation vailed: contains illegal characters');
+			console.error("validation vailed: contains illegal characters");
 			return false;
 		}
 		// check for reserved names
@@ -418,23 +415,23 @@
 
 	/* ------------------------------------------------------------------------ CREATE ------------------------------------------------------------------------*/
 	// parentId: string | null = null is better than without = null because then is var null and not existing
-	async function createItem(name: string, parentId: string | null = null, type: 'folder' | 'file') {
+	async function createItem(name: string, parentId: string | null = null, type: "folder" | "file") {
 		try {
-			console.log('-------------------------------------------------');
+			console.log("-------------------------------------------------");
 			console.log(parentId);
-			console.log('-------------------------------------------------');
+			console.log("-------------------------------------------------");
 			const newName = name; // eliminate whitespaces
-			if (!newName) throw new globalThis.Error('empty input');
-			if (!isValidItemName(newName)) throw new globalThis.Error('invalid name');
+			if (!newName) throw new globalThis.Error("empty input");
+			if (!isValidItemName(newName)) throw new globalThis.Error("invalid name");
 			/* ------------------------------------------- file ------------------------------------------- */
-			if (type === 'file') {
+			if (type === "file") {
 				console.log(name);
 				console.log(parentId);
 				const response = await apiFetch(`/editor-api/create-file/`, {
-					method: 'POST',
-					credentials: 'include',
+					method: "POST",
+					credentials: "include",
 					headers: {
-						'Content-Type': ' application/json'
+						"Content-Type": " application/json"
 					},
 					body: JSON.stringify({
 						name: name,
@@ -447,20 +444,20 @@
 					// add type
 					const newFileItem: TreeItem = {
 						...result,
-						type: 'file',
+						type: "file",
 						parentFolder: result.parent_folder
 					};
 					addItemToTree(newFileItem);
 				} else {
-					throw new globalThis.Error('create file request failed');
+					throw new globalThis.Error("create file request failed");
 				}
 				/* ------------------------------------------- folder ------------------------------------------- */
-			} else if (type === 'folder') {
+			} else if (type === "folder") {
 				const response = await apiFetch(`/editor-api/create-folder/`, {
-					method: 'POST',
-					credentials: 'include',
+					method: "POST",
+					credentials: "include",
 					headers: {
-						'Content-Type': ' application/json'
+						"Content-Type": " application/json"
 					},
 					body: JSON.stringify({
 						name: name,
@@ -473,22 +470,22 @@
 					// add type, expanded and children
 					const newFolderItem: TreeItem = {
 						...result[0],
-						type: 'folder',
+						type: "folder",
 						parentFolder: result[0].parent_folder,
 						expanded: true,
 						children: []
 					};
 					addItemToTree(newFolderItem);
 				} else {
-					throw new globalThis.Error('create folder request failed');
+					throw new globalThis.Error("create folder request failed");
 				}
 			} else {
-				throw new globalThis.Error('item type doesnt match');
+				throw new globalThis.Error("item type doesnt match");
 			}
 			showNamingModal = false;
-			modalInput = '';
+			modalInput = "";
 		} catch (error) {
-			errorModalMessage = 'create item error\n' + error;
+			errorModalMessage = "create item error\n" + error;
 			errorModalStatus = null;
 			errorModal = true;
 		}
@@ -519,7 +516,7 @@
 				};
 				const found = addRecursively(tree);
 				if (!found) {
-					console.warn('could not find parent folder in the current tree.');
+					console.warn("could not find parent folder in the current tree.");
 				}
 				// force svelete to update
 				tree = [...tree];
@@ -528,28 +525,28 @@
 				tree = [...tree, { ...newItem, children: [] }];
 			}
 		} catch (error) {
-			errorModalMessage = 'couldnt add item to tree\n' + error;
+			errorModalMessage = "couldnt add item to tree\n" + error;
 			errorModalStatus = null;
 			errorModal = true;
 		}
 	}
 
 	/* ------------------------------------------------------------------------ RENAME ------------------------------------------------------------------------*/
-	async function renameItem(id: string, newName: string, type: 'file' | 'folder') {
+	async function renameItem(id: string, newName: string, type: "file" | "folder") {
 		try {
 			if (!newName) {
-				console.log('empty input');
-				return;
+				console.log("empty input");
+				throw new globalThis.Error("empty input");
 			}
-			console.log('rename' + newName + '|');
+			console.log("rename" + newName + "|");
 
 			/* ------------------------------------------- file ------------------------------------------- */
-			if (type === 'file') {
+			if (type === "file") {
 				const response = await apiFetch(`/editor-api/rename-file/${id}`, {
-					method: 'PUT',
-					credentials: 'include',
+					method: "PUT",
+					credentials: "include",
 					headers: {
-						'Content-Type': ' application/json'
+						"Content-Type": " application/json"
 					},
 					body: JSON.stringify({
 						newName: newName
@@ -560,15 +557,15 @@
 				if (response.ok) {
 					renameItemInTree(result[0].id, result[0].name);
 				} else {
-					throw new globalThis.Error('delete file request failed');
+					throw new globalThis.Error("delete file request failed");
 				}
 				/* ------------------------------------------- folder ------------------------------------------- */
-			} else if (type === 'folder') {
+			} else if (type === "folder") {
 				const response = await apiFetch(`/editor-api/rename-folder/${id}`, {
-					method: 'PUT',
-					credentials: 'include',
+					method: "PUT",
+					credentials: "include",
 					headers: {
-						'Content-Type': ' application/json'
+						"Content-Type": " application/json"
 					},
 					body: JSON.stringify({
 						newName: newName
@@ -579,15 +576,14 @@
 				if (response.ok) {
 					renameItemInTree(result[0].id, result[0].name);
 				} else {
-					throw new globalThis.Error('delete folder request failed');
+					throw new globalThis.Error("delete folder request failed");
 				}
-			} else {
-				throw new globalThis.Error('item type doesnt match');
-			}
+			} else throw new globalThis.Error("item type doesnt match");
+			
 			showNamingModal = false;
-			modalInput = '';
+			modalInput = "";
 		} catch (error) {
-			errorModalMessage = 'couldnt rename item \n' + error;
+			errorModalMessage = "couldnt rename item \n" + error;
 			errorModalStatus = null;
 			errorModal = true;
 		}
@@ -616,52 +612,52 @@
 			// force svelete to update
 			tree = [...renameRecursively(tree)];
 		} catch (error) {
-			errorModalMessage = 'Could not rename item\n' + error;
+			errorModalMessage = "Could not rename item\n" + error;
 			errorModalStatus = null;
 			errorModal = true;
 		}
 	}
 
 	/* ------------------------------------------------------------------------ DELETE ------------------------------------------------------------------------*/
-	async function deleteItem(id: string, type: 'folder' | 'file') {
+	async function deleteItem(id: string, type: "folder" | "file") {
 		try {
 			/* ------------------------------------------- file ------------------------------------------- */
-			if (type === 'file') {
+			if (type === "file") {
 				const response = await apiFetch(`/editor-api/delete-file/${id}`, {
-					method: 'DELETE',
-					credentials: 'include',
+					method: "DELETE",
+					credentials: "include",
 					headers: {
-						'Content-Type': ' application/json'
+						"Content-Type": " application/json"
 					}
 				});
 				const result = await response.json();
 				if (response.ok) {
 					removeItemFromTree(result[0].id);
 				} else {
-					throw new globalThis.Error('delete file request failed');
+					throw new globalThis.Error("delete file request failed");
 				}
 				/* ------------------------------------------- folder ------------------------------------------- */
-			} else if (type === 'folder') {
+			} else if (type === "folder") {
 				const response = await apiFetch(`/editor-api/delete-folder/${id}`, {
-					method: 'DELETE',
-					credentials: 'include',
+					method: "DELETE",
+					credentials: "include",
 					headers: {
-						'Content-Type': ' application/json'
+						"Content-Type": " application/json"
 					}
 				});
 				const result = await response.json();
 				if (response.ok) {
 					removeItemFromTree(result);
 				} else {
-					throw new globalThis.Error('delete folder request failed');
+					throw new globalThis.Error("delete folder request failed");
 				}
 			} else {
-				throw new globalThis.Error('item type doesnt match');
+				throw new globalThis.Error("item type doesnt match");
 			}
-			console.log('item deleted', contextTarget!.id);
+			console.log("item deleted", contextTarget!.id);
 			showDeleteConfirmModal = false;
 		} catch (error) {
-			errorModalMessage = 'delete item error\n' + error;
+			errorModalMessage = "delete item error\n" + error;
 			errorModalStatus = null;
 			errorModal = true;
 		}
@@ -683,7 +679,7 @@
 			// force svelte to relaod tree and run remove function
 			tree = [...filterTree(tree)];
 		} catch (error) {
-			errorModalMessage = 'could not remove item from tree\n' + error;
+			errorModalMessage = "could not remove item from tree\n" + error;
 			errorModalStatus = null;
 			errorModal = true;
 		}
@@ -693,19 +689,19 @@
 	async function saveFile() {
 		if (!activeFile) return; // if no file is selected
 		isSaving = true;
-		console.log('-------------------------------------------------');
-		console.log('Saved:', activeFile.name);
+		console.log("-------------------------------------------------");
+		console.log("Saved:", activeFile.name);
 		console.log(activeFile.content);
-		console.log('-------------------------------------------------');
+		console.log("-------------------------------------------------");
 		const fileContent = activeFile.content;
 		const fileId = activeFile.id;
 
 		try {
 			const response = await apiFetch(`/editor-api/save-file-content/${fileId}`, {
-				method: 'PUT',
-				credentials: 'include',
+				method: "PUT",
+				credentials: "include",
 				headers: {
-					'Content-Type': 'text/plain'
+					"Content-Type": "text/plain"
 				},
 				body: fileContent
 			});
@@ -730,13 +726,13 @@
 	}
 
 	/* ------------------------------------------------------------------------ MOVE ITEM ------------------------------------------------------------------------*/
-	async function moveItem(targetId: string | null = null, direction: 'up' | 'down') {
+	async function moveItem(targetId: string | null = null, direction: "up" | "down") {
 		try {
-			console.log('target id:', targetId);
-			console.log('direction:', direction);
+			console.log("target id:", targetId);
+			console.log("direction:", direction);
 			// recursivly searches for the id in the tree and if found return the whole array in which the id is (with this it also returns its siblings)
-			// search in own depth then in the children of folders and so on	
-			const findInTree = (items: TreeItem[]): { item: TreeItem, siblings: TreeItem[] } | null => {
+			// search in own depth then in the children of folders and so on
+			const findInTree = (items: TreeItem[]): { item: TreeItem; siblings: TreeItem[] } | null => {
 				for (const node of items) {
 					if (node.id === targetId) return { item: node, siblings: items };
 					if (node.children) {
@@ -746,69 +742,67 @@
 				}
 				return null;
 			};
-			
+
 			// run the function and then look for error and assigne item and siblings
 			const context = findInTree(tree);
-			if (!context) throw new globalThis.Error('item and its siblings couldnt be found in the tree');
-			
+			if (!context) throw new globalThis.Error("item and its siblings couldnt be found in the tree");
+
 			const { item, siblings } = context;
-			
+
 			// create siblings array with only items with the same type
-			const sameTypeSiblings: TreeItem[] = siblings
-			.filter(s => s.type === item.type)
-			.sort(sortItemsByTypeAndOrder);
-			
+			const sameTypeSiblings: TreeItem[] = siblings.filter((s) => s.type === item.type).sort(sortItemsByTypeAndOrder);
+
 			// search for neighbour
-			const currentIndex = sameTypeSiblings.findIndex(s => s.id === targetId);
-	
+			const currentIndex = sameTypeSiblings.findIndex((s) => s.id === targetId);
+
 			// check if item is already at the very top or bottom
-			if (direction === 'up' && currentIndex === 0) {
+			if (direction === "up" && currentIndex === 0) {
 				console.warn(`${item.name} is already at the very top`);
 				return;
 			}
-			if (direction === 'down' && currentIndex === sameTypeSiblings.length - 1) {
+			if (direction === "down" && currentIndex === sameTypeSiblings.length - 1) {
 				console.warn(`${item.name} is already at the very bottom`);
 				return;
 			}
-			
+
 			// determine wheter the item above or below is the item the target should swap with
 			let neighborIndex;
-			if (direction === 'up') {
-			  neighborIndex = currentIndex - 1;
+			if (direction === "up") {
+				neighborIndex = currentIndex - 1;
 			} else {
-			  neighborIndex = currentIndex + 1;
+				neighborIndex = currentIndex + 1;
 			}
 			const neighbor = sameTypeSiblings[neighborIndex];
-	
+
 			// store values
 			const oldItemOrder = item.sort_order;
 			const oldNeighborOrder = neighbor.sort_order;
-			
+
 			// api call the data changes/ updates in backend too
-  	  const response = await apiFetch('http://localhost:3000/editor-api/swap-sort-order', {
-  	    method: 'POST',
-  	    headers: {
-						'Content-Type': ' application/json'
-					},
-  	    body: JSON.stringify({
-  	      type: item.type,
-  	      updates: [
-  	        { id: item.id, sort_order: item.sort_order },
-  	        { id: neighbor.id, sort_order: neighbor.sort_order }
-  	      ]
-  	    })
-  	  });
+			const response = await apiFetch("http://localhost:3000/editor-api/swap-sort-order", {
+				method: "POST",
+				headers: {
+					"Content-Type": " application/json"
+				},
+				body: JSON.stringify({
+					type: item.type,
+					updates: [
+						{ id: item.id, sort_order: item.sort_order },
+						{ id: neighbor.id, sort_order: neighbor.sort_order }
+					]
+				})
+			});
 			if (response.ok) {
 				// updates sort_order and therefore updates the tree in sidepanel
 				item.sort_order = oldNeighborOrder;
 				neighbor.sort_order = oldItemOrder;
 			} else throw new globalThis.Error("swap sor_order api request failed");
-  	} catch (error) {
-  	  console.log(error);
+		} catch (error) {
+			console.log(error);
 			errorModal = true;
-			errorModalMessage = "swap sor_order failed";
+			((errorModalMessage = "swap sor_order failed"), error);
 			errorModalStatus = null;
-  	}
+		}
 	}
 
 	let splitPercent = $state(50);
@@ -832,7 +826,7 @@
 		isDragging = false;
 	}
 
-	let processedContent = $derived(activeFile?.content?.replace(/\n/g, '  \n') || '');
+	let processedContent = $derived(activeFile?.content?.replace(/\n/g, "  \n") || "");
 
 	function focusElement(node: HTMLElement) {
 		node.focus();
@@ -850,6 +844,17 @@
 
 		// Add any other popups here
 	}
+	async function handleKeyDown(event: KeyboardEvent) {
+		const isSaveShortcut = (event.ctrlKey || event.metaKey) && event.key === "s";
+		if (isSaveShortcut) {
+			if (!activeFile) {
+				console.log("No file open to save.");
+				return; 
+			}
+			event.preventDefault();
+			await saveFile();
+		}
+	}
 </script>
 
 <svelte:window
@@ -860,9 +865,10 @@
 	onmousemove={onMouseMove}
 	onmouseup={stopDragging}
 	onkeydown={(e) => {
-		if (e.key === 'Escape') {
+		if (e.key === "Escape") {
 			closeAllPopups();
 		}
+		handleKeyDown(e);
 	}}
 />
 
@@ -884,12 +890,8 @@
 		<div class="sidebar-footer">
 			{#if showChoiceMenu}
 				<div class="choice-popup">
-					<button class="choice-popup-new-file" onclick={() => triggerAction('file', null)}
-						>📄 File</button
-					>
-					<button class="choice-popup-new-folder" onclick={() => triggerAction('folder', null)}
-						>📁 Folder</button
-					>
+					<button class="choice-popup-new-file" onclick={() => triggerAction("file", null)}>📄 File</button>
+					<button class="choice-popup-new-folder" onclick={() => triggerAction("folder", null)}>📁 Folder</button>
 				</div>
 			{/if}
 			<button
@@ -906,24 +908,17 @@
 	<main class="main-content">
 		<header class="top-bar">
 			<button class="toggle-btn" onclick={() => (sidebarOpen = !sidebarOpen)}>
-				{sidebarOpen ? '«' : '»'}
+				{sidebarOpen ? "«" : "»"}
 			</button>
-			<div class="path">~/ {activeFile?.name || 'scratchpad'}</div>
+			<div class="path">~/ {activeFile?.name || "scratchpad"}</div>
 			<div class="mode-toggles">
-				<button
-					class="btn-editor"
-					class:active={viewMode === 'editor'}
-					onclick={() => (viewMode = 'editor')}>Editor</button
+				<button class="btn-editor" class:active={viewMode === "editor"} onclick={() => (viewMode = "editor")}
+					>Editor</button
 				>
-				<button
-					class="btn-split"
-					class:active={viewMode === 'split'}
-					onclick={() => (viewMode = 'split')}>Split</button
+				<button class="btn-split" class:active={viewMode === "split"} onclick={() => (viewMode = "split")}>Split</button
 				>
-				<button
-					class="btn-preview"
-					class:active={viewMode === 'preview'}
-					onclick={() => (viewMode = 'preview')}>Preview</button
+				<button class="btn-preview" class:active={viewMode === "preview"} onclick={() => (viewMode = "preview")}
+					>Preview</button
 				>
 			</div>
 			<button class="save-btn" class:saving={isSaving} onclick={saveFile}>
@@ -942,15 +937,12 @@
 					<p>Select a file from the sidebar or create a new one to begin.</p>
 				</div>
 			{:else}
-				{#if viewMode !== 'preview'}
-					<div
-						class="panel editor"
-						style:width={viewMode === 'split' ? `${splitPercent}%` : '100%'}
-					>
+				{#if viewMode !== "preview"}
+					<div class="panel editor" style:width={viewMode === "split" ? `${splitPercent}%` : "100%"}>
 						<textarea bind:value={activeFile.content} spellcheck="false"></textarea>
 					</div>
 				{/if}
-				{#if viewMode === 'split'}
+				{#if viewMode === "split"}
 					<div
 						role="slider"
 						aria-label="Resize panels"
@@ -962,19 +954,19 @@
 						class:is-dragging={isDragging}
 						onmousedown={startDragging}
 						onkeydown={(e) => {
-							if (e.key === 'ArrowLeft') splitPercent = Math.max(10, splitPercent - 1);
-							if (e.key === 'ArrowRight') splitPercent = Math.min(90, splitPercent + 1);
+							if (e.key === "ArrowLeft") splitPercent = Math.max(10, splitPercent - 1);
+							if (e.key === "ArrowRight") splitPercent = Math.min(90, splitPercent + 1);
 						}}
 					>
 						<div class="line"></div>
 					</div>
 				{/if}
-				{#if viewMode !== 'editor'}
+				{#if viewMode !== "editor"}
 					<div
 						class="panel preview"
-						class:split-view={viewMode === 'split'}
-						class:full-view={viewMode === 'preview'}
-						style:width={viewMode === 'split' ? `${100 - splitPercent}%` : '100%'}
+						class:split-view={viewMode === "split"}
+						class:full-view={viewMode === "preview"}
+						style:width={viewMode === "split" ? `${100 - splitPercent}%` : "100%"}
 					>
 						<div class="preview-inner">
 							<SvelteMarkdown source={processedContent} options={{ breaks: true, gfm: true }} />
@@ -990,25 +982,27 @@
 	<div class="context-menu" style:top="{menuPos.y}px" style:left="{menuPos.x}px">
 		{#if contextTarget}
 			{@const targetItem = contextTarget}
-			<button onclick={() => triggerAction('rename')}>✎ Rename</button>
-			{#if contextTarget.type === 'folder'}
-				<button onclick={() => triggerAction('file', targetItem.id)}>📄 New Sub-file</button>
-				<button onclick={() => triggerAction('folder', targetItem.id)}>📁 New Sub-folder</button>
+			<button onclick={() => triggerAction("rename")}>✎ Rename</button>
+			{#if contextTarget.type === "folder"}
+				<button onclick={() => triggerAction("file", targetItem.id)}>📄 New Sub-file</button>
+				<button onclick={() => triggerAction("folder", targetItem.id)}>📁 New Sub-folder</button>
 			{/if}
-			<hr /> <!-- this is for the border above the two move buttons -->
-			<button class="menu-item" onclick={() => moveItem(targetItem.id, 'up')}>
-  			<span class="shortcut">▲</span>
-  			<span>Move Up</span>
+			<hr />
+			<!-- this is for the border above the two move buttons -->
+			<button class="menu-item" onclick={() => moveItem(targetItem.id, "up")}>
+				<span class="shortcut">▲</span>
+				<span>Move Up</span>
 			</button>
-			<button class="menu-item" onclick={() => moveItem(targetItem.id, 'down')}>
-  			<span class="shortcut">▼</span>
-  			<span>Move Down</span>
+			<button class="menu-item" onclick={() => moveItem(targetItem.id, "down")}>
+				<span class="shortcut">▼</span>
+				<span>Move Down</span>
 			</button>
-			<hr /> <!-- this is for the border above the delete -->
-			<button class="danger" onclick={() => triggerAction('delete', targetItem.id)}>✕ Delete</button>
+			<hr />
+			<!-- this is for the border above the delete -->
+			<button class="danger" onclick={() => triggerAction("delete", targetItem.id)}>✕ Delete</button>
 		{:else}
-			<button onclick={() => triggerAction('file', null)}>📄 New File</button>
-			<button onclick={() => triggerAction('folder', null)}>📁 New Folder</button>
+			<button onclick={() => triggerAction("file", null)}>📄 New File</button>
+			<button onclick={() => triggerAction("folder", null)}>📁 New Folder</button>
 		{/if}
 	</div>
 {/if}
@@ -1017,11 +1011,7 @@
 	<div class="modal-overlay">
 		<div class="modal">
 			<h3>{modalAction.toUpperCase()} NAME</h3>
-			<input
-				bind:value={modalInput}
-				use:focusElement
-				onkeydown={(e) => e.key === 'Enter' && confirmModal()}
-			/>
+			<input bind:value={modalInput} use:focusElement onkeydown={(e) => e.key === "Enter" && confirmModal()} />
 			<div class="modal-btns">
 				<button onclick={() => (showNamingModal = false)}>CANCEL</button>
 				<button class="confirm" onclick={confirmModal}>CONFIRM</button>
@@ -1067,7 +1057,7 @@
 		class:active={activeFile?.id === item.id}
 		onclick={(e) => {
 			e.stopPropagation();
-			if (item.type === 'folder') {
+			if (item.type === "folder") {
 				item.expanded = !item.expanded;
 			} else {
 				// maybe put logic here because this the very first code it would trigger after click on file in sidepanel
@@ -1077,16 +1067,16 @@
 		oncontextmenu={(e) => openSidebarMenu(e, item)}
 	>
 		<span class="tree-icon">
-      {#if item.type === 'folder'}
-        {item.expanded ? '▼' : '▶'} 📁
-      {:else}
-        📄
-      {/if}
-    </span>
+			{#if item.type === "folder"}
+				{item.expanded ? "▼" : "▶"} 📁
+			{:else}
+				📄
+			{/if}
+		</span>
 		<span class="tree-label">{item.name}</span>
 	</button>
 
-	{#if item.type === 'folder' && item.expanded && item.children}
+	{#if item.type === "folder" && item.expanded && item.children}
 		{#each item.children as child (child.id)}
 			{@render treeNode(child, level + 1)}
 		{/each}
@@ -1112,7 +1102,7 @@
 		height: 100%;
 		background: #0e0e10;
 		color: #e8e6e0;
-		font-family: 'JetBrains Mono', monospace;
+		font-family: "JetBrains Mono", monospace;
 		overflow: hidden;
 	}
 	.sidebar {
@@ -1286,7 +1276,7 @@
 		padding: 30px;
 		resize: none;
 		outline: none;
-		font-family: 'JetBrains Mono', monospace;
+		font-family: "JetBrains Mono", monospace;
 		font-size: 13px;
 		line-height: 1.8;
 		overflow-y: auto;
@@ -1432,7 +1422,7 @@
 		opacity: 0.5;
 	}
 	.welcome-screen h2 {
-		font-family: 'Syne', sans-serif;
+		font-family: "Syne", sans-serif;
 		font-size: 18px;
 		letter-spacing: 2px;
 		text-transform: uppercase;
@@ -1469,7 +1459,7 @@
 	}
 	.modal-btns button {
 		padding: 8px 16px;
-		font-family: 'JetBrains Mono', monospace;
+		font-family: "JetBrains Mono", monospace;
 		font-size: 11px;
 		font-weight: 600;
 		cursor: pointer;
@@ -1496,7 +1486,7 @@
 	}
 	.modal h3 {
 		margin: 0 0 20px 0;
-		font-family: 'JetBrains Mono', monospace;
+		font-family: "JetBrains Mono", monospace;
 		font-size: 10px;
 		font-weight: 800;
 		color: #e8a020;
@@ -1507,7 +1497,7 @@
 		gap: 10px;
 	}
 	.modal h3::after {
-		content: '';
+		content: "";
 		flex: 1;
 		height: 1px;
 		background: rgba(232, 160, 32, 0.2);
@@ -1520,7 +1510,7 @@
 		color: #efefef;
 		padding: 12px;
 		outline: none;
-		font-family: 'JetBrains Mono', monospace;
+		font-family: "JetBrains Mono", monospace;
 		font-size: 13px;
 		margin-bottom: 25px;
 		transition: border-color 0.2s;
@@ -1539,7 +1529,7 @@
 	}
 	.delete-confirm-modal h3 {
 		margin-top: 0px;
-		font-family: 'JetBrains Mono', monospace;
+		font-family: "JetBrains Mono", monospace;
 	}
 	/*-------------------------------- error Modal --------------------------------*/
 	.error-modal {
@@ -1550,7 +1540,7 @@
 		min-width: 20%;
 		display: flex;
 		flex-direction: column;
-		font-family: 'JetBrains Mono', monospace;
+		font-family: "JetBrains Mono", monospace;
 	}
 	.error-modal h3 {
 		margin-top: 0px;
@@ -1570,7 +1560,7 @@
 		justify-content: center;
 	}
 	.dot-loader {
-		font-family: 'JetBrains Mono', monospace;
+		font-family: "JetBrains Mono", monospace;
 		color: #808080;
 		position: absolute;
 		left: 50%;
@@ -1579,26 +1569,16 @@
 		font-weight: bold;
 	}
 	.dot-loader::after {
-		content: '';
+		content: "";
 		position: absolute;
 		width: 1.5em;
 		text-align: left;
 		animation: dots 1.5s steps(4, end) infinite;
 	}
 	@keyframes dots {
-		0%,
-		20% {
-			content: '.';
-		}
-		40% {
-			content: '..';
-		}
-		60% {
-			content: '...';
-		}
-		80%,
-		100% {
-			content: '';
-		}
+		0%, 20% {	content: "."; }
+		40% {	content: ".."; }
+		60% {	content: "..."; }
+		80%, 100% {	content: ""; }
 	}
 </style>

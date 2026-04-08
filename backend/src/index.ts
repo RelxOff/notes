@@ -38,11 +38,12 @@ app.use(
     credentials: true,
     allowedHeaders: ["Content-Type", "Authorization"],
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    exposedHeaders: ["Retry-After", "RateLimit-Reset", "X-RateLimit-Reset"], // add headers for 429 status
   }),
 );
 
 //auth
-app.use(cookieParser()); // with this so i can access req.cookie.token in backend
+app.use(cookieParser()); // this is so i can access req.cookie.token in backend
 
 // so every user is seen as individuall users
 app.set("trust proxy", 1);
@@ -58,11 +59,23 @@ app.get("/", (req: Request, res: Response) => {
 // global rate limiter so the user cant spam and 10 requests per minute is plenty
 const globalLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute 60 * 1000ms = 1 minute
-  max: 10, // limit each IP to 10 requests per windowMs --> 1 minute
+  max: 15, // limit each IP to 15 requests per windowMs --> 1 minute
   message:
     "too many save requests, please wait a moment. STOP SPAMMING!!!!!!!!!!!!!!",
   standardHeaders: true,
   legacyHeaders: false,
+  // ensures retry-after is in seconds and tells how many left
+  handler: (req: any, res: Response) => {
+    // get current time
+    const now = Date.now();
+    // get the time when the rate limit resets
+    const resetTime = req.rateLimit.resetTime.getTime();
+    // calculate how many seconds left
+    const secondsLeft = Math.ceil((resetTime - now) / 1000);
+    // set header with seconds left
+    res.set("Retry-After", String(secondsLeft));
+    res.status(429).send(`too many requests: reset in ${secondsLeft}s.`);
+  },
 });
 
 app.use(globalLimiter);

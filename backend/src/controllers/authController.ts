@@ -1,8 +1,7 @@
 import { type Request, type Response } from "express";
 import jwt from "jsonwebtoken";
 import { authService } from "../services/authService.js";
-//import * as dotenv from 'dotenv';
-//dotenv.config();
+import { type AuthenticatedRequest } from "../interfaces/interface.js";
 
 // secret to variable + existance check
 const JWT_SECRET = process.env.PRIVATE_JWT_SECRET as string;
@@ -98,4 +97,24 @@ export const logout = (req: Request, res: Response) => {
     secure: true,
   });
   return res.status(200).json({ message: "logout successful" });
+};
+
+export const verifyUser = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    if (!req.user) throw new Error("req.user undefined");
+    const result = await authService.getVerificationDetails(
+      req.user.userId,
+      req.user.email,
+    );
+
+    // idk what to return for now only username ig
+    return res.status(200).json({
+      authenticated: true,
+      username: result.user.username,
+      email: result.user.email,
+    });
+  } catch (error) {
+    console.log(error);
+    return res.status(401).json({ error: "Verification failed" });
+  }
 };
