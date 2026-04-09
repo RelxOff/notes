@@ -2,5 +2,7 @@
 2. im Backend alle Zugriffe auf Filemanager Storage (supabase) zu "Filemanager/date.txt" ändern, da Datein für den Editor dazukommen, welche in "editor/datei.md" gespeichert werden
 3. irgendwann mal deployen
 4. im editor backend checken ob ein item schon existiert in dem folder also duplikate ja aber nicht im gleichen folder checken ob das schon gemacht ist (checken ob ein item mit gleichem namen in der gleichen path depth schon existiert)
-5. routing für den editor machen aber nur für die dateien da man nur dateien öffnen kann und keine ordner also dass man mit einem link zu einer datei direkt die datei offen hat wenn man den link öffnet
-6. muss ich beim choice menu wenn man rechts click auf sidepanel macht wirklich immer confirm modal oder triggeraction machen kann ich nicht direkt die passende funktion callen
+5. ~~routing für den editor machen aber nur für die dateien da man nur dateien öffnen kann und keine ordner also dass man mit einem link zu einer datei direkt die datei offen hat wenn man den link öffnet~~
+6. ~~muss ich beim choice menu wenn man rechts click auf sidepanel macht wirklich immer confirm modal oder triggeraction machen kann ich nicht direkt die passende funktion callen~~
+7. download button hinzufügen womit man die markdown datei herunterladen kann am besten ein butten links neben editor wo man den view wechseln kann
+8. für die dateien in supabase noch urls generieren lassen damit man die referenzieren kann in den markdown files
