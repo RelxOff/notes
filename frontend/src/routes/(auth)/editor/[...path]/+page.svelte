@@ -1005,8 +1005,8 @@
 			{:else if tree.length === 0}
 				<p>No files found.</p>
 			{:else}
-				{#each sortedTree as item (item.id)}
-					{@render treeNode(item, 0)}
+				{#each sortedTree as item, i (item.id)}
+					{@render treeNode(item, [], i === sortedTree.length - 1)}
 				{/each}
 			{/if}
 		</div>
@@ -1172,11 +1172,10 @@
 {/if}
 <!-- ------------------- tree side panel ------------------- -->
 
-{#snippet treeNode(item: TreeItem, level: number)}
+{#snippet treeNode(item: TreeItem, parents: boolean[] = [], isLast = false)}
 	<button
 		type="button"
 		class="tree-row"
-		style:padding-left="{level * 12 + 15}px"
 		class:active={activeFile?.id === item.id}
 		onclick={(e) => {
 			e.stopPropagation();
@@ -1189,6 +1188,17 @@
 		}}
 		oncontextmenu={(e) => openSidebarMenu(e, item)}
 	>
+<span class="tree-structure" class:indent-guide={parents.length > 0}>
+      {#each parents as isParentLast, i}
+        {#if i > 0} 
+          <span class="guide-char">{isParentLast ? '  ' : '│'}</span>
+        {/if}
+      {/each}
+      
+      {#if parents.length > 0}
+        <span class="guide-char">{isLast ? '└─' : '├─'}</span>
+      {/if}
+    </span>
 		<span class="tree-icon">
 			{#if item.type === "folder"}
 				{item.expanded ? "▼" : "▶"} 📁
@@ -1200,8 +1210,14 @@
 	</button>
 
 	{#if item.type === "folder" && item.expanded && item.children}
-		{#each item.children as child (child.id)}
-			{@render treeNode(child, level + 1)}
+		{#each item.children as child, i (child.id)}
+			{@render treeNode(
+				child, 
+      /* Only add to the parents array if we aren't at the root, 
+         or adjust the array to skip the root's 'virtual' line */
+      [...parents, isLast], 
+      i === item.children.length - 1
+				)}
 		{/each}
 	{/if}
 {/snippet}
@@ -1243,16 +1259,13 @@
 	.tree-container {
 		flex: 1;
 		overflow-y: auto;
-		padding-top: 10px;
+		display: grid;
 	}
 	.tree-row {
-		width: 100%;
 		background: transparent;
 		border: none;
 		text-align: left;
 		font-family: inherit;
-		display: flex;
-		align-items: center;
 		cursor: pointer;
 		outline: none;
 		height: 32px;
@@ -1262,6 +1275,12 @@
 		border-left: 2px solid transparent;
 		border-top: 1px solid #808080;
 		border-bottom: 1px solid #808080;
+		padding-left: 0px;
+		display: flex;
+		align-items: center;
+		white-space: nowrap;
+		min-width: 100%;
+		width: max-content;
 	}
 	.tree-container button + button {
 		border-top: none;
@@ -1274,6 +1293,31 @@
 		color: #e8a020;
 		background: rgba(232, 160, 32, 0.05);
 		border-left-color: #e8a020;
+	}
+	.tree-structure {
+	  font-family: monospace;
+	  color: #666;
+	  margin-right: 4px;
+	  white-space: pre;
+	  user-select: none;
+		display: flex;
+	}
+	.tree-structure.indent-guide {
+	  margin-left: 12px; 
+	}
+	.guide-char {
+	  display: inline-block;
+		width: 0;
+	  flex-shrink: 0;
+		text-align: center;
+		margin-right: 19px;
+
+	}
+	.guide-char + .guide-char {
+	  margin-right: 19px;
+	}
+	.tree-structure .guide-char:last-child {
+	  margin-right: 8px;
 	}
 	.sidebar-footer {
 		padding: 15px;
