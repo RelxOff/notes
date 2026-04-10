@@ -968,10 +968,44 @@
 	}
 
 	/* ------------------------------------------------------------------------ DOWNLOAD ITEM ------------------------------------------------------------------------*/
-	function downloadItem() {
-    if (!activeFile) return;
-    console.log("Download Item ID:", activeFile.id);
-    // You can add your actual download logic here later
+	async function downloadItem() {
+		try {
+			if (!activeFile) return;
+			const id = activeFile.id;
+			console.log("Download Item ID:", activeFile.id);
+			if (id) {
+				const response = await apiFetch(`http://localhost:3000/editor-api/download/${id}`, {
+					method: "GET",
+					credentials: "include"
+				});
+				const result = await response.json();
+				if (response.ok) {
+					const signedUrl = result.signedUrl;
+					// get data/ metadata from the the file (it calls the supabase server for this)
+          const fileResponse = await fetch(signedUrl);
+          const blob = await fileResponse.blob();
+          // creates the a link to the blob for download
+          const url = window.URL.createObjectURL(blob);
+					// a is the html object which opens the link 
+					// it creates a html object a with the link as href
+          const link = document.createElement('a');
+          link.href = url;
+          // define the name
+          link.setAttribute('download', `${activeFile.name}.md`);
+          // call the link to download
+          document.body.appendChild(link);
+          link.click();
+          // cleanup
+          document.body.removeChild(link);
+          window.URL.revokeObjectURL(url);
+				} else throw new Error("couldnt get download url file");
+			} else throw new Error("couldnt get item");
+			
+		} catch (error) {
+			errorModalMessage = "md file download failed: "+ error;
+			errorModalStatus = null;
+			errorModal = true;
+		}
 	}
 
 	// runs on initial page load (onMount) and onChange when a variable(rune) or store refrenced inside is changed
