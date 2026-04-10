@@ -3,8 +3,9 @@
 	import { apiFetch } from "$lib";
 	import { onMount } from "svelte";
 	import { page } from '$app/state';
-	import { pushState } from "$app/navigation";
+	import { pushState, replaceState } from "$app/navigation";
 	import { goto } from '$app/navigation';
+	import { invalidateAll } from '$app/navigation';
 	// ----------------------------------- types -----------------------------------
 	type ItemType = "file" | "folder";
 	// ----------------------------------- interfaces -----------------------------------
@@ -603,6 +604,17 @@
 				console.log(result[0]);
 				if (response.ok) {
 					renameItemInTree(result[0].id, result[0].name);
+					if(activeFile && activeFile.id === id){
+						activeFile.name = result[0].name;
+						const newPath = getPathByUuid(id);
+						if (newPath) {
+              // updates the url and the ignoreNextUrlChange is so the router doenst think it should do something because it doesnt have to do anything
+							ignoreNextUrlChange = true;
+							replaceState(`/editor/${newPath}`, {});
+							// this will show a warning and i think it deletes the history so you cant use the buttons then
+							// history.replaceState({}, '', `/editor/${newPath}`);
+            }
+					}
 				} else {
 					throw new globalThis.Error("delete file request failed");
 				}
@@ -839,11 +851,15 @@
 					]
 				})
 			});
+			console.log("---------------------------------");
+			console.log(response);
 			if (response.ok) {
 				// updates sort_order and therefore updates the tree in sidepanel
 				item.sort_order = oldNeighborOrder;
 				neighbor.sort_order = oldItemOrder;
-			} else throw new globalThis.Error("swap sor_order api request failed");
+				tree = [...tree];
+				siblings.sort(sortItemsByTypeAndOrder);
+							} else throw new globalThis.Error("swap sor_order api request failed");
 		} catch (error) {
 			console.log(error);
 			errorModal = true;
@@ -1171,9 +1187,8 @@
 	</div>
 {/if}
 <!-- ------------------- tree side panel ------------------- -->
-
 {#snippet treeNode(item: TreeItem, parents: boolean[] = [], isLast = false)}
-	<button
+<button
 		type="button"
 		class="tree-row"
 		class:active={activeFile?.id === item.id}
@@ -1188,7 +1203,8 @@
 		}}
 		oncontextmenu={(e) => openSidebarMenu(e, item)}
 	>
-<span class="tree-structure" class:indent-guide={parents.length > 0}>
+		<!-- ------------------- for tree ascii character logic ------------------- -->
+		<span class="tree-structure" class:indent-guide={parents.length > 0}>
       {#each parents as isParentLast, i}
         {#if i > 0} 
           <span class="guide-char">{isParentLast ? '  ' : '│'}</span>
