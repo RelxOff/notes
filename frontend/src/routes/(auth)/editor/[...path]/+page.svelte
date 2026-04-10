@@ -932,9 +932,7 @@
 			await saveFile();
 		}
 	}
-
 	function findItemByPath(pathParts: string[], itemName: string){
-
 		// define currentlevel
   	let currentLevel = tree; 
 
@@ -967,6 +965,13 @@
   	}
 
   	return finalFile || null;
+	}
+
+	/* ------------------------------------------------------------------------ DOWNLOAD ITEM ------------------------------------------------------------------------*/
+	function downloadItem() {
+    if (!activeFile) return;
+    console.log("Download Item ID:", activeFile.id);
+    // You can add your actual download logic here later
 	}
 
 	// runs on initial page load (onMount) and onChange when a variable(rune) or store refrenced inside is changed
@@ -1074,7 +1079,14 @@
 					>Preview</button
 				>
 			</div>
-			<button class="save-btn" class:saving={isSaving} onclick={saveFile}>
+			<button 
+        class="btn-download" 
+        disabled={!activeFile} 
+        onclick={downloadItem}
+    	>
+        Download
+    	</button>
+			<button class="save-btn" disabled={!activeFile} class:saving={isSaving} onclick={saveFile}>
 				{#if isSaving}
 					<span class="dot-loader">Saving</span>
 				{:else}
@@ -1417,7 +1429,8 @@
 	}
 	.btn-editor,
 	.btn-split,
-	.btn-preview {
+	.btn-preview,
+	.btn-download {
 		background: transparent;
 		border: none;
 		border-left: 1px solid #808080;
@@ -1425,6 +1438,27 @@
 		padding: 0 15px;
 		cursor: pointer;
 		font-size: 10px;
+	}
+	.btn-download{
+		height: 100%;
+		color: #cccccc;
+	}
+	.btn-editor:hover,
+	.btn-split:hover,
+	.btn-preview:hover,
+	.btn-download:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+	}
+	.btn-download:active:not(:disabled) {
+    background: #e8a020;
+    color: #000000;
+	}
+	.btn-download:disabled,
+	.save-btn:disabled {
+    color: #555555;
+    cursor: not-allowed;
+    opacity: 0.5;
 	}
 	.mode-toggles button.active {
 		background: #e8a020;
@@ -1443,8 +1477,6 @@
 		cursor: pointer;
 		font-size: 10px;
 		font-weight: bold;
-
-		/* 3. Center whatever is inside */
 		display: flex;
 		justify-content: center;
 		align-items: center;
