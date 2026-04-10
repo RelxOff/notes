@@ -994,7 +994,9 @@
 				console.log(item);
 				if(!item) throw new Error("file couldnt be found")
 				openFileContent(item); // idk why no await
-			}
+			} else {
+        activeFile = null; 
+      }
 		} catch (error) {
 			errorModalMessage = `initial page routing failed: ${error}`;
 			errorModalStatus = null;
