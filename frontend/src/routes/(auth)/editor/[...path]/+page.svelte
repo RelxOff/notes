@@ -357,6 +357,7 @@
 			pendingParentId = parentId; // its not for everyone the parent id and for rename and delete the value isnt even used
 			menuVisible = false;
 			showChoiceMenu = false;
+			modalInput = ""; // to ensure it has the correct name
 
 			switch (action) {
 				case "file":
@@ -369,6 +370,7 @@
 					break;
 				case "rename":
 					console.log("Action: Rename triggerAction");
+					modalInput = contextTarget!.name; // i know contexttarget exists because rename option is only available after clicking on a file
 					showNamingModal = true;
 					break;
 				case "delete":
@@ -634,6 +636,17 @@
 				console.log(result[0]);
 				if (response.ok) {
 					renameItemInTree(result[0].id, result[0].name);
+										if(activeFile && activeFile.id === id){
+						activeFile.name = result[0].name;
+						const newPath = getPathByUuid(id);
+						if (newPath) {
+              // updates the url and the ignoreNextUrlChange is so the router doenst think it should do something because it doesnt have to do anything
+							ignoreNextUrlChange = true;
+							replaceState(`/editor/${newPath}`, {});
+							// this will show a warning and i think it deletes the history so you cant use the buttons then
+							// history.replaceState({}, '', `/editor/${newPath}`);
+            }
+					}
 				} else {
 					throw new globalThis.Error("delete folder request failed");
 				}
@@ -645,6 +658,7 @@
 			errorModalMessage = "couldnt rename item \n" + error;
 			errorModalStatus = null;
 			errorModal = true;
+			modalInput = ""; // is this needed because idk if both are there and if you close the error if the naming modal is still there if yes then dont
 		}
 	}
 
