@@ -3,6 +3,7 @@ import { throwError } from "../../middlewares/errorHandler.js";
 import {
   createFileService,
   deleteFileService,
+  downloadFileService,
   getFileContentService,
   renameFileService,
   saveFileContentService,
@@ -156,5 +157,24 @@ export async function saveFileContent(req: Request, res: Response) {
         "md-fileController-saveFileContent | couldnt save MD file content: " +
           error,
       );
+  }
+}
+
+export async function downloadFile(req: Request, res: Response) {
+  try {
+    const id = req.params.id as string;
+    if (id.startsWith(":") || id === null)
+      throw new Error("id null or wrong domain input format");
+    if (!isValidUUID(id)) throw new Error("id is not a uuid");
+    const result = await downloadFileService(id);
+    if (result.error) throw new Error("md file download failed");
+    return res.status(200).json(result.data);
+  } catch (error) {
+    return throwError(
+      "md-fileController-getFileContent",
+      "couldnt get MD file content: " + error,
+      500,
+      res,
+    );
   }
 }

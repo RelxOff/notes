@@ -994,7 +994,7 @@
 				console.log(item);
 				if(!item) throw new Error("file couldnt be found")
 				openFileContent(item); // idk why no await
-			} else {
+			} else { // if you navigate with the arrows and the url ist editor/ the rawPath is undefined so active file needs to be null to show editor landing page
         activeFile = null; 
       }
 		} catch (error) {

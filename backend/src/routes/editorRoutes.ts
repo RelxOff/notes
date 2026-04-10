@@ -11,6 +11,7 @@ import {
 import {
   createFile,
   deleteFile,
+  downloadFile,
   getFileContent,
   renameFile,
   saveFileContent,
@@ -36,5 +37,6 @@ router.delete("/delete-file/:id", deleteFile);
 router.put("/rename-file/:id", renameFile);
 router.get("/get-file-content/:id", getFileContent);
 router.put("/save-file-content/:id", saveFileContent);
+router.get("/download/:id", downloadFile);
 
 export default router;

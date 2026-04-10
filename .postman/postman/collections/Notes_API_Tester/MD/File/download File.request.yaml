@@ -1,0 +1,10 @@
+$kind: http-request
+name: download File
+url: http://localhost:3000/editor-api/download/:id
+method: GET
+pathVariables:
+  id: 039cbd2b-0005-4edf-94ed-e25366e38c59
+body:
+  type: json
+  content: ""
+order: 2581

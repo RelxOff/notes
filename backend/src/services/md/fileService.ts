@@ -243,3 +243,28 @@ export async function saveFileContentService(id: string, newContent: string) {
     };
   }
 }
+
+export async function downloadFileService(id: string) {
+  try {
+    const folder = "MD";
+    const extension = ".md";
+    const fullPath = `${folder}/${id}${extension}`;
+    const downloadedFile = await supabase.storage
+      .from("FileStorage")
+      .createSignedUrl(fullPath, 60);
+    if (downloadedFile.error || !downloadedFile.data) {
+      return {
+        data: null,
+        error: "couldnt get file from bucket: " + downloadedFile.error.message,
+        status: 500,
+      };
+    }
+    return { data: downloadedFile.data, error: null, status: 200 };
+  } catch (error) {
+    return {
+      data: null,
+      error: "error downloading MD file: " + error,
+      status: 500,
+    };
+  }
+}
