@@ -286,8 +286,9 @@
 				}
 				const parentObject = api.getFile(parent);
 				if (file.file) {
+					console.log('%c upload file ', 'background: #FFFFFF; color: #0000FF; font-weight: bold;');
 					const formData = new FormData();
-					formData.append("parentFolder", parentObject.uuid ?? ""); // "" is null in backend i chekc if "" then null
+					formData.append("parentFolder", parentObject.uuid ?? ""); // "" is null in backend i check if "" then null
 					formData.append("files", file.file);
 					// SVAR does executes this api.intercept for every file is ulpoaded so technically upload file fetch doesnt need to accept arrays
 					// This is where you would use FormData to upload to your server
@@ -297,7 +298,6 @@
 						body: formData
 					});
 					const result = await response.json();
-					console.log(result);
 					if (response.ok) {
 						await loadFiles();
 						return false;

@@ -978,10 +978,23 @@
 					method: "GET",
 					credentials: "include"
 				});
-				const result = await response.json();
 				if (response.ok) {
-					const signedUrl = result.signedUrl;
+					const result = await response.json();
+					// create html object/ element a (<a> </a>)
+					let link = document.createElement('a');
+					// set the address of the element to the signed url
+    			link.href = result.signedUrl;
+					// makes the link/ element invisible to the user
+    			link.style.display = 'none';
+					// creates the object in the DOM so it is clickable via code
+    			document.body.appendChild(link);
+					// open link
+    			link.click();
+					// remove the object from the page structure so html is clean
+    			document.body.removeChild(link);
+					/* just for later ig
 					// get data/ metadata from the the file (it calls the supabase server for this)
+					const signedUrl = result.signedUrl;
           const fileResponse = await fetch(signedUrl);
           const blob = await fileResponse.blob();
           // creates the a link to the blob for download
@@ -998,6 +1011,7 @@
           // cleanup
           document.body.removeChild(link);
           window.URL.revokeObjectURL(url);
+					*/
 				} else throw new Error("couldnt get download url file");
 			} else throw new Error("couldnt get item");
 			

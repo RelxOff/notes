@@ -331,14 +331,15 @@ export async function uploadMultipleFilesService(
   try {
     const generatedFileId: string[] = [];
     const fileNameWithoutExt: string[] = [];
-
+    const fileNameWithExt: string[] = [];
     const filesToInsert: FileUploadData[] = [];
 
     for (const file of files) {
       generatedFileId.push(crypto.randomUUID());
-      fileNameWithoutExt.push(file.originalname);
+      fileNameWithoutExt.push(removeLastExtension(file.originalname));
+      fileNameWithExt.push(file.originalname);
     }
-    const newNames = await addCopyToName(fileNameWithoutExt, parentFolder);
+    const newNames = await addCopyToName(fileNameWithExt, parentFolder);
 
     if ("error" in newNames) {
       return {

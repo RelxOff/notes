@@ -5,6 +5,7 @@ import {
   renameFileService,
   //uploadFileService,
   uploadMultipleFilesService,
+  removeLastExtension,
 } from "../../services/fm/fileService.js";
 import { isValidItemName } from "../../services/fm/otherService.js";
 
@@ -112,15 +113,18 @@ export async function uploadMultipleFiles(req: Request, res: Response) {
     // data from body is string when sent from frontend as form-data so convert it to json
     const files = req.files as Express.Multer.File[];
     for (const file of files) {
-      if (!isValidItemName(file.filename)) {
-        return {
-          error: "name is illegal",
-          status: 409,
-        };
+      const name = removeLastExtension(file.originalname);
+      if (!isValidItemName(name)) {
+        return throwError(
+          "fileController-uploadFile",
+          "name validation failed",
+          500,
+          res,
+        );
       }
     }
 
-    let parentFolder = req.body.parentFolder;
+    let parentFolder = req.body.parentFolder; //? test if i can add : string | null but it works as it should its only for reading purposes
     if (
       parentFolder === "null" ||
       parentFolder === "undefined" ||
@@ -132,7 +136,7 @@ export async function uploadMultipleFiles(req: Request, res: Response) {
       return throwError(
         "fileController-uploadFile",
         "No file uploaded",
-        400,
+        500,
         res,
       );
     }

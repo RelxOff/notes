@@ -246,12 +246,30 @@ export async function saveFileContentService(id: string, newContent: string) {
 
 export async function downloadFileService(id: string) {
   try {
+    const file = await supabase
+      .from("md_files")
+      .select("name")
+      .eq("id", id)
+      .single();
+    if (file.error || !file) {
+      return {
+        data: null,
+        error:
+          "couldnt get info from the downloaded file: " + file.error.message,
+        status: 500,
+      };
+    }
     const folder = "MD";
     const extension = ".md";
     const fullPath = `${folder}/${id}${extension}`;
+    //const path = `${folder}/${id}`;
+    const nameWithExt = `${file.data.name}.md`;
     const downloadedFile = await supabase.storage
       .from("FileStorage")
-      .createSignedUrl(fullPath, 60);
+      .createSignedUrl(fullPath, 60, {
+        //! you have to do full paht because i saved every file with its extension in the name
+        download: nameWithExt,
+      });
     if (downloadedFile.error || !downloadedFile.data) {
       return {
         data: null,
