@@ -82,6 +82,7 @@ export const login = async (req: Request, res: Response) => {
     return res.status(200).json({
       message: "login successful",
       user: { username: user.username, email: user.email },
+      role: `${user.role}`,
     });
   } catch (error) {
     console.error("login error: ", error);
@@ -112,6 +113,7 @@ export const verifyUser = async (req: AuthenticatedRequest, res: Response) => {
       authenticated: true,
       username: result.user.username,
       email: result.user.email,
+      role: result.user.role,
     });
   } catch (error) {
     console.log(error);

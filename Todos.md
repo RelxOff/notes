@@ -6,3 +6,4 @@
 6. ~~muss ich beim choice menu wenn man rechts click auf sidepanel macht wirklich immer confirm modal oder triggeraction machen kann ich nicht direkt die passende funktion callen~~
 7. download button hinzufügen womit man die markdown datei herunterladen kann am besten ein butten links neben editor wo man den view wechseln kann
 8. für die dateien in supabase noch urls generieren lassen damit man die referenzieren kann in den markdown files
+9. ein button neben download womit man einen shared link erstellen kann aber davor wird geschaut ob schon einer existiert falls ja bekommt man diesen

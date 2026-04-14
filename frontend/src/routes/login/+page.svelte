@@ -34,8 +34,12 @@
 			console.log(result);
 			if (response.ok) {
 				// simulate delay so everything is sync
-				await new Promise((resolve) => setTimeout(resolve, 1000));
-				goto('../');
+				if(result.role === "admin") {
+				goto('/admin');
+				} else {
+					await new Promise((resolve) => setTimeout(resolve, 1000));
+					goto('../');
+				}
 			} else {
 				throw new Error(result.message);
 			}

@@ -6,6 +6,7 @@ import express, {
 import routes from "./routes/routes";
 import authRoutes from "./routes/authRoutes";
 import editorRoutes from "./routes/editorRoutes";
+import adminPanelRoutes from "./routes/adminPanelRoutes";
 
 //import * as dotenv from 'dotenv';
 import { createClient } from "@supabase/supabase-js";
@@ -83,6 +84,7 @@ app.use(globalLimiter);
 app.use("/auth", authRoutes);
 app.use("/api", routes);
 app.use("/editor-api", editorRoutes);
+app.use("/admin", adminPanelRoutes);
 
 app.listen(PORT, () => {
   console.log(`Server is listening on port ${PORT}`);

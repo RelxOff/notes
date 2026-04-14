@@ -1,0 +1,347 @@
+<script lang="ts">
+	import { onMount } from "svelte";
+	import { apiFetch } from "$lib";
+
+	interface User {
+		id: string;
+		username: string;
+		email: string;
+		created_at: string;
+		role: "admin" | "edit" | "see";
+	}
+
+	let users = $state<User[]>([]);
+	let loading = $state(true);
+
+	let activeDropdownId = $state<string | null>(null);
+
+	onMount(() => {
+		const loadData = async () => {
+			try {
+				const response = await apiFetch("http://localhost:3000/admin/getUsers", {
+					method: "GET",
+					credentials: "include"
+				});
+				if (response.ok) {
+					users = await response.json();
+				}
+			} catch (error) {
+				console.error("Failed to fetch users:", error);
+			} finally {
+				loading = false;
+			}
+		};
+
+		loadData();
+
+		const closeMenu = () => {
+			activeDropdownId = null;
+		};
+
+		window.addEventListener("click", closeMenu);
+
+		return () => {
+			window.removeEventListener("click", closeMenu);
+		};
+	});
+
+	function toggleMenu(e: MouseEvent, id: string) {
+		e.stopPropagation();
+		activeDropdownId = activeDropdownId === id ? null : id;
+	}
+
+	async function handleRoleChange(userId: string, newRole: "edit" | "see") {
+		const user = users.find((u) => u.id === userId);
+		if (user) {
+			user.role = newRole;
+		}
+		console.log(`CHANGED_ROLE: User ID [${userId}] is now assigned role [${newRole}]`);
+		activeDropdownId = null;
+	}
+
+	async function deleteUser(userId: string) {
+		console.log(`delete ${userId}`);
+	}
+
+	function formatDate(dateStr: string) {
+		const d = new Date(dateStr);
+		return `${d.toLocaleDateString("de-DE")} — ${d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", hour12: false })}`;
+	}
+</script>
+
+<div class="admin-container">
+	<div class="header-section">
+		<h1>User Database</h1>
+		<div class="badge">SYSTEM_ACCESS_CONTROL</div>
+	</div>
+
+	{#if loading}
+		<div class="loading-state">
+			<div class="spinner"></div>
+			<span>ACCESSING_ENCRYPTED_RECORDS...</span>
+		</div>
+	{:else}
+		<div class="user-list">
+			<div class="list-header">
+				<span class="col">USERNAME</span>
+				<span class="col">EMAIL_ADDRESS</span>
+				<span class="col">JOIN_DATE</span>
+				<span class="col">PERMISSION_LEVEL</span>
+				<span class="col-actions">OPERATIONS</span>
+			</div>
+
+			{#each users as user, i}
+				<div class="user-row" class:last-row={i === users.length - 1}>
+					<div class="col user-identity">
+						<span class="avatar-icon">👤</span>
+						<span class="username">{user.username}</span>
+					</div>
+
+					<div class="col email-cell">
+						<span class="data-text">{user.email}</span>
+					</div>
+
+					<div class="col date-cell">
+						<span class="data-text">{formatDate(user.created_at)}</span>
+					</div>
+
+					<div class="col role-cell">
+						{#if user.role === "admin"}
+							<div class="admin-tag">
+								<span class="dot"></span> ADMIN_LEVEL
+							</div>
+						{:else}
+							<div class="custom-select-container">
+								<input type="hidden" name="role_{user.id}" id="role_{user.id}" value={user.role} />
+
+								<button type="button" class="select-trigger" onclick={(e) => toggleMenu(e, user.id)}>
+									{user.role.toUpperCase()}
+									<span class="chevron" class:rotated={activeDropdownId === user.id}>▾</span>
+								</button>
+
+								{#if activeDropdownId === user.id}
+									<div class="select-menu">
+										<button type="button" class="menu-item" onclick={() => handleRoleChange(user.id, "edit")}>
+											EDIT
+										</button>
+										<button type="button" class="menu-item" onclick={() => handleRoleChange(user.id, "see")}>
+											SEE
+										</button>
+									</div>
+								{/if}
+							</div>
+						{/if}
+					</div>
+
+					<div class="col-actions">
+						{#if user.role !== "admin"}
+							<button type="button" class="delete-btn" onclick={() => deleteUser(user.id)}> DELETE USER </button>
+						{/if}
+					</div>
+				</div>
+			{/each}
+		</div>
+	{/if}
+</div>
+
+<style>
+	:global(body) {
+		background-color: #0a0a0a;
+		margin: 0;
+	}
+	.admin-container {
+		font-family: "JetBrains Mono", monospace;
+		color: #e0e0e0;
+		padding: 40px;
+		max-width: 1200px;
+		margin: 0 auto;
+	}
+	.header-section {
+		display: flex;
+		align-items: center;
+		gap: 20px;
+		margin-bottom: 40px;
+		border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+		padding-bottom: 20px;
+	}
+	h1 {
+		font-size: 1.5rem;
+		font-weight: 500;
+		margin: 0;
+		letter-spacing: -1px;
+	}
+	.badge {
+		font-size: 0.65rem;
+		background: rgba(255, 170, 0, 0.1);
+		color: #ffaa00;
+		padding: 4px 8px;
+		border: 1px solid rgba(255, 170, 0, 0.3);
+		border-radius: 4px;
+	}
+	.list-header {
+		display: grid;
+		grid-template-columns: 1.2fr 1.5fr 1.2fr 1fr 150px;
+		padding: 15px 25px 15px 27px;
+		background: rgba(255, 255, 255, 0.04);
+		border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+		font-size: 0.7rem;
+		color: #aaa;
+		letter-spacing: 1px;
+		font-weight: bold;
+	}
+	.user-list {
+		background: rgba(255, 255, 255, 0.02);
+		border: 1px solid rgba(255, 255, 255, 0.08);
+		border-radius: 12px;
+		overflow: hidden;
+		display: flex;
+		flex-direction: column;
+	}
+	.user-row {
+		display: grid;
+		grid-template-columns: 1.2fr 1.5fr 1.2fr 1fr 150px;
+		padding: 20px 25px;
+		align-items: center;
+		border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+		border-left: 2px solid transparent;
+		transition: all 0.2s ease;
+		background: transparent;
+	}
+	.last-row {
+		border-bottom: none;
+	}
+	.user-row:hover {
+		background: rgba(255, 255, 255, 0.04);
+		border-left-color: #ffaa00;
+	}
+	/* idk how i feel about this 
+  this is so the hover also has a round edge on the last user-row (user object displayed)*/
+	.last-row:hover {
+		border-bottom-left-radius: 12px;
+	}
+	.username {
+		color: #fff;
+		font-weight: 600;
+		font-size: 0.95rem;
+	}
+	.data-text {
+		color: #cecece;
+		font-size: 0.85rem;
+	}
+	.custom-select-container {
+		position: relative;
+		width: 120px;
+	}
+	.select-trigger {
+		width: 100%;
+		background: #161618;
+		color: #efefef;
+		border: 1px solid rgba(255, 255, 255, 0.15);
+		padding: 8px 12px;
+		font-family: inherit;
+		font-size: 0.8rem;
+		border-radius: 6px;
+		cursor: pointer;
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		transition: border-color 0.2s;
+	}
+	.select-trigger:hover {
+		border-color: #ffaa00;
+	}
+	.chevron {
+		font-size: 0.7rem;
+		color: #666;
+		transition: transform 0.2s;
+	}
+	.chevron.rotated {
+		transform: rotate(180deg);
+	}
+	.select-menu {
+		position: absolute;
+		top: calc(100% + 6px);
+		left: 0;
+		width: 100%;
+		background: #161618;
+		border: 1px solid #ffaa00;
+		border-radius: 10px;
+		overflow: hidden;
+		z-index: 100;
+		box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
+	}
+	.menu-item {
+		width: 100%;
+		padding: 10px 12px;
+		background: transparent;
+		border: none;
+		color: #cecece;
+		font-family: inherit;
+		text-align: left;
+		cursor: pointer;
+		transition:
+			background 0.2s,
+			color 0.2s;
+	}
+	.menu-item:hover {
+		background: rgba(255, 170, 0, 0.1);
+		color: #ffaa00;
+	}
+	.admin-tag {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		color: #ffaa00;
+		font-size: 0.75rem;
+		background: rgba(255, 170, 0, 0.05);
+		padding: 6px 12px;
+		border-radius: 6px;
+		border: 1px solid rgba(255, 170, 0, 0.2);
+	}
+	.dot {
+		width: 6px;
+		height: 6px;
+		background: #ffaa00;
+		border-radius: 50%;
+		box-shadow: 0 0 8px #ffaa00;
+	}
+	.delete-btn {
+		background: rgba(255, 85, 85, 0.1);
+		border: 1px solid rgba(255, 85, 85, 0.3);
+		color: #ff5555;
+		font-family: inherit;
+		font-weight: bold;
+		font-size: 0.7rem;
+		padding: 8px 14px;
+		border-radius: 6px;
+		cursor: pointer;
+		transition: all 0.2s;
+	}
+	.delete-btn:hover {
+		background: #ff5555;
+		color: #fff;
+		border-color: #ff5555;
+	}
+	.loading-state {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		height: 300px;
+		color: #666;
+	}
+	.spinner {
+		width: 24px;
+		height: 24px;
+		border: 2px solid rgba(255, 170, 0, 0.1);
+		border-top-color: #ffaa00;
+		border-radius: 50%;
+		animation: spin 1s linear infinite;
+		margin-bottom: 15px;
+	}
+	@keyframes spin {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+</style>
