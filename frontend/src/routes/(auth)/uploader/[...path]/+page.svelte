@@ -143,7 +143,7 @@
 				});
 			} else throw new Error(result); // idk if result correct? ----------------------------------------------------
 		} catch (error) {
-			console.log(error)
+			console.log(error);
 			console.error("Error loading: ", error);
 		}
 	}
@@ -286,7 +286,7 @@
 				}
 				const parentObject = api.getFile(parent);
 				if (file.file) {
-					console.log('%c upload file ', 'background: #FFFFFF; color: #0000FF; font-weight: bold;');
+					console.log("%c upload file ", "background: #FFFFFF; color: #0000FF; font-weight: bold;");
 					const formData = new FormData();
 					formData.append("parentFolder", parentObject.uuid ?? ""); // "" is null in backend i check if "" then null
 					formData.append("files", file.file);

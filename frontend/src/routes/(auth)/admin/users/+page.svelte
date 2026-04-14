@@ -60,7 +60,23 @@
 	}
 
 	async function deleteUser(userId: string) {
-		console.log(`delete ${userId}`);
+		try {
+			//console.log(`delete ${userId}`);
+
+			const response = await apiFetch(`http://localhost:3000/admin/delete-user/${userId}`, {
+				method: "DELETE",
+				credentials: "include"
+			});
+			const result = await response.json();
+			if (response.ok) {
+				console.log(result);
+				// filter goes through every object in the array and the part which come after (user) => is the criteria if it is true then keep
+				// so we want a specific id removed so every other doesnt match so !== but the id we want to be remove matches the id so !== is false therefore the object is removed
+				users = users.filter((user) => user.id !== userId);
+			} else throw new Error(result.error);
+		} catch (error) {
+			console.error("Failed to fetch users:", error);
+		}
 	}
 
 	function formatDate(dateStr: string) {
