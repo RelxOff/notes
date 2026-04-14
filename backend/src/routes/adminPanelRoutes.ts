@@ -1,6 +1,7 @@
 import { Router } from "express";
 import authorizeMe from "../middlewares/authentication.js";
 import {
+  changeUserRoleController,
   deleteUserController,
   getUsersController,
 } from "../controllers/adminPanel/usersController.js";
@@ -13,6 +14,7 @@ router.use(authorizeMe);
 // users route
 router.get("/getUsers", getUsersController);
 router.delete("/delete-user/:id", deleteUserController);
+router.post("/change-user-role/:id", changeUserRoleController);
 
 // shared links route
 router.get("/getSharedLinks", getSharedLinksController);

@@ -12,6 +12,8 @@ if (!JWT_SECRET) {
 // register user
 export const register = async (req: Request, res: Response) => {
   try {
+    return res.status(401).json("you are not authorized to create an account"); //! remove if wantend but now nobody can create a new account
+
     const { email, password, username } = req.body;
 
     // check input

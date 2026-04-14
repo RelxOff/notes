@@ -32,3 +32,24 @@ export async function deleteUserService(id: string) {
     };
   }
 }
+
+export async function changeUserRoleService(id: string, role: "edit" | "view") {
+  //! create a outcome where it says nothing changed because same role selected
+  try {
+    const user = await supabase
+      .from("users")
+      .update({ role: role })
+      .eq("id", id)
+      .select()
+      .single();
+    if (user.error || !user.data)
+      throw new Error(`changing user role failed: ${user.error}`);
+    return { data: user.data, error: null, status: 200 };
+  } catch (error) {
+    return {
+      data: null,
+      error: "error changing user role: " + error,
+      status: 500,
+    };
+  }
+}

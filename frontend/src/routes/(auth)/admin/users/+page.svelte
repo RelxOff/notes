@@ -7,7 +7,7 @@
 		username: string;
 		email: string;
 		created_at: string;
-		role: "admin" | "edit" | "see";
+		role: "admin" | "edit" | "view";
 	}
 
 	let users = $state<User[]>([]);
@@ -50,15 +50,36 @@
 		activeDropdownId = activeDropdownId === id ? null : id;
 	}
 
-	async function handleRoleChange(userId: string, newRole: "edit" | "see") {
-		const user = users.find((u) => u.id === userId);
-		if (user) {
-			user.role = newRole;
+	async function handleRoleChange(userId: string, newRole: "edit" | "view") {
+		try {
+			console.log(`CHANGED_ROLE: User ID [${userId}] is now assigned role [${newRole}]`);
+			const user = users.find((u) => u.id === userId);
+			if (user && user.role === newRole) {
+				console.log("the role you selected is the same as before");
+				return;
+			}
+			const response = await apiFetch(`http://localhost:3000/admin/change-user-role/${userId}`, {
+				method: "POST",
+				credentials: "include",
+				headers: {
+					"Content-Type": " application/json"
+				},
+				body: JSON.stringify({
+					role: newRole
+				})
+			});
+			const result = await response.json();
+			if (response.ok) {
+				console.log(result);
+				if (user) {
+					user.role = newRole;
+					activeDropdownId = null;
+				} else throw new Error("couldnt find user in object array");
+			} else throw new Error(result.error);
+		} catch (error) {
+			console.error("Failed to fetch users:", error);
 		}
-		console.log(`CHANGED_ROLE: User ID [${userId}] is now assigned role [${newRole}]`);
-		activeDropdownId = null;
 	}
-
 	async function deleteUser(userId: string) {
 		try {
 			//console.log(`delete ${userId}`);
@@ -132,7 +153,7 @@
 
 								<button type="button" class="select-trigger" onclick={(e) => toggleMenu(e, user.id)}>
 									{user.role.toUpperCase()}
-									<span class="chevron" class:rotated={activeDropdownId === user.id}>▾</span>
+									<span class="chevron" class:rotated={activeDropdownId === user.id}>▼</span>
 								</button>
 
 								{#if activeDropdownId === user.id}
@@ -140,8 +161,8 @@
 										<button type="button" class="menu-item" onclick={() => handleRoleChange(user.id, "edit")}>
 											EDIT
 										</button>
-										<button type="button" class="menu-item" onclick={() => handleRoleChange(user.id, "see")}>
-											SEE
+										<button type="button" class="menu-item" onclick={() => handleRoleChange(user.id, "view")}>
+											VIEW
 										</button>
 									</div>
 								{/if}
@@ -209,7 +230,6 @@
 		background: rgba(255, 255, 255, 0.02);
 		border: 1px solid rgba(255, 255, 255, 0.08);
 		border-radius: 12px;
-		overflow: hidden;
 		display: flex;
 		flex-direction: column;
 	}
@@ -282,8 +302,6 @@
 		background: #161618;
 		border: 1px solid #ffaa00;
 		border-radius: 10px;
-		overflow: hidden;
-		z-index: 100;
 		box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
 	}
 	.menu-item {
