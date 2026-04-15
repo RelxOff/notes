@@ -10,7 +10,9 @@
 		role: "admin" | "edit" | "view";
 	}
 
-	let users = $state<User[]>([]);
+	//let users = $state<User[]>([]);
+	let originalUsers = $state<User[]>([]);
+
 	let loading = $state(true);
 
 	let activeDropdownId = $state<string | null>(null);
@@ -37,6 +39,9 @@
 	}
 
 	function toggleFilter(role: "admin" | "edit" | "view") {
+		// checks if the selected role is already selected if its already in the list then it removes it and if not it adds it
+		// true --> remove from filter list
+		// false --> add to filter list
 		if (activeFilters.includes(role)) {
 			activeFilters = activeFilters.filter((r) => r !== role);
 		} else {
@@ -46,6 +51,40 @@
 		const logLabel = activeFilters.length === 0 ? "ALL" : activeFilters.join(" & ");
 		console.log(`[FILTER]: Displaying ${logLabel}`);
 	}
+	let users = $derived.by<User[]>(() => {
+		// ---------------------------- start perms filter logic ----------------------------
+		let list = [...originalUsers];
+		if (activeFilters.length > 0) {
+			list = list.filter((user) => activeFilters.includes(user.role));
+		}
+
+		// begins with the first 2 objects of the array and says which comes first the order is saved in memory
+		// but the next comparison is between the 2. and 3. object and
+		// the 3. object gets put before or after the 2. object in the array in the memmory
+		list.sort((a, b) => {
+			// ---------------------------- start join date filter logic ------------------------------
+			if (currentSortKey === "created_at") {
+				const dateA = new Date(a.created_at).getTime();
+				const dateB = new Date(b.created_at).getTime();
+				// isAscending true = Oldest to Newest
+				// isAscending false = Newest to Oldest
+				return isAscending ? dateA - dateB : dateB - dateA;
+			}
+			// ---------------------------- end join date filter logic ------------------------------
+
+			// ---------------------------- start username filter logic ------------------------------
+			// ---------------------------- start email filter logic ------------------------------
+			// a.[currentSortKey] --> a.username or a.email depends on what the current sort key is
+			const valA = a[currentSortKey];
+			const valB = b[currentSortKey];
+			const comparison = valA.localeCompare(valB);
+			// ---------------------------- end username filter logic ------------------------------
+			// ---------------------------- end email filter logic ------------------------------
+			return isAscending ? comparison : -comparison;
+		});
+		return list;
+	});
+
 	/* ------------------------------------------------------------------------------------------------------------------------------------------------------------------ */
 	onMount(() => {
 		const loadData = async () => {
@@ -55,7 +94,7 @@
 					credentials: "include"
 				});
 				if (response.ok) {
-					users = await response.json();
+					originalUsers = await response.json();
 				}
 			} catch (error) {
 				console.error("Failed to fetch users:", error);
@@ -93,7 +132,8 @@
 	async function handleRoleChange(userId: string, newRole: "edit" | "view") {
 		try {
 			console.log(`CHANGED_ROLE: User ID [${userId}] is now assigned role [${newRole}]`);
-			const user = users.find((u) => u.id === userId);
+			//const user = users.find((u) => u.id === userId);
+			const user = originalUsers.find((u) => u.id === userId);
 			if (user && user.role === newRole) {
 				console.log("the role you selected is the same as before");
 				activeDropdownId = null;
@@ -135,7 +175,8 @@
 				console.log(result);
 				// filter goes through every object in the array and the part which come after (user) => is the criteria if it is true then keep
 				// so we want a specific id removed so every other doesnt match so !== but the id we want to be remove matches the id so !== is false therefore the object is removed
-				users = users.filter((user) => user.id !== userId);
+				// users = users.filter((user) => user.id !== userId);
+				originalUsers = originalUsers.filter((user) => user.id !== userId);
 			} else throw new Error(result.error);
 		} catch (error) {
 			console.error("Failed to fetch users:", error);
