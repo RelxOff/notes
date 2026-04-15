@@ -2,7 +2,10 @@ import { supabase } from "../../index.js";
 
 export async function getUsersService() {
   try {
-    const users = await supabase.from("users").select("*").select();
+    const users = await supabase
+      .from("users")
+      .select("*")
+      .order("created_at", { ascending: false });
     if (users.error || !users.data)
       throw new Error(`getting user data failed: ${users.error}`);
     return { data: users.data, error: null, status: 200 };

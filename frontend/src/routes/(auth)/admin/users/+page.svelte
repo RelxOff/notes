@@ -14,7 +14,39 @@
 	let loading = $state(true);
 
 	let activeDropdownId = $state<string | null>(null);
+	/* ------------------------------------------------------------------------------------------------------------------------------------------------------------------ */
 
+	type SortableKey = "username" | "email" | "created_at";
+	const AllUserRoles = ["admin", "edit", "view"] as const;
+
+	type UserRole = (typeof AllUserRoles)[number];
+
+	let isFilterOpen = $state(false);
+	let activeFilters = $state<UserRole[]>([]);
+	let currentSortKey = $state<SortableKey>("created_at");
+	let isAscending = $state(false);
+
+	function handleSort(key: SortableKey) {
+		if (currentSortKey === key) {
+			isAscending = !isAscending;
+		} else {
+			currentSortKey = key;
+			isAscending = true;
+		}
+		console.log(`[SORT]: ${key.toUpperCase()} | ${isAscending ? "ASC" : "DESC"}`);
+	}
+
+	function toggleFilter(role: "admin" | "edit" | "view") {
+		if (activeFilters.includes(role)) {
+			activeFilters = activeFilters.filter((r) => r !== role);
+		} else {
+			activeFilters = [...activeFilters, role];
+		}
+
+		const logLabel = activeFilters.length === 0 ? "ALL" : activeFilters.join(" & ");
+		console.log(`[FILTER]: Displaying ${logLabel}`);
+	}
+	/* ------------------------------------------------------------------------------------------------------------------------------------------------------------------ */
 	onMount(() => {
 		const loadData = async () => {
 			try {
@@ -36,6 +68,7 @@
 
 		const closeMenu = () => {
 			activeDropdownId = null;
+			isFilterOpen = false;
 		};
 
 		window.addEventListener("click", closeMenu);
@@ -49,6 +82,13 @@
 		e.stopPropagation();
 		activeDropdownId = activeDropdownId === id ? null : id;
 	}
+	function toggleFilterMenu(e: MouseEvent) {
+		e.stopPropagation();
+		isFilterOpen = !isFilterOpen;
+	}
+	function handleInsideClick(e: MouseEvent) {
+		e.stopPropagation();
+	}
 
 	async function handleRoleChange(userId: string, newRole: "edit" | "view") {
 		try {
@@ -56,6 +96,7 @@
 			const user = users.find((u) => u.id === userId);
 			if (user && user.role === newRole) {
 				console.log("the role you selected is the same as before");
+				activeDropdownId = null;
 				return;
 			}
 			const response = await apiFetch(`http://localhost:3000/admin/change-user-role/${userId}`, {
@@ -78,12 +119,13 @@
 			} else throw new Error(result.error);
 		} catch (error) {
 			console.error("Failed to fetch users:", error);
+		} finally {
+			activeDropdownId = null;
 		}
 	}
 	async function deleteUser(userId: string) {
 		try {
 			//console.log(`delete ${userId}`);
-
 			const response = await apiFetch(`http://localhost:3000/admin/delete-user/${userId}`, {
 				method: "DELETE",
 				credentials: "include"
@@ -107,11 +149,11 @@
 </script>
 
 <div class="admin-container">
+	<!-- ------------------------------------------------------------------------------------------------------------------------------------------------  -->
 	<div class="header-section">
 		<h1>User Database</h1>
 		<div class="badge">SYSTEM_ACCESS_CONTROL</div>
 	</div>
-
 	{#if loading}
 		<div class="loading-state">
 			<div class="spinner"></div>
@@ -120,28 +162,61 @@
 	{:else}
 		<div class="user-list">
 			<div class="list-header">
-				<span class="col">USERNAME</span>
-				<span class="col">EMAIL_ADDRESS</span>
-				<span class="col">JOIN_DATE</span>
-				<span class="col">PERMISSION_LEVEL</span>
+				<button class="col header-sort-btn" onclick={() => handleSort("username")}>
+					USERNAME
+					<span class="sort-icon" class:active-sort={currentSortKey === "username"}>
+						{currentSortKey === "username" ? (isAscending ? "▲" : "▼") : "▼"}
+					</span>
+				</button>
+				<button class="col header-sort-btn" onclick={() => handleSort("email")}>
+					EMAIL_ADDRESS
+					<span class="sort-icon" class:active-sort={currentSortKey === "email"}>
+						{currentSortKey === "email" ? (isAscending ? "▲" : "▼") : "▼"}
+					</span>
+				</button>
+				<button class="col header-sort-btn" onclick={() => handleSort("created_at")}>
+					JOIN_DATE
+					<span class="sort-icon" class:active-sort={currentSortKey === "created_at"}>
+						{currentSortKey === "created_at" ? (isAscending ? "▲" : "▼") : "▼"}
+					</span>
+				</button>
+				<div class="col filter-cell">
+					<span class="filter-label">PERMISSION_LEVEL</span>
+					<div class="custom-multi-select">
+						<button type="button" class="filter-trigger" onclick={toggleFilterMenu}>
+							<span class="trigger-text">
+								{activeFilters.length === 0 ? "ALL_PERMS" : activeFilters.join(", ").toUpperCase()}
+							</span>
+							<span class="chevron" class:rotated={isFilterOpen}>▼</span>
+						</button>
+						{#if isFilterOpen}
+							<div class="filter-menu" onclick={handleInsideClick} role="presentation">
+								{#each AllUserRoles as role}
+									<label class="filter-item">
+										<input type="checkbox" checked={activeFilters.includes(role)} onchange={() => toggleFilter(role)} />
+										<span class="checkbox-custom"></span>
+										{role.toUpperCase()}
+									</label>
+								{/each}
+							</div>
+						{/if}
+					</div>
+				</div>
 				<span class="col-actions">OPERATIONS</span>
 			</div>
-
+			<!-- ------------------------------------------------------------------------------------------------------------------------------------------------  -->
 			{#each users as user, i}
 				<div class="user-row" class:last-row={i === users.length - 1}>
 					<div class="col user-identity">
 						<span class="avatar-icon">👤</span>
 						<span class="username">{user.username}</span>
 					</div>
-
 					<div class="col email-cell">
 						<span class="data-text">{user.email}</span>
 					</div>
-
 					<div class="col date-cell">
 						<span class="data-text">{formatDate(user.created_at)}</span>
 					</div>
-
 					<div class="col role-cell">
 						{#if user.role === "admin"}
 							<div class="admin-tag">
@@ -150,12 +225,10 @@
 						{:else}
 							<div class="custom-select-container">
 								<input type="hidden" name="role_{user.id}" id="role_{user.id}" value={user.role} />
-
 								<button type="button" class="select-trigger" onclick={(e) => toggleMenu(e, user.id)}>
 									{user.role.toUpperCase()}
 									<span class="chevron" class:rotated={activeDropdownId === user.id}>▼</span>
 								</button>
-
 								{#if activeDropdownId === user.id}
 									<div class="select-menu">
 										<button type="button" class="menu-item" onclick={() => handleRoleChange(user.id, "edit")}>
@@ -218,7 +291,8 @@
 	.list-header {
 		display: grid;
 		grid-template-columns: 1.2fr 1.5fr 1.2fr 1fr 150px;
-		padding: 15px 25px 15px 27px;
+		padding: 15px 25px;
+		align-items: center;
 		background: rgba(255, 255, 255, 0.04);
 		border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 		font-size: 0.7rem;
@@ -377,5 +451,121 @@
 		to {
 			transform: rotate(360deg);
 		}
+	}
+	/* ---------------------------------------------------------------------------------------------------------------------------------- */
+	.header-sort-btn {
+		background: transparent;
+		border: none;
+		color: #aaa;
+		font-family: inherit;
+		font-size: 0.7rem;
+		font-weight: bold;
+		letter-spacing: 1px;
+		cursor: pointer;
+		display: flex;
+		align-items: center;
+		justify-content: flex-start;
+		gap: 8px;
+		padding: 0;
+		padding-left: 5px;
+		width: 100%;
+		transition: color 0.2s;
+	}
+	.header-sort-btn:hover {
+		color: #ffaa00;
+	}
+	.sort-icon {
+		font-size: 0.7rem;
+		opacity: 0.3;
+		transition: all 0.2s;
+		color: #666;
+	}
+	.sort-icon.active-sort {
+		opacity: 1;
+		color: #ffaa00;
+	}
+	.filter-cell {
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		width: fit-content;
+	}
+	.filter-label {
+		font-size: 0.6rem;
+		margin-bottom: 6px;
+		color: #aaa;
+		display: block;
+	}
+	.custom-multi-select {
+		position: relative;
+		width: 120px;
+	}
+	.trigger-text {
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		margin-right: 5px;
+	}
+	.filter-trigger {
+		width: 100%;
+		background: #161618;
+		color: #ffaa00;
+		border: 1px solid rgba(255, 170, 0, 0.3);
+		padding: 6px 10px;
+		border-radius: 4px;
+		cursor: pointer;
+		font-family: inherit;
+		font-size: 0.65rem;
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+	}
+	.filter-menu {
+		position: absolute;
+		top: 100%;
+		left: 0;
+		width: 140px;
+		background: #1a1a1c;
+		border: 1px solid #ffaa00;
+		border-radius: 4px;
+		padding: 10px;
+		z-index: 200;
+		box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+	}
+	.filter-item {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		color: #cecece;
+		font-size: 0.75rem;
+		padding: 5px 0;
+		cursor: pointer;
+		transition: color 0.2s;
+	}
+	.filter-item:hover {
+		color: #fff;
+	}
+	.filter-item input[type="checkbox"] {
+		appearance: none;
+		width: 14px;
+		height: 14px;
+		border: 1px solid #666;
+		border-radius: 2px;
+		background: transparent;
+		cursor: pointer;
+		position: relative;
+	}
+	.filter-item input[type="checkbox"]:checked {
+		background: #ffaa00;
+		border-color: #ffaa00;
+	}
+	.filter-item input[type="checkbox"]:checked::after {
+		content: "✓";
+		position: absolute;
+		top: -2px;
+		left: 2px;
+		color: #000;
+		font-size: 10px;
+		font-weight: bold;
 	}
 </style>
