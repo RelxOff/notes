@@ -10,7 +10,6 @@
 		role: "admin" | "edit" | "view";
 	}
 
-	//let users = $state<User[]>([]);
 	let originalUsers = $state<User[]>([]);
 
 	let loading = $state(true);
@@ -27,6 +26,10 @@
 	let activeFilters = $state<UserRole[]>([]);
 	let currentSortKey = $state<SortableKey>("created_at");
 	let isAscending = $state(false);
+
+	let searchQuery = $state("");
+	let debouncedSearch = $state("");
+	let searchTimeout: number;
 
 	function handleSort(key: SortableKey) {
 		if (currentSortKey === key) {
@@ -192,8 +195,14 @@
 <div class="admin-container">
 	<!-- ------------------------------------------------------------------------------------------------------------------------------------------------  -->
 	<div class="header-section">
-		<h1>User Database</h1>
-		<div class="badge">SYSTEM_ACCESS_CONTROL</div>
+		<div class="header-left">
+			<h1>User Database</h1>
+			<div class="badge">SYSTEM_ACCESS_CONTROL</div>
+		</div>
+		<div class="search-wrapper">
+			<span class="search-icon">⌕</span>
+			<input type="text" placeholder="SEARCH_RECORDS..." bind:value={searchQuery} />
+		</div>
 	</div>
 	{#if loading}
 		<div class="loading-state">
@@ -306,14 +315,6 @@
 		padding: 40px;
 		max-width: 1200px;
 		margin: 0 auto;
-	}
-	.header-section {
-		display: flex;
-		align-items: center;
-		gap: 20px;
-		margin-bottom: 40px;
-		border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-		padding-bottom: 20px;
 	}
 	h1 {
 		font-size: 1.5rem;
@@ -608,5 +609,48 @@
 		color: #000;
 		font-size: 10px;
 		font-weight: bold;
+	}
+	.header-section {
+		display: flex;
+		justify-content: space-between;
+		align-items: flex-end;
+		gap: 20px;
+		margin-bottom: 40px;
+		border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+		padding-bottom: 20px;
+	}
+	.header-left {
+		display: flex;
+		align-items: center;
+		gap: 20px;
+	}
+	.search-wrapper {
+		position: relative;
+		display: flex;
+		align-items: center;
+	}
+	.search-wrapper input {
+		background: rgba(255, 255, 255, 0.05);
+		border: 1px solid rgba(255, 255, 255, 0.1);
+		border-radius: 6px;
+		padding: 8px 12px 8px 35px;
+		color: #fff;
+		font-family: "JetBrains Mono", monospace;
+		font-size: 0.8rem;
+		width: 250px;
+		transition: all 0.2s;
+	}
+	.search-wrapper input:focus {
+		outline: none;
+		border-color: #ffaa00;
+		background: rgba(255, 170, 0, 0.05);
+		box-shadow: 0 0 15px rgba(255, 170, 0, 0.1);
+	}
+	.search-icon {
+		position: absolute;
+		left: 12px;
+		color: #666;
+		font-size: 1.1rem;
+		pointer-events: none;
 	}
 </style>

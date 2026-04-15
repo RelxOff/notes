@@ -13,6 +13,11 @@
 	let links = $state<SharedLink[]>([]);
 	let loading = $state(true);
 
+	let originalLinks = $state<SharedLink[]>([]);
+	let searchQuery = $state("");
+	let debouncedSearch = $state("");
+	let searchTimeout: number;
+
 	onMount(async () => {
 		try {
 			const response = await apiFetch("http://localhost:3000/admin/getSharedLinks");
@@ -40,10 +45,15 @@
 
 <div class="admin-container">
 	<div class="header-section">
-		<h1>Shared Pages</h1>
-		<div class="badge">ADMIN_VIEW</div>
+		<div class="header-left">
+			<h1>Shared Links</h1>
+			<div class="badge">LINK_DISTRIBUTION_NODE</div>
+		</div>
+		<div class="search-wrapper">
+			<span class="search-icon">⌕</span>
+			<input type="text" placeholder="SEARCH_LINKS..." bind:value={searchQuery} />
+		</div>
 	</div>
-
 	{#if loading}
 		<div class="loading-state">
 			<div class="spinner"></div>
@@ -96,14 +106,7 @@
 		max-width: 1100px;
 		margin: 0 auto;
 	}
-	.header-section {
-		display: flex;
-		align-items: center;
-		gap: 20px;
-		margin-bottom: 40px;
-		border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-		padding-bottom: 20px;
-	}
+
 	h1 {
 		font-size: 1.5rem;
 		font-weight: 500;
@@ -247,5 +250,48 @@
 		to {
 			transform: rotate(360deg);
 		}
+	}
+	.header-section {
+		display: flex;
+		justify-content: space-between;
+		align-items: flex-end;
+		gap: 20px;
+		margin-bottom: 40px;
+		border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+		padding-bottom: 20px;
+	}
+	.header-left {
+		display: flex;
+		align-items: center;
+		gap: 20px;
+	}
+	.search-wrapper {
+		position: relative;
+		display: flex;
+		align-items: center;
+	}
+	.search-wrapper input {
+		background: rgba(255, 255, 255, 0.05);
+		border: 1px solid rgba(255, 255, 255, 0.1);
+		border-radius: 6px;
+		padding: 8px 12px 8px 35px;
+		color: #fff;
+		font-family: "JetBrains Mono", monospace;
+		font-size: 0.8rem;
+		width: 250px;
+		transition: all 0.2s;
+	}
+	.search-wrapper input:focus {
+		outline: none;
+		border-color: #ffaa00;
+		background: rgba(255, 170, 0, 0.05);
+		box-shadow: 0 0 15px rgba(255, 170, 0, 0.1);
+	}
+	.search-icon {
+		position: absolute;
+		left: 12px;
+		color: #666;
+		font-size: 1.1rem;
+		pointer-events: none;
 	}
 </style>
