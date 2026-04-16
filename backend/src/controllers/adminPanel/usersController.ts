@@ -4,6 +4,7 @@ import {
   changeUserRoleService,
   deleteUserService,
   getUsersService,
+  isUserAdmin,
 } from "../../services/adminPanel/usersService.js";
 import { validate as isValidUUID } from "uuid";
 
@@ -33,6 +34,8 @@ export async function deleteUserController(req: Request, res: Response) {
   try {
     const id = req.params.id as string;
     if (!isValidUUID(id)) throw new Error("id is not a uuid");
+
+    if (await isUserAdmin(id)) throw new Error("user is admin");
 
     const deleteResult = await deleteUserService(id);
     if (deleteResult.error) {

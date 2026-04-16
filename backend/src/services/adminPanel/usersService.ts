@@ -4,8 +4,9 @@ export async function getUsersService() {
   try {
     const users = await supabase
       .from("users")
-      .select("*")
+      .select("id, username, email, created_at, role")
       .order("created_at", { ascending: false });
+
     if (users.error || !users.data)
       throw new Error(`getting user data failed: ${users.error}`);
     return { data: users.data, error: null, status: 200 };
@@ -54,5 +55,23 @@ export async function changeUserRoleService(id: string, role: "edit" | "view") {
       error: "error changing user role: " + error,
       status: 500,
     };
+  }
+}
+
+export async function isUserAdmin(id: string): Promise<boolean> {
+  try {
+    const user = await supabase
+      .from("users")
+      .select("role, id")
+      .eq("id", id)
+      .select()
+      .single();
+    if (user.error || !user.data)
+      throw new Error(`cant get data to check if user is admin: ${user.error}`);
+    if (user.data.id === id && user.data.role === "admin") return true;
+    return false;
+  } catch (error) {
+    console.log(error);
+    return false;
   }
 }
