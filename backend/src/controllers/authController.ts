@@ -12,10 +12,16 @@ if (!JWT_SECRET) {
 // register user
 export const register = async (req: Request, res: Response) => {
   try {
-    return res.status(401).json("you are not authorized to create an account"); //! remove if wantend but now nobody can create a new account
+    //return res.status(401).json("you are not authorized to create an account"); // remove if wantend but now nobody can create a new account
 
-    const { email, password, username } = req.body;
-
+    const { email, password, username, key } = req.body;
+    // key is a 64 character string which conatins a-z A-Z and 0-9
+    // the key is only know to the admin and therefore only admins can create a user
+    if (key !== process.env.REGISTRATION_GATE_KEY) {
+      return res.status(403).json({
+        error: "access denied",
+      });
+    }
     // check input
     if (!email || !password || !username) {
       return res
@@ -84,7 +90,7 @@ export const login = async (req: Request, res: Response) => {
     return res.status(200).json({
       message: "login successful",
       user: { username: user.username, email: user.email },
-      role: `${user.role}`,
+      role: `${user.role}`, // here it returns the role of the user
     });
   } catch (error) {
     console.error("login error: ", error);
