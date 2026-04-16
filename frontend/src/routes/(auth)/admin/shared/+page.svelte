@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { onMount } from "svelte";
 	import { apiFetch } from "$lib/index";
+	import { adminStore } from "$lib/state/admin.state.svelte";
 
 	interface SharedLink {
 		id: string;
@@ -11,27 +11,66 @@
 		created_by: string;
 	}
 
-	let links = $state<SharedLink[]>([]);
 	let loading = $state(true);
-
 	let originalLinks = $state<SharedLink[]>([]);
 	let searchQuery = $state("");
 	let debouncedSearch = $state("");
-	let searchTimeout: number;
+	let searchTimeout: ReturnType<typeof setTimeout>;
 
-	onMount(async () => {
+	// runs everytime a variable inside it changes
+	// searchQuerry changes --> timer reset --> set timer --> if searchQuery changes again timer is reset again at the beginning or if not the say now you can search
+	// return is just a saftey clean up for consistency
+	$effect(() => {
+		if (adminStore.isLinksStale()) {
+			loadData();
+		} else {
+			loading = false;
+		}
+
+		// it does nothing but is very important without the search would work
+		// it is because the $effect only runs if a variable which is read
+		// and because we only declare searchQuery in a asynchronus function it doesnt realise
+		searchQuery;
+		// kills the old timer if the input of the search changes
+		clearTimeout(searchTimeout);
+
+		// starts timer
+		searchTimeout = setTimeout(() => {
+			// after 300ms we say now you can execute a search through the list
+			// this is so when a fast typer types the function doesnt run 100 times because the search is a heavy function
+			debouncedSearch = searchQuery;
+		}, 300);
+
+		// clean up
+		return () => clearTimeout(searchTimeout);
+	});
+
+	let links = $derived.by<SharedLink[]>(() => {
+		let list = [...adminStore.links];
+		if (debouncedSearch.trim() !== "") {
+			const query = debouncedSearch.toLowerCase();
+			list = list.filter(
+				(link) => link.created_by.toLowerCase().includes(query) || link.file_name.toLowerCase().includes(query)
+			);
+		}
+		return list;
+	});
+
+	async function loadData() {
 		try {
+			loading = true;
 			const response = await apiFetch("http://localhost:3000/admin/getSharedLinks");
 			if (response.ok) {
-				links = await response.json();
-				console.log(links);
+				const data = await response.json();
+				adminStore.links = data;
+				adminStore.linksLastFetched = Date.now();
 			}
 		} catch (error) {
 			console.error("LOAD_ERROR:", error);
 		} finally {
 			loading = false;
 		}
-	});
+	}
 
 	function revokeAccess(id: string) {
 		console.log(`REVOKE_ID: ${id}`);
@@ -50,6 +89,9 @@
 		<div class="header-left">
 			<h1>Shared Links</h1>
 			<div class="badge">LINK_DISTRIBUTION_NODE</div>
+			<button class="reload-btn" onclick={loadData} title="Resync Database">
+				<span class="icon">↻</span> RELOAD_DATA
+			</button>
 		</div>
 		<div class="search-wrapper">
 			<span class="search-icon">⌕</span>
@@ -118,14 +160,6 @@
 		font-weight: 500;
 		margin: 0;
 		letter-spacing: -1px;
-	}
-	.badge {
-		font-size: 0.65rem;
-		background: rgba(255, 170, 0, 0.1);
-		color: #ffaa00;
-		padding: 4px 8px;
-		border: 1px solid rgba(255, 170, 0, 0.3);
-		border-radius: 4px;
 	}
 	.links-grid {
 		display: grid;
@@ -216,7 +250,7 @@
 		border-color: #ffaa00;
 	}
 	.revoke-btn {
-		background: transparent;
+		background: rgba(255, 85, 85, 0.1);
 		border: 1px solid rgba(255, 85, 85, 0.3);
 		color: #ff5555;
 		font-family: inherit;
@@ -229,7 +263,8 @@
 		letter-spacing: 1px;
 	}
 	.revoke-btn:hover {
-		background: rgba(255, 85, 85, 0.1);
+		background: #ff5555;
+		color: #fff;
 		border-color: #ff5555;
 	}
 	.loading-state,
@@ -316,5 +351,38 @@
 		background: rgba(255, 170, 0, 0.05);
 		padding: 2px 6px;
 		border-radius: 4px;
+	}
+	.badge,
+	.reload-btn {
+		font-family: "JetBrains Mono", monospace;
+		font-size: 0.7rem;
+		padding: 0 10px;
+		height: 24px;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		border-radius: 4px;
+		border: 1px solid rgba(255, 170, 0, 0.3);
+		background: rgba(255, 170, 0, 0.1);
+		color: #ffaa00;
+		white-space: nowrap;
+	}
+	.reload-btn {
+		cursor: pointer;
+		transition: all 0.2s ease;
+		margin-left: 15px;
+		gap: 6px;
+		outline: none;
+		line-height: 1;
+	}
+	.reload-btn:hover {
+		background: rgba(255, 166, 0, 0.15);
+		border-color: #ffa600;
+	}
+	.reload-btn:active {
+		transform: translateY(1px);
+	}
+	.icon {
+		font-size: 1rem;
 	}
 </style>

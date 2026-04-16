@@ -132,7 +132,7 @@
 				{#if loading}
 					loading...
 				{:else}
-					login
+					register
 				{/if}
 			</button>
 		</form>
