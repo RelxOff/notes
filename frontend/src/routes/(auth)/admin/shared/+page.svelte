@@ -8,6 +8,7 @@
 		created_at: string;
 		file_name: string;
 		path: string;
+		created_by: string;
 	}
 
 	let links = $state<SharedLink[]>([]);
@@ -23,6 +24,7 @@
 			const response = await apiFetch("http://localhost:3000/admin/getSharedLinks");
 			if (response.ok) {
 				links = await response.json();
+				console.log(links);
 			}
 		} catch (error) {
 			console.error("LOAD_ERROR:", error);
@@ -71,6 +73,10 @@
 						<div class="file-row">
 							<span class="file-icon">📄</span>
 							<span class="file-name">{link.file_name || "unnamed_file"}</span>
+						</div>
+						<div class="creator-info">
+							<span class="label">CREATED_BY:</span>
+							<span class="creator-name">{link.created_by}</span>
 						</div>
 						<span class="timestamp">
 							{new Date(link.created_at).toLocaleDateString("de-DE")} —
@@ -293,5 +299,22 @@
 		color: #666;
 		font-size: 1.1rem;
 		pointer-events: none;
+	}
+	.creator-info {
+		margin-top: 4px;
+		font-size: 0.7rem;
+		display: flex;
+		gap: 6px;
+		align-items: center;
+	}
+	.label {
+		color: #666;
+		font-weight: bold;
+	}
+	.creator-name {
+		color: #ffaa00;
+		background: rgba(255, 170, 0, 0.05);
+		padding: 2px 6px;
+		border-radius: 4px;
 	}
 </style>

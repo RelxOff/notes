@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import { goto } from "$app/navigation";
 	// var runes
-	let email = $state('');
-	let password = $state('');
+	let email = $state("");
+	let password = $state("");
 	let loading = $state(false);
-	let errorMessage = $state(''); // error message oly shows if an error exists
+	let errorMessage = $state(""); // error message oly shows if an error exists
 	let showPassword = $state(false); // toggle visability
 
 	function toggleVisibility() {
@@ -16,15 +16,15 @@
 		// prevents reloading page directly after button click
 		event.preventDefault();
 		loading = true;
-		errorMessage = '';
+		errorMessage = "";
 
 		try {
-			console.log('login');
+			console.log("login");
 			// auth
-			const response = await fetch('http://localhost:3000/auth/login', {
-				method: 'POST',
-				credentials: 'include',
-				headers: { 'Content-Type': 'application/json' },
+			const response = await fetch("http://localhost:3000/auth/login", {
+				method: "POST",
+				credentials: "include",
+				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({
 					email: email,
 					password: password
@@ -34,17 +34,17 @@
 			console.log(result);
 			if (response.ok) {
 				// simulate delay so everything is sync
-				if(result.role === "admin") {
-				goto('/admin');
+				if (result.role === "admin") {
+					goto("/admin");
 				} else {
 					await new Promise((resolve) => setTimeout(resolve, 1000));
-					goto('../');
+					goto("../");
 				}
 			} else {
 				throw new Error(result.message);
 			}
 		} catch (error) {
-			errorMessage = 'incomplete/ wrong login data | try again ' + error;
+			errorMessage = "incomplete/ wrong login data | try again " + error;
 		} finally {
 			loading = false;
 		}
@@ -71,7 +71,7 @@
 				<label for="password">password</label>
 				<div class="input-wrapper">
 					<input
-						type={showPassword ? 'text' : 'password'}
+						type={showPassword ? "text" : "password"}
 						id="password"
 						name="password"
 						autocomplete="current-password"
