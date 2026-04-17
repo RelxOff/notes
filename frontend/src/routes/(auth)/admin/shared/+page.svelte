@@ -79,7 +79,7 @@
 
 	const baseUrl = "example.com/share/";
 	function copyFullUrl(token: string) {
-		const fullUrl = `${window.location.origin}/share/${token}`; //! watch out window.location thing replace with website url -------------------------
+		const fullUrl = `${window.location.origin}/share/${token}`; //! watch out window.location thing replace with website url when deployed-------------------------------
 		navigator.clipboard.writeText(fullUrl);
 	}
 </script>
