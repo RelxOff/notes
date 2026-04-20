@@ -21,7 +21,6 @@ export const adminStore = $state({
 	links: [] as SharedLink[],
 	linksLastFetched: 0,
 
-	// --- GATEKEEPER LOGIC ---
 	isUsersStale() {
 		return this.users.length === 0 || Date.now() - this.usersLastFetched > 300000;
 	},

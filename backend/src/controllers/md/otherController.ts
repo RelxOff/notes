@@ -4,7 +4,6 @@ import {
   getTreeStructureService,
   swapSortOrderService,
 } from "../../services/md/otherService.js";
-import { validate as isValidUUID } from "uuid";
 import { z } from "zod";
 
 export async function getTreeStructure(req: Request, res: Response) {

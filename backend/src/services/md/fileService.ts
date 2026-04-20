@@ -81,7 +81,7 @@ export async function createFileService(name: string, parentId: string | null) {
       };
     }
 
-    const storagePath = `MD/${generatedFileId}.md`; //! test with .md if not good remove
+    const storagePath = `MD/${generatedFileId}.md`; //! test with .md if not good remove because i think .md is the name has is not the extension
     const mimeType = "text/markdown";
     const emptyBuffer = Buffer.alloc(0);
 

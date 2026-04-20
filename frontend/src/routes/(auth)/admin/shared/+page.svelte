@@ -5,10 +5,11 @@
 	interface SharedLink {
 		id: string;
 		token: string;
-		created_at: string;
 		file_name: string;
 		path: string;
 		created_by: string;
+		created_at: string;
+		expires_at?: string | null;
 	}
 
 	let loading = $state(true);
@@ -82,6 +83,20 @@
 		const fullUrl = `${window.location.origin}/share/${token}`; //! watch out window.location thing replace with website url when deployed-------------------------------
 		navigator.clipboard.writeText(fullUrl);
 	}
+
+	const formatDate = (dateStr: string | null | undefined) => {
+		if (!dateStr) return "NEVER";
+		return new Date(dateStr)
+			.toLocaleString("de-DE", {
+				day: "2-digit",
+				month: "2-digit",
+				year: "numeric",
+				hour: "2-digit",
+				minute: "2-digit",
+				hour12: false
+			})
+			.replace(",", " —"); // longer than - to make it more visible
+	};
 </script>
 
 <div class="admin-container">
@@ -120,14 +135,18 @@
 							<span class="label">CREATED_BY:</span>
 							<span class="creator-name">{link.created_by}</span>
 						</div>
-						<span class="timestamp">
-							{new Date(link.created_at).toLocaleDateString("de-DE")} —
-							{new Date(link.created_at).toLocaleTimeString("de-DE", {
-								hour: "2-digit",
-								minute: "2-digit",
-								hour12: false
-							})}
-						</span>
+						<div class="date-section">
+							<div class="date-row">
+								<span class="mini-label">CREATED:</span>
+								<span class="date-val">{formatDate(link.created_at)}</span>
+							</div>
+							<div class="date-row">
+								<span class="mini-label">EXPIRES:</span>
+								<span class="date-val" class:is-permanent={!link.expires_at}>
+									{link.expires_at ? formatDate(link.expires_at) : "NEVER"}
+								</span>
+							</div>
+						</div>
 					</div>
 					<div class="url-container">
 						<div class="url-path-scroll">
@@ -198,9 +217,30 @@
 		font-weight: 600;
 		color: #ffffff;
 	}
-	.timestamp {
+	.date-section {
+		margin-top: 12px;
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+	}
+	.date-row {
+		display: flex;
+		align-items: center;
+		gap: 8px;
 		font-size: 0.75rem;
+	}
+	.mini-label {
 		color: #666;
+		font-family: "JetBrains Mono", monospace;
+		width: 65px;
+	}
+	.date-val {
+		color: #aaa;
+	}
+	.is-permanent {
+		color: #f39c12;
+		font-weight: bold;
+		letter-spacing: 0.5px;
 	}
 	.url-container {
 		background: #000000;

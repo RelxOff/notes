@@ -7,12 +7,14 @@ import routes from "./routes/routes";
 import authRoutes from "./routes/authRoutes";
 import editorRoutes from "./routes/editorRoutes";
 import adminPanelRoutes from "./routes/adminPanelRoutes";
+import publicRoutes from "./routes/publicRoutes";
 
 //import * as dotenv from 'dotenv';
 import { createClient } from "@supabase/supabase-js";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import { rateLimit } from "express-rate-limit";
+import type { RateLimitedRequest } from "../src/interfaces/interface";
 
 // idk if the component should be in another folder
 // create supabase client function
@@ -66,16 +68,23 @@ const globalLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   // ensures retry-after is in seconds and tells how many left
-  handler: (req: any, res: Response) => {
+  handler: (req: Request, res: Response) => {
+    // so i can above :Request and below the r.rateLimit has a different Interface
+    const r = req as RateLimitedRequest;
     // get current time
     const now = Date.now();
     // get the time when the rate limit resets
-    const resetTime = req.rateLimit.resetTime.getTime();
-    // calculate how many seconds left
-    const secondsLeft = Math.ceil((resetTime - now) / 1000);
-    // set header with seconds left
-    res.set("Retry-After", String(secondsLeft));
-    res.status(429).send(`too many requests: reset in ${secondsLeft}s.`);
+    const resetTime = r.rateLimit.resetTime.getTime();
+    if (resetTime) {
+      // calculate how many seconds left
+      const secondsLeft = Math.ceil((resetTime - now) / 1000);
+      // set header with seconds left
+      res.set("Retry-After", String(secondsLeft));
+      return res
+        .status(429)
+        .send(`too many requests: reset in ${secondsLeft}s.`);
+    }
+    return res.status(429).send(`too many requests`);
   },
 });
 
@@ -85,6 +94,7 @@ app.use("/auth", authRoutes);
 app.use("/api", routes);
 app.use("/editor-api", editorRoutes);
 app.use("/admin", adminPanelRoutes);
+app.use("/share", publicRoutes);
 
 app.listen(PORT, () => {
   console.log(`Server is listening on port ${PORT}`);

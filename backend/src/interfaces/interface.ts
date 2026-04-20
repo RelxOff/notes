@@ -60,3 +60,12 @@ export interface SwapOrder {
   id: string;
   sort_order: number;
 }
+
+export interface RateLimitedRequest extends Request {
+  rateLimit: {
+    limit: number;
+    current: number;
+    remaining: number;
+    resetTime: Date;
+  };
+}

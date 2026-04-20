@@ -1,7 +1,5 @@
 import { type Response, type NextFunction } from "express";
 import jwt from "jsonwebtoken";
-//import * as dotenv from 'dotenv';
-//dotenv.config();
 import {
   type AuthenticatedRequest,
   type UserPayload,

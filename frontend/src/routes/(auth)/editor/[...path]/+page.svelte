@@ -3,9 +3,9 @@
 	import { apiFetch } from "$lib";
 	import { onMount } from "svelte";
 	import { page } from "$app/state";
-	import { pushState, replaceState } from "$app/navigation";
+	import { replaceState } from "$app/navigation";
 	import { goto } from "$app/navigation";
-	import { invalidateAll } from "$app/navigation";
+
 	// ----------------------------------- types -----------------------------------
 	type ItemType = "file" | "folder";
 	// ----------------------------------- interfaces -----------------------------------
@@ -19,7 +19,7 @@
 		children?: TreeItem[];
 		sort_order: number;
 	}
-	// MD for data format after get tree request
+	// MD for data format after get tree request but the tree itself is a TreeItem MDTree is only for formatting the response data
 	interface MDTree {
 		id: string;
 		name: string;
@@ -347,7 +347,7 @@
 		menuVisible = true;
 		showChoiceMenu = false;
 		// need to do this $state.snapshot(var) to log runes
-		console.log($state.snapshot(item));
+		//console.log($state.snapshot(item));
 	}
 
 	function triggerAction(action: typeof modalAction, parentId: string | null = null) {
@@ -1023,7 +1023,7 @@
 
 	async function createSharedLink(id: string) {}
 
-	async function reloadTreeAndFileContent() {}
+	//async function reloadTreeAndFileContent() {}
 
 	// runs on initial page load (onMount) and onChange when a variable(rune) or store refrenced inside is changed
 	$effect(() => {
@@ -1043,7 +1043,7 @@
 
 				// call function to recursivly search for the item
 				const item = findItemByPath(pathParts, itemName);
-				console.log(item);
+				//console.log(item);
 				if (!item) throw new Error("file couldnt be found");
 				openFileContent(item); // idk why no await
 			} else {
@@ -1144,7 +1144,7 @@
 			>
 				Share
 			</button>
-			<button class="btn-reload" disabled={!activeFile} onclick={reloadTreeAndFileContent}> Reload </button>
+			<!--<button class="btn-reload" disabled={!activeFile} onclick={reloadTreeAndFileContent}> Reload </button>-->
 			<button class="btn-download" disabled={!activeFile} onclick={downloadItem}> Download </button>
 			<button class="save-btn" disabled={!activeFile} class:saving={isSaving} onclick={saveFile}>
 				{#if isSaving}
@@ -1490,7 +1490,7 @@
 	.btn-split,
 	.btn-preview,
 	.btn-download,
-	.btn-reload,
+	/*.btn-reload,*/
 	.btn-shared-link {
 		background: transparent;
 		border: none;
@@ -1505,20 +1505,20 @@
 	.btn-split:hover,
 	.btn-preview:hover,
 	.btn-download:hover:not(:disabled),
-	.btn-reload:hover:not(:disabled),
+	/*.btn-reload:hover:not(:disabled),*/
 	.btn-shared-link:hover:not(:disabled) {
 		background: rgba(255, 255, 255, 0.1);
 		color: #ffffff;
 	}
 	.btn-shared-link:active:not(:disabled),
-	.btn-reload:active:not(:disabled),
+	/*.btn-reload:active:not(:disabled),*/
 	.btn-download:active:not(:disabled) {
 		background: #e8a020;
 		color: #000000;
 	}
 	.btn-download:disabled,
 	.save-btn:disabled,
-	.btn-reload:disabled,
+	/*.btn-reload:disabled,*/
 	.btn-shared-link:disabled {
 		color: #555555;
 		cursor: not-allowed;
