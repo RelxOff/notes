@@ -5,6 +5,7 @@
 	import { page } from "$app/state";
 	import { replaceState } from "$app/navigation";
 	import { goto } from "$app/navigation";
+	import { DateTime } from "luxon";
 
 	// ----------------------------------- types -----------------------------------
 	type ItemType = "file" | "folder";
@@ -123,6 +124,11 @@
 	let isLoadingTree = $state(true);
 
 	let ignoreNextUrlChange = false;
+
+	let showDatePicker = $state(false);
+	let selectedDate = $state<string | null>(null);
+	let showCopiedNotification = $state(false);
+
 	// -------------------------------------- costum logic --------------------------------------
 	// get and load tree (gettree)
 	async function loadTreeData() {
@@ -292,7 +298,7 @@
 				activeFile = file;
 				const fileContent = await getFileContent(file.id);
 				if (fileContent === undefined) {
-					throw new globalThis.Error("file content is undefined??");
+					throw new Error("file content is undefined??");
 				} else {
 					file.content = fileContent;
 					const itemPath = getPathByUuid(file.id); // -----------------------------
@@ -315,7 +321,7 @@
 		} else {
 			const fileContent = await getFileContent(file.id);
 			if (fileContent === undefined) {
-				throw new globalThis.Error("file content is undefined??");
+				throw new Error("file content is undefined??");
 			} else {
 				file.content = fileContent;
 			}
@@ -471,8 +477,8 @@
 			console.log(parentId);
 			console.log("-------------------------------------------------");
 			const newName = name; // eliminate whitespaces
-			if (!newName) throw new globalThis.Error("empty input");
-			if (!isValidItemName(newName)) throw new globalThis.Error("invalid name");
+			if (!newName) throw new Error("empty input");
+			if (!isValidItemName(newName)) throw new Error("invalid name");
 			/* ------------------------------------------- file ------------------------------------------- */
 			if (type === "file") {
 				console.log(name);
@@ -499,7 +505,7 @@
 					};
 					addItemToTree(newFileItem);
 				} else {
-					throw new globalThis.Error("create file request failed");
+					throw new Error("create file request failed");
 				}
 				/* ------------------------------------------- folder ------------------------------------------- */
 			} else if (type === "folder") {
@@ -527,10 +533,10 @@
 					};
 					addItemToTree(newFolderItem);
 				} else {
-					throw new globalThis.Error("create folder request failed");
+					throw new Error("create folder request failed");
 				}
 			} else {
-				throw new globalThis.Error("item type doesnt match");
+				throw new Error("item type doesnt match");
 			}
 			showNamingModal = false;
 			modalInput = "";
@@ -586,7 +592,7 @@
 		try {
 			if (!newName) {
 				console.log("empty input");
-				throw new globalThis.Error("empty input");
+				throw new Error("empty input");
 			}
 			console.log("rename" + newName + "|");
 
@@ -618,7 +624,7 @@
 						}
 					}
 				} else {
-					throw new globalThis.Error("delete file request failed");
+					throw new Error("delete file request failed");
 				}
 				/* ------------------------------------------- folder ------------------------------------------- */
 			} else if (type === "folder") {
@@ -648,9 +654,9 @@
 						}
 					}
 				} else {
-					throw new globalThis.Error("delete folder request failed");
+					throw new Error("delete folder request failed");
 				}
-			} else throw new globalThis.Error("item type doesnt match");
+			} else throw new Error("item type doesnt match");
 
 			showNamingModal = false;
 			modalInput = "";
@@ -707,7 +713,7 @@
 				if (response.ok) {
 					removeItemFromTree(result[0].id);
 				} else {
-					throw new globalThis.Error("delete file request failed");
+					throw new Error("delete file request failed");
 				}
 				/* ------------------------------------------- folder ------------------------------------------- */
 			} else if (type === "folder") {
@@ -722,10 +728,10 @@
 				if (response.ok) {
 					removeItemFromTree(result);
 				} else {
-					throw new globalThis.Error("delete folder request failed");
+					throw new Error("delete folder request failed");
 				}
 			} else {
-				throw new globalThis.Error("item type doesnt match");
+				throw new Error("item type doesnt match");
 			}
 			console.log("item deleted", contextTarget!.id);
 			showDeleteConfirmModal = false;
@@ -783,11 +789,7 @@
 				console.log(result);
 				// if 204 is returned no text is displayed even if res.status(204).send("no content test")
 				// the message isnt displayed but when the status is 200 the text would be displayed
-			} else {
-				errorModal = true;
-				errorModalMessage = response.statusText;
-				errorModalStatus = response.status;
-			}
+			} else throw new Error("api request failed");
 		} catch (error) {
 			console.log(error);
 			errorModal = true;
@@ -818,7 +820,7 @@
 
 			// run the function and then look for error and assigne item and siblings
 			const context = findInTree(tree);
-			if (!context) throw new globalThis.Error("item and its siblings couldnt be found in the tree");
+			if (!context) throw new Error("item and its siblings couldnt be found in the tree");
 
 			const { item, siblings } = context;
 
@@ -854,6 +856,7 @@
 			// api call the data changes/ updates in backend too
 			const response = await apiFetch("http://localhost:3000/editor-api/swap-sort-order", {
 				method: "POST",
+				credentials: "include",
 				headers: {
 					"Content-Type": " application/json"
 				},
@@ -873,7 +876,7 @@
 				neighbor.sort_order = oldItemOrder;
 				tree = [...tree];
 				siblings.sort(sortItemsByTypeAndOrder);
-			} else throw new globalThis.Error("swap sor_order api request failed");
+			} else throw new Error("swap sor_order api request failed");
 		} catch (error) {
 			console.log(error);
 			errorModal = true;
@@ -914,6 +917,7 @@
 			errorModal = false;
 			return;
 		}
+		showDatePicker = false;
 		showNamingModal = false;
 		showDeleteConfirmModal = false;
 		showChoiceMenu = false;
@@ -1020,15 +1024,66 @@
 			errorModal = true;
 		}
 	}
+	/* ------------------------------------------------------------------------ CREATE SHARED LINK ------------------------------------------------------------------------*/
 
-	async function createSharedLink(id: string) {
+	async function openSharedLinkModal() {
+		selectedDate = null;
+		showDatePicker = true;
+	}
+
+	async function createSharedLink(expiryDate: string | null) {
 		try {
-			// "" should be converted to null
-			if (!id) throw new Error("id is null");
+			showDatePicker = false;
+			if (!activeFile) throw new Error("no active file");
+
+			const fileId = activeFile.id;
+			let finalDate: string | null = null;
+
+			if (expiryDate) {
+				const [year, month, day] = expiryDate.split("-").map(Number);
+				finalDate = DateTime.fromObject(
+					{ year, month, day, hour: 23, minute: 59, second: 59 },
+					{ zone: "Europe/Berlin" }
+				).toISO();
+			} else finalDate = null;
+
+			console.log(finalDate);
+
+			const response = await apiFetch("http://localhost:3000/editor-api/create-shared-link", {
+				method: "POST",
+				credentials: "include",
+				headers: {
+					"Content-Type": " application/json"
+				},
+				body: JSON.stringify({
+					fileId: fileId,
+					expires_at: finalDate
+				})
+			});
+			if (response.ok) {
+				const result = await response.json();
+				console.log(result);
+				await copyToClipboard(`example.com/share/${result.data.token}`);
+				showCopiedNotification = true;
+
+				// Hide it after 2 seconds
+				setTimeout(() => {
+					showCopiedNotification = false;
+				}, 2000);
+			} else throw new Error("api request failed");
 		} catch (error) {
 			errorModalMessage = `create share link failed: ${error}`;
 			errorModalStatus = null;
 			errorModal = true;
+		}
+	}
+	// copies a text to the clipboard and shows a notfication to show it copied something
+	async function copyToClipboard(text: string) {
+		try {
+			await navigator.clipboard.writeText(text);
+			console.log("Text copied to clipboard!");
+		} catch (error) {
+			console.error("Failed to copy: ", error);
 		}
 	}
 
@@ -1146,11 +1201,7 @@
 			<!-- the onlclick arrow function allows me to pass data to the function 
 			(also it isnt looked at at the creation of the html structure it only calls/ executes the function if the click happend) and 
 			the activeFile && says if activeFile is true (exists) and the function does too then execute the function -->
-			<button
-				class="btn-shared-link"
-				disabled={!activeFile}
-				onclick={() => activeFile && createSharedLink(activeFile.id)}
-			>
+			<button class="btn-shared-link" disabled={!activeFile} onclick={() => activeFile && openSharedLinkModal()}>
 				Share
 			</button>
 			<!--<button class="btn-reload" disabled={!activeFile} onclick={reloadTreeAndFileContent}> Reload </button>-->
@@ -1203,7 +1254,10 @@
 						style:width={viewMode === "split" ? `${100 - splitPercent}%` : "100%"}
 					>
 						<div class="preview-inner">
+							<SvelteMarkdown source={processedContent} options={{ gfm: true, breaks: true } as any} />
+							<!--
 							<SvelteMarkdown source={processedContent} options={{ breaks: true, gfm: true }} />
+							-->
 						</div>
 					</div>
 				{/if}
@@ -1257,7 +1311,7 @@
 <!-- ------------------- maybe implement in triggerActionFunction ------------------- -->
 {#if showDeleteConfirmModal}
 	<div class="modal-overlay">
-		<!-- ------------------- display item name with variable ------------------- -->
+		<!-- ------------------- display item name with variable ------------------------------------------------------------------------------------------------------- -->
 		<div class="delete-confirm-modal">
 			<h3>Do you really want to delete this item</h3>
 			<div class="modal-btns">
@@ -1281,6 +1335,7 @@
 		</div>
 	</div>
 {/if}
+
 <!-- ------------------- tree side panel ------------------- -->
 {#snippet treeNode(item: TreeItem, parents: boolean[] = [], isLast = false)}
 	<button
@@ -1319,6 +1374,26 @@
 		</span>
 		<span class="tree-label">{item.name}</span>
 	</button>
+	<!-- ------------------- datepicker pop up ------------------- -->
+	{#if showDatePicker}
+		<div class="modal-overlay">
+			<div class="modal-box">
+				<h3>Set Expiration Date</h3>
+				<p>Select a date or leave empty for no expiration.</p>
+
+				<input type="date" bind:value={selectedDate} />
+
+				<div class="modal-footer">
+					<button onclick={() => (showDatePicker = false)}> Cancel </button>
+					<button class="confirm-btn" onclick={() => createSharedLink(selectedDate)}> Confirm </button>
+				</div>
+			</div>
+		</div>
+	{/if}
+
+	{#if showCopiedNotification}
+		<div class="copied-notification">link copied to clipboard!!!!!!!!!!!!!</div>
+	{/if}
 
 	{#if item.type === "folder" && item.expanded && item.children}
 		{#each item.children as child, i (child.id)}
@@ -1891,6 +1966,63 @@
 		80%,
 		100% {
 			content: "";
+		}
+	}
+	.modal-box {
+		background: white;
+		padding: 24px;
+		border-radius: 12px;
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+		color: #222;
+		box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+	}
+	.modal-footer {
+		display: flex;
+		justify-content: flex-end;
+		gap: 12px;
+		margin-top: 8px;
+	}
+	.confirm-btn {
+		background: #007bff;
+		color: white;
+		border: none;
+		padding: 8px 16px;
+		border-radius: 6px;
+		cursor: pointer;
+	}
+	.copied-notification {
+		position: fixed;
+		top: 20px;
+		left: 50%;
+		transform: translateX(-50%);
+		background: #333;
+		color: white;
+		padding: 8px 16px;
+		border-radius: 4px;
+		font-size: 0.85rem;
+		box-shadow: none;
+		z-index: 9999;
+		pointer-events: none;
+		animation: fadeInOutTop 2s ease-in-out forwards;
+	}
+	@keyframes fadeInOutTop {
+		0% {
+			opacity: 0;
+			transform: translate(-50%, -10px);
+		}
+		15% {
+			opacity: 1;
+			transform: translate(-50%, 0);
+		}
+		85% {
+			opacity: 1;
+			transform: translate(-50%, 0);
+		}
+		100% {
+			opacity: 0;
+			transform: translate(-50%, -10px);
 		}
 	}
 </style>

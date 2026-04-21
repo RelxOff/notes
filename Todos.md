@@ -6,5 +6,6 @@
 6. ~~muss ich beim choice menu wenn man rechts click auf sidepanel macht wirklich immer confirm modal oder triggeraction machen kann ich nicht direkt die passende funktion callen~~
 7. download button hinzufügen womit man die markdown datei herunterladen kann am besten ein butten links neben editor wo man den view wechseln kann
 8. für die dateien in supabase noch urls generieren lassen damit man die referenzieren kann in den markdown files
-9. ein button neben download womit man einen shared link erstellen kann aber davor wird geschaut ob schon einer existiert falls ja bekommt man diesen
+9. ein button neben download womit man einen shared link erstellen kann aber davor wird geschaut ob schon einer existiert falls ja bekommt man diesen // oh nicht gemacht bruh
 10. im editor and filemanager/ uploader die daten in state speichern (editor.state.svelte.ts and filemanager.state.svelte.ts) so the data is not always pulled again after reload and add a reload button to reload/ get the data from the server again manually
+11. in der datenbank eine funktion erstellen die abgelaufene links löscht
