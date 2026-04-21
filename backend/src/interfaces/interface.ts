@@ -69,3 +69,12 @@ export interface RateLimitedRequest extends Request {
     resetTime: Date;
   };
 }
+
+export interface DecodedJWTRequest extends Request {
+  user?: {
+    userId: string;
+    email: string;
+    iat: number;
+    exp: number;
+  };
+}

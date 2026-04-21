@@ -17,6 +17,7 @@ import {
   saveFileContent,
 } from "../controllers/md/fileController.js";
 import authorizeMe from "../middlewares/authentication.js";
+import { createSharedLinksController } from "../controllers/md/sharedLinksController.js";
 
 const router = Router();
 
@@ -38,5 +39,8 @@ router.put("/rename-file/:id", renameFile);
 router.get("/get-file-content/:id", getFileContent);
 router.put("/save-file-content/:id", saveFileContent);
 router.get("/download/:id", downloadFile);
+
+// shared links
+router.post("/create-shared-link", authorizeMe, createSharedLinksController);
 
 export default router;

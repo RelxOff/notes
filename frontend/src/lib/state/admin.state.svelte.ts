@@ -8,10 +8,11 @@ interface User {
 interface SharedLink {
 	id: string;
 	token: string;
-	created_at: string;
 	file_name: string;
-	path: string;
-	created_by: string;
+	created_by_username: string;
+	created_by_email: string;
+	created_at: string;
+	expires_at?: string | null;
 }
 
 export const adminStore = $state({

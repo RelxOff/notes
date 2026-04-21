@@ -6,8 +6,8 @@
 		id: string;
 		token: string;
 		file_name: string;
-		path: string;
-		created_by: string;
+		created_by_username: string;
+		created_by_email: string;
 		created_at: string;
 		expires_at?: string | null;
 	}
@@ -51,7 +51,13 @@
 		if (debouncedSearch.trim() !== "") {
 			const query = debouncedSearch.toLowerCase();
 			list = list.filter(
-				(link) => link.created_by.toLowerCase().includes(query) || link.file_name.toLowerCase().includes(query)
+				(link) =>
+					// search by username
+					link.created_by_username.toLowerCase().includes(query) ||
+					// search by email
+					link.created_by_email.toLowerCase().includes(query) ||
+					// search by file name
+					(link.file_name?.toLowerCase().includes(query) ?? false)
 			);
 		}
 		return list;
@@ -133,7 +139,10 @@
 						</div>
 						<div class="creator-info">
 							<span class="label">CREATED_BY:</span>
-							<span class="creator-name">{link.created_by}</span>
+							<div class="user-details">
+								<span class="creator-name">{link.created_by_username}</span>
+								<span class="creator-email">{link.created_by_email}</span>
+							</div>
 						</div>
 						<div class="date-section">
 							<div class="date-row">
@@ -386,7 +395,8 @@
 		color: #666;
 		font-weight: bold;
 	}
-	.creator-name {
+	.creator-name,
+	.creator-email {
 		color: #ffaa00;
 		background: rgba(255, 170, 0, 0.05);
 		padding: 2px 6px;

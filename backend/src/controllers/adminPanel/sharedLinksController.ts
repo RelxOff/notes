@@ -7,7 +7,7 @@ export async function getSharedLinksController(req: Request, res: Response) {
     const users = await getSharedLinksService();
     if (users.error) {
       return throwError(
-        "adminPanel-usersController-getSharedLinks",
+        "adminPanel-sharedLinksController-getSharedLinks",
         "Error: " + users.error,
         500,
         res,
@@ -16,7 +16,7 @@ export async function getSharedLinksController(req: Request, res: Response) {
     return res.status(200).json(users.data);
   } catch (error) {
     return throwError(
-      "adminPanel-usersController-getSharedLinks",
+      "adminPanel-sharedLinksController-getSharedLinks",
       "Error: " + error,
       500,
       res,

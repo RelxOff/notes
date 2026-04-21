@@ -1021,7 +1021,16 @@
 		}
 	}
 
-	async function createSharedLink(id: string) {}
+	async function createSharedLink(id: string) {
+		try {
+			// "" should be converted to null
+			if (!id) throw new Error("id is null");
+		} catch (error) {
+			errorModalMessage = `create share link failed: ${error}`;
+			errorModalStatus = null;
+			errorModal = true;
+		}
+	}
 
 	//async function reloadTreeAndFileContent() {}
 
@@ -1123,7 +1132,7 @@
 			<button class="toggle-btn" onclick={() => (sidebarOpen = !sidebarOpen)}>
 				{sidebarOpen ? "«" : "»"}
 			</button>
-			<div class="path">~/ {activeFile?.name || "scratchpad"}</div>
+			<div class="path">~/ {activeFile?.name || "editor"}</div>
 			<div class="mode-toggles">
 				<button class="btn-editor" class:active={viewMode === "editor"} onclick={() => (viewMode = "editor")}
 					>Editor</button
