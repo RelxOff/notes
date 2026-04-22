@@ -5,7 +5,7 @@ export async function getSharedLinkContentService(token: string) {
   try {
     const sharedLink = await supabase
       .from("shared_links")
-      .select("*")
+      .select("file_id, created_by_username, created_at, expires_at")
       .eq("token", token)
       .single();
 
@@ -40,7 +40,9 @@ export async function getSharedLinkContentService(token: string) {
     return {
       data: {
         link: {
-          ...sharedLink.data,
+          created_by_username: sharedLink.data.created_by_username,
+          created_at: sharedLink.data.created_at,
+          expires_at: sharedLink.data.expires_at,
           file_name: file.data.name,
         },
         content: fileContent.data,

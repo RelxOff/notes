@@ -8,7 +8,6 @@
 	let loading = $state(true);
 	onMount(async () => {
 		try {
-			console.log("test");
 			const response = await apiFetch("http://localhost:3000/auth/verify", {
 				method: "GET",
 				credentials: "include"

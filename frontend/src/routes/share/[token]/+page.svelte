@@ -5,10 +5,7 @@
 
 	// no email beacause public
 	interface SharedLink {
-		id: string;
-		token: string;
 		file_name: string;
-		path: string;
 		content: string;
 		created_by_username: string;
 		created_at: string;

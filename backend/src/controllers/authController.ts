@@ -32,11 +32,11 @@ export const register = async (req: Request, res: Response) => {
     // checks if username amd email already exist
     const checkEmail = await authService.findExistingEmail(email);
     if (checkEmail) {
-      return res.status(400).json({ message: "the email already exists" });
+      return res.status(400).json({ message: "invalid input" });
     }
     const checkUsername = await authService.findExistingUsername(username);
     if (checkUsername) {
-      return res.status(400).json({ message: "the username already exists" });
+      return res.status(400).json({ message: "invalid input" });
     }
 
     // create user
@@ -63,7 +63,7 @@ export const login = async (req: Request, res: Response) => {
     // find user
     const user = await authService.findUserByEmail(email);
     if (!user) {
-      return res.status(401).json({ message: "wrong email" });
+      return res.status(401).json({ message: "invalid input" });
     }
 
     // verify password
@@ -72,14 +72,24 @@ export const login = async (req: Request, res: Response) => {
       user.password_hash,
     );
     if (!isPasswordCorrect) {
-      return res.status(401).json({ message: "wrong password" });
+      return res.status(401).json({ message: "invalid input" });
     }
 
+    // get user role
+    const role = await authService.getVerificationDetails(user.id, user.email);
     // create jwt token for frontend and sign with own secret
-    const token = jwt.sign({ userId: user.id, email: user.email }, JWT_SECRET, {
-      expiresIn: "24h",
-    });
+    const token = jwt.sign(
+      { userId: user.id, email: user.email, role: role.user.role },
+      JWT_SECRET,
+      {
+        expiresIn: "24h",
+      },
+    );
 
+    // create the refresh token in the database
+    const refreshToken = await authService.createRefreshToken(user.id);
+
+    // create the auth cookie only 24h
     res.cookie("token", token, {
       httpOnly: true, // brevent XSS and JavaScript access
       secure: true, // only https for transaction
@@ -87,9 +97,19 @@ export const login = async (req: Request, res: Response) => {
       maxAge: 86400000, // 24 * 60 * 60 * 1000 => 24 hours valid before you need to login again
     });
 
+    // create refresh cookie as a cookie for 7 days
+    res.cookie("refreshToken", refreshToken, {
+      httpOnly: true,
+      secure: true,
+      sameSite: "strict",
+      path: "/auth/refresh",
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
     return res.status(200).json({
       message: "login successful",
-      user: { username: user.username, email: user.email },
+      /*user: { username: user.username, email: user.email },
+       */
       role: `${user.role}`, // here it returns the role of the user
     });
   } catch (error) {
@@ -119,12 +139,60 @@ export const verifyUser = async (req: AuthenticatedRequest, res: Response) => {
     // idk what to return for now only username ig
     return res.status(200).json({
       authenticated: true,
+      /*
       username: result.user.username,
       email: result.user.email,
+      */
       role: result.user.role,
     });
   } catch (error) {
     console.log(error);
-    return res.status(401).json({ error: "Verification failed" });
+    return res.status(401).json({ error: "verification failed" });
+  }
+};
+
+export const refresh = async (req: Request, res: Response) => {
+  try {
+    const refreshToken = req.cookies.refreshToken;
+
+    if (!refreshToken) {
+      return res.status(401).json({ error: "RELOGIN_REQUIRED" });
+    }
+
+    const refreshData = await authService.refreshSession(refreshToken);
+
+    const newAccessToken = jwt.sign(
+      {
+        userId: refreshData.userId,
+        email: refreshData.email,
+        role: refreshData.role,
+      },
+      JWT_SECRET,
+      { expiresIn: "24h" },
+    );
+
+    res.cookie("token", newAccessToken, {
+      httpOnly: true,
+      secure: true,
+      sameSite: "strict",
+      maxAge: 86400000,
+    });
+
+    return res.status(200).json({ success: true });
+  } catch (error) {
+    if (error instanceof Error) {
+      if (error.message === "REFRESH_EXPIRED") {
+        return res.status(401).json({
+          error: "SESSION_ENDED",
+          message: "last login 7 days ago | you need to login again",
+        });
+      }
+      if (error.message === "USER_NOT_FOUND") {
+        return res.status(404).json({ error: "USER_NOT_FOUND" });
+      }
+    }
+
+    console.error(error);
+    return res.status(500).json({ error: "Internal Server Error" });
   }
 };

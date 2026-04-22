@@ -24,7 +24,11 @@ const authorizeMe = (
     // send to controller
     next();
   } catch (error) {
-    return res.status(403).json({ message: "session expired" + error });
+    if (error instanceof jwt.TokenExpiredError) {
+      // cant do error: any
+      return res.status(401).json({ error: "EXPIRED" }); // must match data.error in index.ts $lib in the frontend
+    }
+    return res.status(403).json({ error: "INVALID" });
   }
 };
 

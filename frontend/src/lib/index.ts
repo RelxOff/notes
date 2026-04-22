@@ -5,7 +5,7 @@ import { get } from "svelte/store";
 import { showError } from "$lib/PopUp/Error/errorStore";
 
 // backend url/ domain (need to change in production)
-const BACKEND_URL = "http://localhost:3000";
+const BACKEND_URL = "http://localhost:3000"; //! change if deployed
 
 export async function apiFetch(endpoint: string, options: RequestInit = {}) {
 	try {
@@ -14,7 +14,32 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
 		// if the endpoint starts with http then thats the url but if it doesnt base url is added
 		const url = endpoint.startsWith("http") ? endpoint : `${BACKEND_URL}${endpoint}`;
 
-		const response = await fetch(url, options);
+		let response = await fetch(url, options);
+
+		// calling something await/ async from inside a switch is tricky
+		if (response.status === 401) {
+			//if (true) {// <-- test
+			const clone = response.clone();
+			// so if the returned object isnt able to become json it wont go to catch
+			// but if .catch(() => ({})); not there it would go to catch and maybe not show things like the bad gateway etc
+			const data = await clone.json().catch(() => ({}));
+
+			if (data.error === "EXPIRED") {
+				//if (true) { // <-- test
+				console.log("token expired trying to create a new one!!");
+				const refreshRes = await fetch(`${BACKEND_URL}/auth/refresh`, {
+					method: "GET",
+					credentials: "include"
+				});
+				//console.log(refreshRes);
+				if (refreshRes.ok) {
+					console.log("refresh successfull now trying original reuqest again");
+					// retry request with new token
+					response = await fetch(url, options);
+				}
+			}
+		}
+
 		//const test = 502; // <-- for testing
 		switch (true) {
 			case response.status === 401 || response.status === 403: {

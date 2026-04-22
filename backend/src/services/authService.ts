@@ -1,5 +1,6 @@
 import bcrypt from "bcrypt";
 import { supabase } from "../index.js";
+import crypto from "crypto";
 
 const SALT_ROUNDS = 10;
 
@@ -61,6 +62,7 @@ export const authService = {
     }
     return data;
   },
+
   // check if username already exists
   async findExistingUsername(username: string) {
     const { data, error } = await supabase
@@ -77,10 +79,11 @@ export const authService = {
     }
     return data;
   },
+
   async getVerificationDetails(userId: string, email: string) {
     const { data, error } = await supabase
       .from("users")
-      .select("*")
+      .select("id, email, role, username")
       .eq("id", userId)
       .eq("email", email)
       .single();
@@ -88,5 +91,51 @@ export const authService = {
     if (error || !data) throw new Error("User not found: " + error?.message);
 
     return { user: data };
+  },
+
+  async createRefreshToken(userId: string) {
+    const refreshToken = crypto.randomBytes(40).toString("hex");
+    const now = new Date(); // reset to now
+    const sevenDaysFromNow = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+
+    await supabase.from("refresh_tokens").upsert(
+      {
+        user_id: userId,
+        token: refreshToken,
+        expires_at: sevenDaysFromNow,
+        created_at: now,
+      },
+      { onConflict: "user_id" },
+    );
+    return refreshToken;
+  },
+
+  async refreshSession(refreshToken: string) {
+    const { data: tokenData, error: tokenError } = await supabase
+      .from("refresh_tokens")
+      .select("user_id")
+      .eq("token", refreshToken)
+      .gt("expires_at", new Date().toISOString())
+      .single();
+
+    if (tokenError || !tokenData) {
+      throw new Error("REFRESH_EXPIRED");
+    }
+
+    const { data: userData, error: userError } = await supabase
+      .from("users")
+      .select("email, role")
+      .eq("id", tokenData.user_id)
+      .single();
+
+    if (userError || !userData) {
+      throw new Error("USER_NOT_FOUND");
+    }
+
+    return {
+      userId: tokenData.user_id,
+      email: userData.email,
+      role: userData.role,
+    };
   },
 };
