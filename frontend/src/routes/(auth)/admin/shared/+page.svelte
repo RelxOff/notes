@@ -71,17 +71,29 @@
 				const data = await response.json();
 				adminStore.links = data;
 				adminStore.linksLastFetched = Date.now();
-			}
+			} else throw new Error(response.statusText);
 		} catch (error) {
-			console.error("LOAD_ERROR:", error);
+			console.error("load shared links failed:", error);
 		} finally {
 			loading = false;
 		}
 	}
-
-	function revokeAccess(id: string) {
-		console.log(`REVOKE_ID: ${id}`);
-		links = links.filter((l) => l.id !== id);
+	// revoke/ delete
+	async function revokeAccess(id: string) {
+		try {
+			console.log(`delete id: ${id}`);
+			const response = await apiFetch(`http://localhost:3000/admin/delete-link/${id}`, {
+				method: "DELETE",
+				credentials: "include"
+			});
+			if (response.ok) {
+				const data = await response.json();
+				console.log(data);
+				links = links.filter((l) => l.id !== id);
+			} else throw new Error(response.statusText);
+		} catch (error) {
+			console.log("delete shared link failed: " + error);
+		}
 	}
 
 	const baseUrl = "example.com/share/";
@@ -174,6 +186,16 @@
 	:global(body) {
 		background-color: #0a0a0a;
 		margin: 0;
+	}
+	:global(*) {
+		scrollbar-width: thin;
+		scrollbar-color: #333338 transparent;
+	}
+	:global(*::-webkit-scrollbar) {
+		width: 4px;
+	}
+	:global(*::-webkit-scrollbar-thumb) {
+		background: #333338;
 	}
 	.admin-container {
 		font-family: "JetBrains Mono", monospace;

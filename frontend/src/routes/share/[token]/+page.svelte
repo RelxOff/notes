@@ -3,13 +3,14 @@
 	import { onMount } from "svelte";
 	import { page } from "$app/state";
 
+	// no email beacause public
 	interface SharedLink {
 		id: string;
 		token: string;
 		file_name: string;
 		path: string;
 		content: string;
-		created_by: string;
+		created_by_username: string;
 		created_at: string;
 		expires_at?: string | null;
 	}
@@ -27,6 +28,7 @@
 			});
 			if (response.ok) {
 				const data = await response.json();
+				console.log(data.link);
 				link = {
 					...data.link,
 					content: data.content,
@@ -72,7 +74,7 @@
 			<div class="meta-info">
 				<div class="meta-item">
 					<span class="label">Author:</span>
-					<span class="value">{link.created_by}</span>
+					<span class="value">{link.created_by_username}</span>
 				</div>
 				<div class="meta-item">
 					<span class="label">Created:</span>

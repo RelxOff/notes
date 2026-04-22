@@ -506,6 +506,12 @@
 </div>
 
 <style>
+	:global(*) {
+		scrollbar-width: thin;
+	}
+	:global(*::-webkit-scrollbar) {
+		width: 4px;
+	}
 	:global(html, body) {
 		margin: 0;
 		padding: 0;

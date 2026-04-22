@@ -5,7 +5,10 @@ import {
   deleteUserController,
   getUsersController,
 } from "../controllers/adminPanel/usersController.js";
-import { getSharedLinksController } from "../controllers/adminPanel/sharedLinksController.js";
+import {
+  deleteSharedLinkController,
+  getSharedLinksController,
+} from "../controllers/adminPanel/sharedLinksController.js";
 
 const router = Router();
 
@@ -18,5 +21,6 @@ router.post("/change-user-role/:id", changeUserRoleController);
 
 // shared links route
 router.get("/getSharedLinks", getSharedLinksController);
+router.delete("/delete-link/:id", deleteSharedLinkController);
 
 export default router;

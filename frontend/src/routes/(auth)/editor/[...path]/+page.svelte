@@ -1377,14 +1377,14 @@
 	<!-- ------------------- datepicker pop up ------------------- -->
 	{#if showDatePicker}
 		<div class="modal-overlay">
-			<div class="modal-box">
+			<div class="modal-box share-modal">
 				<h3>Set Expiration Date</h3>
 				<p>Select a date or leave empty for no expiration.</p>
 
-				<input type="date" bind:value={selectedDate} />
+				<input type="date" class="date-input-dark" bind:value={selectedDate} />
 
 				<div class="modal-footer">
-					<button onclick={() => (showDatePicker = false)}> Cancel </button>
+					<button class="cancel-btn" onclick={() => (showDatePicker = false)}> Cancel </button>
 					<button class="confirm-btn" onclick={() => createSharedLink(selectedDate)}> Confirm </button>
 				</div>
 			</div>
@@ -1555,7 +1555,6 @@
 		border-bottom: 1px solid #808080;
 		display: flex;
 		align-items: center;
-		padding: 0 15px;
 	}
 	.path {
 		font-size: 11px;
@@ -1628,6 +1627,9 @@
 		display: flex;
 		justify-content: center;
 		align-items: center;
+	}
+	.save-btn:hover {
+		background: rgba(255, 255, 255, 0.1);
 	}
 	.stage {
 		flex: 1;
@@ -1742,7 +1744,6 @@
 	}
 	.toggle-btn {
 		margin-right: 12px;
-		margin-left: -15px; /* left border is behind the tree panel */
 		z-index: 100;
 	}
 	.toggle-btn {
@@ -2024,5 +2025,79 @@
 			opacity: 0;
 			transform: translate(-50%, -10px);
 		}
+	}
+	.modal-box.share-modal {
+		background: #1e1e1e;
+		padding: 24px;
+		border-radius: 4px;
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+		color: #d4d4d4;
+		border: 1px solid #333;
+		box-shadow: none;
+		font-family: "JetBrains Mono", monospace;
+	}
+	.modal-box h3 {
+		margin: 0;
+		color: #eeeeee;
+	}
+	.modal-box p {
+		color: #808080;
+		font-size: 0.85rem;
+		margin: 0;
+	}
+	.date-input-dark {
+		background: #252526;
+		border: 1px solid #454545;
+		color: #eeeeee;
+		padding: 10px;
+		border-radius: 4px;
+		font-family: "JetBrains Mono", monospace;
+		outline: none;
+		cursor: pointer;
+		color-scheme: dark;
+		accent-color: #ff8c00;
+	}
+	.date-input-dark::-webkit-calendar-picker-indicator {
+		cursor: pointer;
+		filter: invert(0.5);
+	}
+	.date-input-dark::-webkit-datetime-edit-clear-button {
+		color: #808080;
+	}
+	.modal-footer {
+		display: flex;
+		justify-content: flex-end;
+		gap: 12px;
+		margin-top: 8px;
+	}
+	.modal-footer button {
+		font-family: "JetBrains Mono", monospace;
+		padding: 8px 18px;
+		border-radius: 4px;
+		cursor: pointer;
+		font-size: 0.85rem;
+		transition: all 0.1s ease;
+	}
+	.modal-footer button:not(.confirm-btn) {
+		background: transparent;
+		border: 1px solid #454545;
+		color: #808080;
+	}
+	.modal-footer button:not(.confirm-btn):hover {
+		background: #333333;
+		color: #ffffff;
+		border-color: #666666;
+	}
+	.modal-footer .confirm-btn {
+		background: #ff8c00;
+		border: 1px solid #ff8c00;
+		color: #000000;
+		font-weight: bold;
+	}
+	.modal-footer .confirm-btn:hover {
+		background: #e67e00;
+		border-color: #e67e00;
 	}
 </style>

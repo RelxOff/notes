@@ -36,3 +36,25 @@ export async function getSharedLinksService() {
     };
   }
 }
+
+export async function deleteSharedLinkService(id: string) {
+  try {
+    const deletedLink = await supabase
+      .from("shared_links")
+      .delete()
+      .eq("id", id);
+    if (deletedLink.error)
+      return {
+        data: null,
+        error: "delete shared link failed" + deletedLink.error,
+        status: 500,
+      };
+    return { data: deletedLink.statusText, error: null, status: 200 };
+  } catch (error) {
+    return {
+      data: null,
+      error: "error getting shared links data: " + error,
+      status: 500,
+    };
+  }
+}
