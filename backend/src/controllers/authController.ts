@@ -58,7 +58,9 @@ export const login = async (req: Request, res: Response) => {
 
     // check input
     if (!email || !password) {
-      return res.status(400).json({ message: "no email and or password" });
+      return res
+        .status(400)
+        .json({ message: "no email and or password given" });
     }
     // find user
     const user = await authService.findUserByEmail(email);
@@ -74,7 +76,6 @@ export const login = async (req: Request, res: Response) => {
     if (!isPasswordCorrect) {
       return res.status(401).json({ message: "invalid input" });
     }
-
     // get user role
     const role = await authService.getVerificationDetails(user.id, user.email);
     // create jwt token for frontend and sign with own secret

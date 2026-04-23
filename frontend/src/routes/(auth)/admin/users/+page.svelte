@@ -61,6 +61,7 @@
 	// return is just a saftey clean up for consistency
 	$effect(() => {
 		if (adminStore.isUsersStale()) {
+			// if user chooses to reload page then the user should get the data again so he is up to date
 			loadData();
 		} else {
 			loading = false;
@@ -176,7 +177,7 @@
 		try {
 			console.log(`CHANGED_ROLE: User ID [${userId}] is now assigned role [${newRole}]`);
 			//const user = users.find((u) => u.id === userId);
-			const user = originalUsers.find((u) => u.id === userId);
+			const user = users.find((u) => u.id === userId);
 			if (user && user.role === newRole) {
 				console.log("the role you selected is the same as before");
 				activeDropdownId = null;
@@ -194,9 +195,9 @@
 			});
 			const result = await response.json();
 			if (response.ok) {
-				console.log(result);
 				if (user) {
 					user.role = newRole;
+					users = [...users];
 					activeDropdownId = null;
 				} else throw new Error("couldnt find user in object array");
 			} else throw new Error(result.error);
@@ -219,7 +220,7 @@
 				// filter goes through every object in the array and the part which come after (user) => is the criteria if it is true then keep
 				// so we want a specific id removed so every other doesnt match so !== but the id we want to be remove matches the id so !== is false therefore the object is removed
 				// users = users.filter((user) => user.id !== userId);
-				originalUsers = originalUsers.filter((user) => user.id !== userId);
+				users = users.filter((user) => user.id !== userId);
 			} else throw new Error(result.error);
 		} catch (error) {
 			console.error("Failed to fetch users:", error);
@@ -352,6 +353,16 @@
 		background-color: #0a0a0a;
 		margin: 0;
 	}
+	:global(*) {
+		scrollbar-width: thin;
+		scrollbar-color: #333338 transparent;
+	}
+	:global(*::-webkit-scrollbar) {
+		width: 4px;
+	}
+	:global(*::-webkit-scrollbar-thumb) {
+		background: #333338;
+	}
 	.admin-container {
 		font-family: "JetBrains Mono", monospace;
 		color: #e0e0e0;
@@ -447,6 +458,7 @@
 	}
 	.select-menu {
 		position: absolute;
+		z-index: 9999;
 		top: calc(100% + 6px);
 		left: 0;
 		width: 100%;

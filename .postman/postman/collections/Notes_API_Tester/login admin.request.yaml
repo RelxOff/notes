@@ -1,14 +1,14 @@
 $kind: http-request
-name: login
+name: login admin
 url: http://localhost:3000/auth/login
 method: POST
 body:
   type: json
   content: "{\r
 
-    \  \"email\": \"test@example.com\",\r
+    \  \"email\": \"testadmin@example.com\",\r
 
     \  \"password\": \"mein_sicheres_passwort\"\r
 
     }"
-order: 443062904182593
+order: 13140

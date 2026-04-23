@@ -1,16 +1,12 @@
-import { type Response, type NextFunction } from "express";
+import { type Response, type NextFunction, type Request } from "express";
 import jwt from "jsonwebtoken";
 import {
-  type AuthenticatedRequest,
+  //type AuthenticatedRequest,
   type UserPayload,
 } from "../interfaces/interface.js";
 const JWT_SECRET = process.env.PRIVATE_JWT_SECRET as string;
 
-const authorizeMe = (
-  req: AuthenticatedRequest,
-  res: Response,
-  next: NextFunction,
-) => {
+const authorizeMe = (req: Request, res: Response, next: NextFunction) => {
   try {
     const token = req.cookies.token;
     if (!token) {
@@ -33,3 +29,14 @@ const authorizeMe = (
 };
 
 export default authorizeMe;
+
+// i extended the Request interface with user so i technically dont need authenticatedRequest anymore
+export const isAdmin = (req: Request, res: Response, next: NextFunction) => {
+  if (req.user.role !== "admin") {
+    return res.status(403).json({
+      error: "FORBIDDEN",
+      message: "admins only route!!!!!!!!!!!",
+    });
+  }
+  next();
+};

@@ -1,5 +1,6 @@
 import { Router } from "express";
 import authorizeMe from "../middlewares/authentication.js";
+import { isAdmin } from "../middlewares/authentication.js";
 import {
   changeUserRoleController,
   deleteUserController,
@@ -12,10 +13,11 @@ import {
 
 const router = Router();
 
-router.use(authorizeMe);
+// admin only access to these routes
+router.use(authorizeMe, isAdmin);
 
 // users route
-router.get("/getUsers", getUsersController);
+router.get("/getUsers", isAdmin, getUsersController);
 router.delete("/delete-user/:id", deleteUserController);
 router.post("/change-user-role/:id", changeUserRoleController);
 
