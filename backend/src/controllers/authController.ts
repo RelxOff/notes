@@ -104,7 +104,7 @@ export const login = async (req: Request, res: Response) => {
       httpOnly: true,
       secure: true,
       sameSite: "strict",
-      path: "/auth/refresh",
+      path: "/auth",
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
