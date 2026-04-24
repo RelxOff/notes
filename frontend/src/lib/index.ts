@@ -15,7 +15,7 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
 		const url = endpoint.startsWith("http") ? endpoint : `${BACKEND_URL}${endpoint}`;
 
 		let response = await fetch(url, options);
-
+		/*
 		// calling something await/ async from inside a switch is tricky
 		if (response.status === 401) {
 			//if (true) {// <-- test
@@ -23,7 +23,9 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
 			// so if the returned object isnt able to become json it wont go to catch
 			// but if .catch(() => ({})); not there it would go to catch and maybe not show things like the bad gateway etc
 			const data = await clone.json().catch(() => ({}));
-
+			console.log("--------------------------- result if expired --------------------------");
+			console.log(data);
+			console.log(data.error);
 			if (data.error === "EXPIRED") {
 				//if (true) { // <-- test
 				console.log("token expired trying to create a new one!!");
@@ -38,7 +40,7 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
 					response = await fetch(url, options);
 				}
 			}
-		}
+		}*/
 
 		//const test = 502; // <-- for testing
 		switch (true) {

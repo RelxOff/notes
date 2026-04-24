@@ -574,6 +574,7 @@
 		color: #ffaa00;
 	}
 	.filter-cell {
+		padding-left: 5px;
 		display: flex;
 		flex-direction: column;
 		justify-content: center;
@@ -732,5 +733,8 @@
 	}
 	.icon {
 		font-size: 1rem;
+	}
+	.col-actions {
+		padding-left: 15%;
 	}
 </style>

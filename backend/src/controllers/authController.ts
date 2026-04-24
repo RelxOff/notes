@@ -84,6 +84,7 @@ export const login = async (req: Request, res: Response) => {
       JWT_SECRET,
       {
         expiresIn: "24h",
+        algorithm: "HS256",
       },
     );
 
@@ -130,7 +131,12 @@ export const logout = (req: Request, res: Response) => {
 };
 
 export const verifyUser = async (req: AuthenticatedRequest, res: Response) => {
+  //! do i need to implement the refresh token here so return expired so refresh starts
   try {
+    console.log(
+      "--------------------------refresh token--------------------------",
+    );
+    console.log(req.cookies.refreshToken);
     if (!req.user) throw new Error("req.user undefined");
     const result = await authService.getVerificationDetails(
       req.user.userId,
@@ -155,7 +161,7 @@ export const verifyUser = async (req: AuthenticatedRequest, res: Response) => {
 export const refresh = async (req: Request, res: Response) => {
   try {
     const refreshToken = req.cookies.refreshToken;
-
+    console.log(refreshToken);
     if (!refreshToken) {
       return res.status(401).json({ error: "RELOGIN_REQUIRED" });
     }
@@ -169,7 +175,7 @@ export const refresh = async (req: Request, res: Response) => {
         role: refreshData.role,
       },
       JWT_SECRET,
-      { expiresIn: "24h" },
+      { expiresIn: "24h", algorithm: "HS256" },
     );
 
     res.cookie("token", newAccessToken, {
