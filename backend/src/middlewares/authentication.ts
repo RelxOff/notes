@@ -13,7 +13,10 @@ const authorizeMe = async (req: Request, res: Response, next: NextFunction) => {
 
     console.log("-------------------------- token--------------------------");
     console.log(req.cookies.token);
-    if (!token) throw new jwt.JsonWebTokenError("No token provided");
+    if (!token) {
+      res.status(401).json({ error: "EXPIRED" });
+    }
+    //if (!token) throw new jwt.JsonWebTokenError("No token provided");
 
     // verify jwt
     const decoded = jwt.verify(token, JWT_SECRET, {

@@ -15,6 +15,7 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import { rateLimit } from "express-rate-limit";
 import type { RateLimitedRequest } from "../src/interfaces/interface";
+import helmet from "helmet";
 
 // idk if the component should be in another folder
 // create supabase client function
@@ -35,6 +36,44 @@ export const supabase = getSupabase();
 // define app and port
 const app: Application = express();
 const PORT = process.env.SERVER_PORT;
+
+// helmet blocks common HTTP headers
+app.use(helmet());
+app.use(
+  helmet.contentSecurityPolicy({
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      imgSrc: ["'self'", "data:", "https://your-supabase-url.supabase.co"],
+      connectSrc: ["'self'", "https://your-supabase-url.supabase.co"],
+    },
+  }),
+);
+/*
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        // Allow scripts/styles only from your own domain
+        defaultSrc: ["'self'"],
+        // Allow connections to your backend and Supabase
+        connectSrc: ["'self'", "https://*.supabase.co"], 
+        // Prevent your site from being put in an <iframe> (Anti-Clickjacking)
+        frameAncestors: ["'none'"],
+        // Only allow images from yourself and Supabase storage
+        imgSrc: ["'self'", "data:", "https://*.supabase.co"],
+        // Disable upgrade-insecure-requests if you are testing on localhost without SSL
+        upgradeInsecureRequests: process.env.NODE_ENV === "production" ? [] : null,
+      },
+    },
+    // Prevent browsers from guessing the MIME type (Prevents drive-by downloads)
+    noSniff: true,
+    // Hide "X-Powered-By: Express" so attackers don't know your stack
+    hidePoweredBy: true,
+  })
+);
+*/
 app.use(
   cors({
     origin: "http://localhost:5173", // SvelteKit port

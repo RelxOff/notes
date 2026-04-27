@@ -56,6 +56,7 @@ export const register = async (req: Request, res: Response) => {
 export const login = async (req: Request, res: Response) => {
   try {
     const { email, password } = req.body;
+    const userAgent = req.headers["user-agent"] || "unknown";
 
     // check input
     if (!email || !password) {
@@ -105,6 +106,7 @@ export const login = async (req: Request, res: Response) => {
     const refreshToken = await authService.createRefreshToken(
       user.id,
       deviceId,
+      userAgent,
     );
 
     // create the auth cookie only 15min
@@ -187,6 +189,8 @@ export const verifyUser = async (req: AuthenticatedRequest, res: Response) => {
 export const refresh = async (req: Request, res: Response) => {
   const refreshToken = req.cookies.refreshToken;
   const deviceId = req.cookies.device_id;
+  const userAgent = req.headers["user-agent"] || "unknown";
+
   try {
     console.log(refreshToken);
     if (!refreshToken || !deviceId) {
@@ -196,6 +200,7 @@ export const refresh = async (req: Request, res: Response) => {
     const refreshData = await authService.refreshSession(
       refreshToken,
       deviceId,
+      userAgent,
     );
 
     const newAccessToken = jwt.sign(
@@ -218,6 +223,7 @@ export const refresh = async (req: Request, res: Response) => {
     const remainingTimeInMs =
       new Date(refreshData.expires_at).getTime() - Date.now();
 
+    res.clearCookie("refreshToken", { path: "/auth/refresh" });
     res.cookie("refreshToken", refreshData.newRefreshToken, {
       httpOnly: true,
       secure: true,
