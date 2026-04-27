@@ -93,49 +93,202 @@ export const authService = {
     return { user: data };
   },
 
-  async createRefreshToken(userId: string) {
+  async createRefreshToken(userId: string, deviceId: string) {
+    const otherDeviceIds = await supabase
+      .from("refresh_tokens")
+      .select("expires_at")
+      .eq("user_id", userId)
+      .limit(1) // so i only get one response not all because the date on everyone should be the same
+      .single();
     const refreshToken = crypto.randomBytes(40).toString("hex");
-    const now = new Date(); // reset to now
-    const sevenDaysFromNow = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+    //const now = new Date(); // reset to now
+    //const sevenDaysFromNow = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
 
+    // create new expiry date or use old one
+    const expiresAt = otherDeviceIds.data?.expires_at
+      ? otherDeviceIds.data.expires_at
+      : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
     await supabase.from("refresh_tokens").upsert(
       {
         user_id: userId,
+        device_id: deviceId,
         token: refreshToken,
-        expires_at: sevenDaysFromNow,
-        created_at: now,
+        expires_at: expiresAt,
       },
-      { onConflict: "user_id" },
+      { onConflict: "user_id, device_id" },
     );
     return refreshToken;
   },
 
-  async refreshSession(refreshToken: string) {
-    const { data: tokenData, error: tokenError } = await supabase
+  async refreshSession(oldRefreshToken: string, deviceId: string) {
+    // get data based on device id
+    const token = await supabase
       .from("refresh_tokens")
-      .select("user_id")
-      .eq("token", refreshToken)
-      .gt("expires_at", new Date().toISOString())
+      .select("user_id, token, expires_at, rotated_at")
+      .eq("device_id", deviceId)
+      .gt("expires_at", new Date().toISOString()) // greater then so it isnt expired
       .single();
 
-    if (tokenError || !tokenData) {
+    if (
+      token.error ||
+      !token.data ||
+      new Date(token.data.expires_at) < new Date()
+    ) {
       throw new Error("REFRESH_EXPIRED");
     }
 
-    const { data: userData, error: userError } = await supabase
+    // get user details
+    //! maybe put in extra function
+    const user = await supabase
       .from("users")
       .select("email, role")
-      .eq("id", tokenData.user_id)
+      .eq("id", token.data.user_id)
       .single();
 
-    if (userError || !userData) {
+    if (user.error || !user.data) {
       throw new Error("USER_NOT_FOUND");
     }
 
+    // decalre grace period var
+    const now = new Date();
+    const gracePeriodMs = 10000;
+
+    // if the === is true then true if not then false
+    // boolean
+    const isCurrentToken = token.data.token === oldRefreshToken;
+
+    // if both are true only then is the boolean true
+    const wasRecentlyRotated: boolean =
+      token.data.rotated_at &&
+      now.getTime() - new Date(token.data.rotated_at).getTime() < gracePeriodMs;
+
+    // if the token in the db and the token the user gave are the same then the request is the first
+    // so it needs to generate a new token
+    if (isCurrentToken) {
+      const newRefreshToken = crypto.randomBytes(40).toString("hex");
+
+      // update token in db and the rotated at var
+      const refreshToken = await supabase
+        .from("refresh_tokens")
+        .update({
+          token: newRefreshToken,
+          rotated_at: now.toISOString(),
+        })
+        .eq("device_id", deviceId);
+
+      if (refreshToken.error) throw new Error("REFRESH_UPDATE_FAILED");
+
+      return {
+        userId: token.data.user_id,
+        email: user.data.email,
+        role: user.data.role,
+        newRefreshToken: newRefreshToken,
+        expires_at: token.data.expires_at,
+      };
+    } else if (wasRecentlyRotated) {
+      // if token was recently changed then return the token in the db because this is the new one
+      return {
+        userId: token.data.user_id,
+        email: user.data.email,
+        role: user.data.role,
+        newRefreshToken: token.data.token,
+        expires_at: token.data.expires_at,
+      };
+    } else {
+      // if everything went wrong
+      throw new Error("REUSE_DETECTED");
+    }
+  },
+
+  async deleteRefreshTokenInDB(refreshToken: string) {
+    const result = await supabase
+      .from("refresh_tokens")
+      .delete()
+      .eq("token", refreshToken);
+
+    if (result.error) return false;
+    return true;
+  },
+  // not used
+  async checkExpiredJWTPayload(refreshToken: string, expectedUserId: string) {
+    const result = await supabase
+      .from("refresh_tokens")
+      .select("user_id, expires_at")
+      .eq("token", refreshToken)
+      .eq("user_id", expectedUserId)
+      .single();
+
+    if (result.error || !result.data) return false;
+    return true;
+  },
+  // not used
+  async changeRefreshTokenInDB(oldRefreshToken: string) {
+    const oldTokenData = await supabase
+      .from("refresh_tokens")
+      .select("user_id, expires_at")
+      .eq("token", oldRefreshToken)
+      .gt("expires_at", new Date().toISOString())
+      .single();
+    if (!oldTokenData.data || oldTokenData.error)
+      return {
+        data: null,
+        newRefreshToken: null,
+        error: "REFRESH_EXPIRED_OR_INVALID",
+      };
+
+    const newRefreshToken = crypto.randomBytes(40).toString("hex");
+
+    const { data, error } = await supabase
+      .from("refresh_tokens")
+      .update({ token: newRefreshToken })
+      .eq("user_id", oldTokenData.data.user_id)
+      .eq("token", oldRefreshToken)
+      .select()
+      .single();
+
+    if (!data || error)
+      return {
+        data: null,
+        newRefreshToken: null,
+        error: "REFRESH_DB_UPDATE_FAILED",
+      };
+
+    return { data: data, newRefreshToken: newRefreshToken, error: null };
+  },
+
+  // not used
+  async rotateSession(
+    oldRefreshToken: string, //! 10sec grace period if many request at once
+    userId: string,
+    userRole: string,
+  ) {
+    // generate secure random string
+    const newRefreshToken = crypto.randomBytes(40).toString("hex");
+
+    const user = await supabase
+      .from("users")
+      .select("id, role")
+      .eq("user_id", userId)
+      .single();
+
+    if (!user.data || user.error) return null;
+
+    if (user.data.id !== userId || user.data.role !== userRole) return null;
+    // swap tokens
+    const { data, error } = await supabase
+      .from("refresh_tokens")
+      .update({ token: newRefreshToken })
+      .eq("token", oldRefreshToken)
+      .eq("user_id", userId)
+      .gt("expires_at", new Date().toISOString())
+      .select()
+      .single();
+
+    if (!data || error) return null;
+
     return {
-      userId: tokenData.user_id,
-      email: userData.email,
-      role: userData.role,
+      newRefreshToken,
+      expiresAt: data.expires_at,
     };
   },
 };

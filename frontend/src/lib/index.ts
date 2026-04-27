@@ -15,7 +15,7 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
 		const url = endpoint.startsWith("http") ? endpoint : `${BACKEND_URL}${endpoint}`;
 
 		let response = await fetch(url, options);
-		/*
+
 		// calling something await/ async from inside a switch is tricky
 		if (response.status === 401) {
 			//if (true) {// <-- test
@@ -30,7 +30,7 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
 				//if (true) { // <-- test
 				console.log("token expired trying to create a new one!!");
 				const refreshRes = await fetch(`${BACKEND_URL}/auth/refresh`, {
-					method: "GET",
+					method: "POST",
 					credentials: "include"
 				});
 				//console.log(refreshRes);
@@ -38,9 +38,15 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
 					console.log("refresh successfull now trying original reuqest again");
 					// retry request with new token
 					response = await fetch(url, options);
+				} else {
+					const currentPopupState = get(authPopup);
+					if (!currentPopupState.show) {
+						// open popup if it isnt already
+						triggerLoginPopup("no permission | session error");
+					}
 				}
 			}
-		}*/
+		}
 
 		//const test = 502; // <-- for testing
 		switch (true) {

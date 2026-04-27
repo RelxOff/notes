@@ -2,6 +2,7 @@ import { type Request, type Response } from "express";
 import jwt from "jsonwebtoken";
 import { authService } from "../services/authService.js";
 import { type AuthenticatedRequest } from "../interfaces/interface.js";
+import { validate as isValidUUID } from "uuid";
 
 // secret to variable + existance check
 const JWT_SECRET = process.env.PRIVATE_JWT_SECRET as string;
@@ -83,20 +84,35 @@ export const login = async (req: Request, res: Response) => {
       { userId: user.id, email: user.email, role: role.user.role },
       JWT_SECRET,
       {
-        expiresIn: "24h",
+        expiresIn: "15min",
         algorithm: "HS256",
       },
     );
 
-    // create the refresh token in the database
-    const refreshToken = await authService.createRefreshToken(user.id);
+    let deviceId = req.cookies.device_id;
+    if (!isValidUUID(deviceId)) {
+      deviceId = crypto.randomUUID();
+    }
 
-    // create the auth cookie only 24h
+    res.cookie("device_id", deviceId, {
+      httpOnly: true,
+      secure: true,
+      sameSite: "strict",
+      maxAge: 365 * 24 * 60 * 60 * 1000, // 1 year
+    });
+
+    // create the refresh token in the database
+    const refreshToken = await authService.createRefreshToken(
+      user.id,
+      deviceId,
+    );
+
+    // create the auth cookie only 15min
     res.cookie("token", token, {
       httpOnly: true, // brevent XSS and JavaScript access
       secure: true, // only https for transaction
       sameSite: "strict", // brevent CSRF | only send cookie if request from own domain
-      maxAge: 86400000, // 24 * 60 * 60 * 1000 => 24 hours valid before you need to login again
+      maxAge: 900000, // 15 * 60 * 1000 => 15 min valid before you need to login again
     });
 
     // create refresh cookie as a cookie for 7 days
@@ -104,7 +120,7 @@ export const login = async (req: Request, res: Response) => {
       httpOnly: true,
       secure: true,
       sameSite: "strict",
-      path: "/auth",
+      path: "/auth/refresh",
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
@@ -121,12 +137,22 @@ export const login = async (req: Request, res: Response) => {
 };
 
 // logout user
-export const logout = (req: Request, res: Response) => {
+export const logout = async (req: Request, res: Response) => {
   res.clearCookie("token", {
     httpOnly: true,
     sameSite: "strict",
     secure: true,
   });
+  res.clearCookie("refreshToken", {
+    httpOnly: true,
+    sameSite: "strict",
+    secure: true,
+    path: "/auth/refresh",
+  });
+  const refreshToken = req.cookies.refreshToken;
+  const dbDelete = await authService.deleteRefreshTokenInDB(refreshToken);
+  if (!dbDelete)
+    return res.status(500).json({ message: "logout UNsuccessful" });
   return res.status(200).json({ message: "logout successful" });
 };
 
@@ -159,14 +185,18 @@ export const verifyUser = async (req: AuthenticatedRequest, res: Response) => {
 };
 
 export const refresh = async (req: Request, res: Response) => {
+  const refreshToken = req.cookies.refreshToken;
+  const deviceId = req.cookies.device_id;
   try {
-    const refreshToken = req.cookies.refreshToken;
     console.log(refreshToken);
-    if (!refreshToken) {
-      return res.status(401).json({ error: "RELOGIN_REQUIRED" });
+    if (!refreshToken || !deviceId) {
+      throw new Error("MISSING_IDENTIFIERS");
     }
 
-    const refreshData = await authService.refreshSession(refreshToken);
+    const refreshData = await authService.refreshSession(
+      refreshToken,
+      deviceId,
+    );
 
     const newAccessToken = jwt.sign(
       {
@@ -175,18 +205,32 @@ export const refresh = async (req: Request, res: Response) => {
         role: refreshData.role,
       },
       JWT_SECRET,
-      { expiresIn: "24h", algorithm: "HS256" },
+      { expiresIn: "15min", algorithm: "HS256" },
     );
 
     res.cookie("token", newAccessToken, {
       httpOnly: true,
       secure: true,
       sameSite: "strict",
-      maxAge: 86400000,
+      maxAge: 900000,
+    });
+
+    const remainingTimeInMs =
+      new Date(refreshData.expires_at).getTime() - Date.now();
+
+    res.cookie("refreshToken", refreshData.newRefreshToken, {
+      httpOnly: true,
+      secure: true,
+      sameSite: "strict",
+      path: "/auth/refresh", // only send to auth/refresh path
+      maxAge: remainingTimeInMs,
     });
 
     return res.status(200).json({ success: true });
   } catch (error) {
+    await authService.deleteRefreshTokenInDB(refreshToken);
+    res.clearCookie("token");
+    res.clearCookie("refreshToken", { path: "/auth/refresh" });
     if (error instanceof Error) {
       if (error.message === "REFRESH_EXPIRED") {
         return res.status(401).json({
