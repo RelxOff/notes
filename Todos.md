@@ -10,3 +10,5 @@
 10. im editor and filemanager/ uploader die daten in state speichern (editor.state.svelte.ts and filemanager.state.svelte.ts) so the data is not always pulled again after reload and add a reload button to reload/ get the data from the server again manually
 11. in der datenbank eine funktion erstellen die abgelaufene links löscht
 12. in supabase die ip des backends hinzufügen damit nur das backend zugriff hat ip whitelisting
+13. PEPPER check hinzufügen bei verifyPassword
+14. In Supabase Ratelimiter aktivieren

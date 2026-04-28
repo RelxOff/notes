@@ -192,4 +192,123 @@ AFTER DELETE ON file
 FOR EACH ROW EXECUTE FUNCTION delete_storage_object();
 ```
 
+### rls better every table has column user id
+
+shared_links:
+access everyone if column allowed_user_ids is null if not check if the user id is in the array
+
+```
+-- Adding user_id to identify owners
+ALTER TABLE folder ADD COLUMN user_id uuid REFERENCES users(id);
+ALTER TABLE file ADD COLUMN user_id uuid REFERENCES users(id);
+ALTER TABLE md_folders ADD COLUMN user_id uuid REFERENCES users(id);
+ALTER TABLE md_files ADD COLUMN user_id uuid REFERENCES users(id);
+ALTER TABLE shared_links ADD COLUMN user_id uuid REFERENCES users(id);
+
+-- Note: 'refresh_tokens' already has user_id.
+-- 'users' uses 'id' as the user identifier.
+
+-------------------------
+
+-- Enable RLS on all 7 tables
+ALTER TABLE folder ENABLE ROW LEVEL SECURITY;
+ALTER TABLE file ENABLE ROW LEVEL SECURITY;
+ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE refresh_tokens ENABLE ROW LEVEL SECURITY;
+ALTER TABLE shared_links ENABLE ROW LEVEL SECURITY;
+ALTER TABLE md_files ENABLE ROW LEVEL SECURITY;
+ALTER TABLE md_folders ENABLE ROW LEVEL SECURITY;
+
+-- 1. Example Policy for 'file' (Repeat this pattern for folder, md_files, md_folders)
+CREATE POLICY "Admin full access or user own access" ON file
+FOR ALL TO authenticated
+USING (
+  (auth.jwt() ->> 'role') = 'admin'
+  OR (select auth.uid()) = user_id
+)
+WITH CHECK (
+  (auth.jwt() ->> 'role') = 'admin'
+  OR (select auth.uid()) = user_id
+);
+
+-- 2. Policy for 'users' table (uses 'id' instead of 'user_id')
+CREATE POLICY "Admin full access or user own profile" ON users
+FOR ALL TO authenticated
+USING (
+  (auth.jwt() ->> 'role') = 'admin'
+  OR (select auth.uid()) = id
+);
+
+-- 3. Policy for 'refresh_tokens'
+CREATE POLICY "Users manage own tokens" ON refresh_tokens
+FOR ALL TO authenticated
+USING ((select auth.uid()) = user_id);
+
+-- 4. Policy for 'shared_links'
+-- Allow anyone to view via SELECT, but only owners/admins can change/delete
+CREATE POLICY "Owners manage links" ON shared_links
+FOR ALL TO authenticated
+USING (
+  (auth.jwt() ->> 'role') = 'admin'
+  OR (select auth.uid()) = user_id
+);
+
+-------------------------
+
+-- Allow users to Read/Upload/Delete only in their own folder
+CREATE POLICY "User storage access" ON storage.objects
+FOR ALL TO authenticated
+USING (
+  bucket_id = 'my-bucket' AND (
+    (auth.jwt() ->> 'role') = 'admin'
+    OR (storage.foldername(name))[1] = (select auth.uid())::text
+  )
+)
+WITH CHECK (
+  bucket_id = 'my-bucket' AND (
+    (auth.jwt() ->> 'role') = 'admin'
+    OR (storage.foldername(name))[1] = (select auth.uid())::text
+  )
+);
+
+-------------------------
+
+ALTER TABLE shared_links
+ADD COLUMN allowed_user_ids uuid[] DEFAULT NULL;
+
+
+
+ALTER TABLE shared_links ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Shared links access control" ON shared_links
+FOR SELECT
+TO anon, authenticated
+USING (
+  -- 1. Admins see everything
+  (auth.jwt() ->> 'role') = 'admin'
+
+  -- 2. Owner always has access
+  OR (select auth.uid()) = user_id
+
+  -- 3. Public access (if array is null)
+  OR allowed_user_ids IS NULL
+
+  -- 4. Specific user access (check if current user ID is in the array)
+  OR (select auth.uid()) = ANY(allowed_user_ids)
+);
+
+-- Management Policy (Only Owners and Admins can Create/Update/Delete)
+CREATE POLICY "Shared links management" ON shared_links
+FOR ALL
+TO authenticated
+USING (
+  (auth.jwt() ->> 'role') = 'admin'
+  OR (select auth.uid()) = user_id
+)
+WITH CHECK (
+  (auth.jwt() ->> 'role') = 'admin'
+  OR (select auth.uid()) = user_id
+);
+```
+
 with ai

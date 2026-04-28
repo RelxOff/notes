@@ -114,7 +114,7 @@ export const login = async (req: Request, res: Response) => {
       httpOnly: true, // brevent XSS and JavaScript access
       secure: true, // only https for transaction
       sameSite: "strict", // brevent CSRF | only send cookie if request from own domain
-      maxAge: 900000, // 15 * 60 * 1000 => 15 min valid before you need to login again
+      maxAge: 24 * 60 * 60 * 1000, // cookie expires after 15min but still sent to every request 24h after creation
     });
 
     // create refresh cookie as a cookie for 7 days
@@ -159,12 +159,7 @@ export const logout = async (req: Request, res: Response) => {
 };
 
 export const verifyUser = async (req: AuthenticatedRequest, res: Response) => {
-  //! do i need to implement the refresh token here so return expired so refresh starts
   try {
-    console.log(
-      "--------------------------refresh token--------------------------",
-    );
-    console.log(req.cookies.refreshToken);
     if (!req.user) throw new Error("req.user undefined");
     const result = await authService.getVerificationDetails(
       req.user.userId,
@@ -190,12 +185,29 @@ export const refresh = async (req: Request, res: Response) => {
   const refreshToken = req.cookies.refreshToken;
   const deviceId = req.cookies.device_id;
   const userAgent = req.headers["user-agent"] || "unknown";
+  const accessToken = req.cookies.token;
 
   try {
-    console.log(refreshToken);
     if (!refreshToken || !deviceId) {
       throw new Error("MISSING_IDENTIFIERS");
     }
+    // check if user type auth/refresh in url bar in browser
+    if (req.headers["sec-fetch-mode"] === "navigate") {
+      return res.status(403).send("Manual navigation not allowed");
+    }
+    if (accessToken) {
+      try {
+        // if the access token exist check if it came from us and if not then it throws an error and then throws another one with reuse detected
+        jwt.verify(accessToken, JWT_SECRET, { ignoreExpiration: true });
+      } catch (error) {
+        console.log(error);
+        throw new Error("REUSE_DETECTED", { cause: error });
+      }
+    }
+    console.log(
+      "--------------------------refresh token--------------------------",
+    );
+    console.log(refreshToken);
 
     const refreshData = await authService.refreshSession(
       refreshToken,
@@ -217,13 +229,13 @@ export const refresh = async (req: Request, res: Response) => {
       httpOnly: true,
       secure: true,
       sameSite: "strict",
-      maxAge: 900000,
+      maxAge: 24 * 60 * 60 * 1000,
     });
 
     const remainingTimeInMs =
       new Date(refreshData.expires_at).getTime() - Date.now();
 
-    res.clearCookie("refreshToken", { path: "/auth/refresh" });
+    //res.clearCookie("refreshToken", { path: "/auth/refresh" }); // dont think its needed because it overrides
     res.cookie("refreshToken", refreshData.newRefreshToken, {
       httpOnly: true,
       secure: true,
@@ -234,17 +246,27 @@ export const refresh = async (req: Request, res: Response) => {
 
     return res.status(200).json({ success: true });
   } catch (error) {
-    await authService.deleteRefreshTokenInDB(refreshToken);
-    res.clearCookie("token");
-    res.clearCookie("refreshToken", { path: "/auth/refresh" });
     if (error instanceof Error) {
-      if (error.message === "REFRESH_EXPIRED") {
+      if (error.message === "REUSE_DETECTED") {
+        await authService.deleteRefreshTokenInDB(deviceId);
+        res.clearCookie("token", {
+          httpOnly: true,
+          sameSite: "strict",
+          secure: true,
+        });
+        res.clearCookie("refreshToken", {
+          httpOnly: true,
+          sameSite: "strict",
+          secure: true,
+          path: "/auth/refresh",
+        });
+        return res.status(403).json({ error: "SESSION_COMPROMISED" });
+      } else if (error.message === "REFRESH_EXPIRED") {
         return res.status(401).json({
           error: "SESSION_ENDED",
           message: "last login 7 days ago | you need to login again",
         });
-      }
-      if (error.message === "USER_NOT_FOUND") {
+      } else if (error.message === "USER_NOT_FOUND") {
         return res.status(404).json({ error: "USER_NOT_FOUND" });
       }
     }

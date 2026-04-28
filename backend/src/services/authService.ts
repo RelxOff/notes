@@ -102,6 +102,9 @@ export const authService = {
     deviceId: string,
     currentUserAgent: string,
   ) {
+    console.log("____________________________________________________");
+    console.log(currentUserAgent);
+    console.log("____________________________________________________");
     const otherDeviceIds = await supabase
       .from("refresh_tokens")
       .select("expires_at")
@@ -117,7 +120,12 @@ export const authService = {
       ? otherDeviceIds.data.expires_at
       : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
 
-    await supabase.from("refresh_tokens").upsert(
+    /* to make user_id and device_id in combination unique so the db knows this
+      ALTER TABLE refresh_tokens 
+      ADD CONSTRAINT unique_user_device UNIQUE (user_id, device_id);
+    */
+
+    const test = await supabase.from("refresh_tokens").upsert(
       {
         user_id: userId,
         device_id: deviceId,
@@ -127,6 +135,8 @@ export const authService = {
       },
       { onConflict: "user_id, device_id" },
     );
+    console.log("______________ refresh token login result ______________");
+    console.log(test);
     return refreshToken;
   },
 
@@ -186,6 +196,7 @@ export const authService = {
       token.data.rotated_at &&
       now.getTime() - new Date(token.data.rotated_at).getTime() < gracePeriodMs;
 
+    console.log("is current token and if it was currently rotaded");
     console.log(isCurrentToken);
     console.log(wasRecentlyRotated);
     // if the token in the db and the token the user gave are the same then the request is the first
@@ -229,11 +240,11 @@ export const authService = {
     }
   },
 
-  async deleteRefreshTokenInDB(refreshToken: string) {
+  async deleteRefreshTokenInDB(deviceId: string) {
     const result = await supabase
       .from("refresh_tokens")
       .delete()
-      .eq("token", refreshToken);
+      .eq("token", deviceId);
 
     if (result.error) return false;
     return true;
