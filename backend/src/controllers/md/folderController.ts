@@ -5,21 +5,25 @@ import {
   deleteFolderService,
   renameFolderService,
 } from "../../services/md/folderService.js";
-import { isValidItemName } from "../../services/fm/otherService.js";
 import { validate as isValidUUID } from "uuid";
+import { MDschema } from "../../schema/mdSchema.js";
 
 export async function createFolder(req: Request, res: Response) {
   try {
     const name = req.body.name as string;
     const parentId = req.body.parentId as string | null;
-    if (!isValidItemName(name) || name === null) {
-      return {
-        data: null,
-        error: "name is illegal",
-        status: 409,
-      };
+    if (!isValidUUID(parentId)) {
+      throw new Error(`parent uuid error: uuid is null or NOK`);
     }
-    const newFolder = await createFolderService(name, parentId);
+
+    const fileCheck = MDschema.shape.name.safeParse(name);
+    if (!fileCheck.success) {
+      const message = fileCheck.error.issues[0]?.message ?? "invalid name";
+      throw new Error(`folder name error: ${message}`);
+    }
+    const cleanName = fileCheck.data;
+
+    const newFolder = await createFolderService(cleanName, parentId);
     if (newFolder.error) {
       return throwError(
         "md-folderController-createFolder",
@@ -75,15 +79,15 @@ export async function renameFolder(req: Request, res: Response) {
     if (id.startsWith(":") || id === null)
       throw new Error("id null or wrong domain input format");
     if (!isValidUUID(id)) throw new Error("id is not a uuid");
-    if (!isValidItemName(newName)) {
-      return {
-        data: null,
-        error: "new name is illegal",
-        status: 409,
-      };
-    }
 
-    const renamedFolder = await renameFolderService(id, newName);
+    const fileCheck = MDschema.shape.name.safeParse(newName);
+    if (!fileCheck.success) {
+      const message = fileCheck.error.issues[0]?.message ?? "invalid name";
+      throw new Error(`folder name error: ${message}`);
+    }
+    const cleanName = fileCheck.data;
+
+    const renamedFolder = await renameFolderService(id, cleanName);
     if (renamedFolder.error) {
       return throwError(
         "md-folderController-renameFolder",

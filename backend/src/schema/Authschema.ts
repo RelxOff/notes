@@ -13,10 +13,10 @@ const FORBIDDEN_NAMES = [
 ];
 
 export const AuthSchema = z.object({
-  // 1. validate email
+  // validate email
   email: z.string().trim().toLowerCase().pipe(z.email("invalid email format")),
 
-  // 2. validate username
+  // validate username
   username: z
     .string()
     .trim()
@@ -29,7 +29,7 @@ export const AuthSchema = z.object({
       message: "username is reserved",
     }),
 
-  // 3. validate password strength
+  // validate password strength
   password: z
     .string()
     .trim()
@@ -39,4 +39,7 @@ export const AuthSchema = z.object({
     .regex(/[a-z]/, "must contain at least one lowercase letter")
     .regex(/[0-9]/, "must contain at least one number")
     .regex(/[^a-zA-Z0-9]/, "must contain at least one special character"),
+
+  // for login therefor only check for bomb and min
+  LoginPasswordSchema: z.string().min(3, "doesnt fit password schema").max(64),
 });
