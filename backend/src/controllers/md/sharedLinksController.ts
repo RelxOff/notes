@@ -2,16 +2,28 @@ import type { Response, Request } from "express";
 //import type { Request, Response } from "express";
 import { throwError } from "../../middlewares/errorHandler.js";
 import { createSharedLinksService } from "../../services/md/sharedLinksService.js";
-import { validate as isValidUUID } from "uuid";
 import { MDschema } from "../../schema/mdSchema.js";
+import { IdSchema } from "../../schema/OtherSchema.js";
 
 export async function createSharedLinksController(req: Request, res: Response) {
   try {
     const user = req.user;
-    if (!user || !user.userId || !isValidUUID(user.userId))
-      throw new Error("user is invalid in authenticated request");
     const fileId = req.body.fileId;
-    if (!fileId || !isValidUUID(fileId)) throw new Error("file id is invalid");
+
+    const userIdCheck = IdSchema.safeParse(user.userId);
+    if (!userIdCheck.success) {
+      const message =
+        userIdCheck.error.issues[0]?.message ?? "invalid user uuid";
+      throw new Error(`uuid error: ${message}`);
+    }
+    const validatedUserId = userIdCheck.data;
+
+    const fileIdCheck = IdSchema.safeParse(fileId);
+    if (!fileIdCheck.success) {
+      const message = fileIdCheck.error.issues[0]?.message ?? "invalid uuid";
+      throw new Error(`uuid error: ${message}`);
+    }
+    const validatedFileId = fileIdCheck.data;
 
     // check date convert to iso and utc or null
     const expires_at = req.body.expires_at;
@@ -33,8 +45,8 @@ export async function createSharedLinksController(req: Request, res: Response) {
     }*/
 
     const sharedLink = await createSharedLinksService(
-      user.userId,
-      fileId,
+      validatedUserId,
+      validatedFileId,
       finalUtcDate,
     );
     if (sharedLink.error) {

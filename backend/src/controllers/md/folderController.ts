@@ -5,16 +5,20 @@ import {
   deleteFolderService,
   renameFolderService,
 } from "../../services/md/folderService.js";
-import { validate as isValidUUID } from "uuid";
 import { MDschema } from "../../schema/mdSchema.js";
+import { ParentIdSchema, IdSchema } from "../../schema/OtherSchema.js";
 
 export async function createFolder(req: Request, res: Response) {
   try {
     const name = req.body.name as string;
     const parentId = req.body.parentId as string | null;
-    if (!isValidUUID(parentId)) {
-      throw new Error(`parent uuid error: uuid is null or NOK`);
+
+    const parentIdCheck = ParentIdSchema.safeParse(parentId);
+    if (!parentIdCheck.success) {
+      const message = parentIdCheck.error.issues[0]?.message ?? "invalid uuid";
+      throw new Error(`parent uuid error: ${message}`);
     }
+    const validatedParentId = parentIdCheck.data;
 
     const fileCheck = MDschema.shape.name.safeParse(name);
     if (!fileCheck.success) {
@@ -23,7 +27,7 @@ export async function createFolder(req: Request, res: Response) {
     }
     const cleanName = fileCheck.data;
 
-    const newFolder = await createFolderService(cleanName, parentId);
+    const newFolder = await createFolderService(cleanName, validatedParentId);
     if (newFolder.error) {
       return throwError(
         "md-folderController-createFolder",
@@ -36,7 +40,7 @@ export async function createFolder(req: Request, res: Response) {
   } catch (error) {
     return throwError(
       "md-folderController-createFolder",
-      "couldnt create MD folder: " + error,
+      "MD folder error: " + error,
       500,
       res,
     );
@@ -46,10 +50,14 @@ export async function deleteFolder(req: Request, res: Response) {
   try {
     const id = req.params.id as string;
 
-    if (id.startsWith(":") || id === null)
-      throw new Error("id null or wrong domain input format");
-    if (!isValidUUID(id)) throw new Error("id is not a uuid");
-    const deletedFolder = await deleteFolderService(id);
+    const idCheck = IdSchema.safeParse(id);
+    if (!idCheck.success) {
+      const message = idCheck.error.issues[0]?.message ?? "invalid uuid";
+      throw new Error(`uuid error: ${message}`);
+    }
+    const validatedId = idCheck.data;
+
+    const deletedFolder = await deleteFolderService(validatedId);
 
     if (!deletedFolder.data && deletedFolder.status === 200) {
       return res.status(200).json("no data deleted");
@@ -65,7 +73,7 @@ export async function deleteFolder(req: Request, res: Response) {
   } catch (error) {
     return throwError(
       "md-folderController-deleteFolder",
-      "couldnt delete MD folder: " + error,
+      "MD folder error: " + error,
       500,
       res,
     );
@@ -76,9 +84,12 @@ export async function renameFolder(req: Request, res: Response) {
     const id = req.params.id as string;
     const newName = req.body.newName as string;
 
-    if (id.startsWith(":") || id === null)
-      throw new Error("id null or wrong domain input format");
-    if (!isValidUUID(id)) throw new Error("id is not a uuid");
+    const idCheck = IdSchema.safeParse(id);
+    if (!idCheck.success) {
+      const message = idCheck.error.issues[0]?.message ?? "invalid uuid";
+      throw new Error(`uuid error: ${message}`);
+    }
+    const validatedId = idCheck.data;
 
     const fileCheck = MDschema.shape.name.safeParse(newName);
     if (!fileCheck.success) {
@@ -87,7 +98,7 @@ export async function renameFolder(req: Request, res: Response) {
     }
     const cleanName = fileCheck.data;
 
-    const renamedFolder = await renameFolderService(id, cleanName);
+    const renamedFolder = await renameFolderService(validatedId, cleanName);
     if (renamedFolder.error) {
       return throwError(
         "md-folderController-renameFolder",
@@ -100,7 +111,7 @@ export async function renameFolder(req: Request, res: Response) {
   } catch (error) {
     return throwError(
       "md-folderController-renameFolder",
-      "couldnt rename MD folder: " + error,
+      "MD folder error: " + error,
       500,
       res,
     );
