@@ -1,14 +1,10 @@
-import type { Response } from "express";
+import type { Response, Request } from "express";
 //import type { Request, Response } from "express";
 import { throwError } from "../../middlewares/errorHandler.js";
-import type { DecodedJWTRequest } from "../../interfaces/interface.js";
 import { createSharedLinksService } from "../../services/md/sharedLinksService.js";
 import { validate as isValidUUID } from "uuid";
 
-export async function createSharedLinksController(
-  req: DecodedJWTRequest,
-  res: Response,
-) {
+export async function createSharedLinksController(req: Request, res: Response) {
   try {
     const user = req.user;
     if (!user || !user.userId || !isValidUUID(user.userId))

@@ -42,11 +42,12 @@ app.use(helmet());
 app.use(
   helmet.contentSecurityPolicy({
     directives: {
-      defaultSrc: ["'self'"],
+      defaultSrc: ["'self'"], // allow only own domain
       scriptSrc: ["'self'"],
-      styleSrc: ["'self'", "'unsafe-inline'"],
-      imgSrc: ["'self'", "data:", "https://your-supabase-url.supabase.co"],
-      connectSrc: ["'self'", "https://your-supabase-url.supabase.co"],
+      styleSrc: ["'self'"],
+      imgSrc: ["'self'", "data:"], // allow local images
+      connectSrc: ["'self'"], // browser ONLY talks to the backend
+      upgradeInsecureRequests: [], // force HTTPS
     },
   }),
 );

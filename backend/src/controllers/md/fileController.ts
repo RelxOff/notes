@@ -10,6 +10,8 @@ import {
 } from "../../services/md/fileService.js";
 import { isValidItemName } from "../../services/fm/otherService.js";
 import { validate as isValidUUID } from "uuid";
+import { z } from "zod";
+import DOMPurify from "isomorphic-dompurify";
 
 export async function createFile(req: Request, res: Response) {
   try {
@@ -141,11 +143,25 @@ export async function saveFileContent(req: Request, res: Response) {
     if (id.startsWith(":") || id === null)
       throw new Error("id null or wrong domain input format");
     if (!isValidUUID(id)) throw new Error("id is not a uuid");
-    const newContent = req.body;
-    // does it make sense you need to be able to save even nothing
-    // if (!newContent) return res.status(204).send("no content to update!");
 
-    const newFileContent = await saveFileContentService(id, newContent);
+    const MarkdownSchema = z
+      .string()
+      .min(0) // allow empty strings
+      .max(50000) // prevent memory exhaustion (
+      .nullable(); // allow null
+
+    const newContentZ = MarkdownSchema.safeParse(req.body);
+    if (!newContentZ.success) {
+      return res.status(400).json({ error: "invalid input content" });
+    }
+    const newContent = newContentZ.data;
+    //?  does it make sense you need to be able to save even nothing
+    // if (!newContent) return res.status(204).send("no content to update!");
+    let sanitizedContent: string | null = null;
+    if (newContent !== null) {
+      sanitizedContent = DOMPurify.sanitize(newContent); //! check if good
+    }
+    const newFileContent = await saveFileContentService(id, sanitizedContent);
     if (newFileContent.error) {
       return res.status(500).send("file save failed/ error");
     }

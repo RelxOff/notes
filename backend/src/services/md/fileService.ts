@@ -221,11 +221,15 @@ export async function getFileContentService(id: string) {
   }
 }
 
-export async function saveFileContentService(id: string, newContent: string) {
+export async function saveFileContentService(
+  id: string,
+  newContent: string | null,
+) {
   try {
+    //! remove .md because this part of the name
     const newFileContent = await supabase.storage
       .from("FileStorage")
-      .update(`MD/${id}.md`, newContent, {
+      .update(`MD/${id}.md`, newContent ?? "", {
         contentType: "text/markdown", // set metadata
         upsert: true, // true --> creates file if doesnt exist
       });

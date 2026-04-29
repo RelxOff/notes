@@ -82,11 +82,20 @@ export const login = async (req: Request, res: Response) => {
     const role = await authService.getVerificationDetails(user.id, user.email);
     // create jwt token for frontend and sign with own secret
     const token = jwt.sign(
-      { userId: user.id, email: user.email, role: role.user.role },
+      {
+        sub: user.id,
+        userId: user.id,
+        email: user.email,
+        role: role.user.role,
+        // role: "authenticated", should be this because of supabase deafult shit thing idk
+        app_role: role.user.role,
+      },
       JWT_SECRET,
       {
         expiresIn: "15min",
         algorithm: "HS256",
+        //issuer: "https://your-project.supabase.co/auth/v1",
+        //audience: "authenticated", base thing for supabase idk
       },
     );
 

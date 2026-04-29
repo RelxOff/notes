@@ -12,3 +12,4 @@
 12. in supabase die ip des backends hinzufügen damit nur das backend zugriff hat ip whitelisting
 13. PEPPER check hinzufügen bei verifyPassword
 14. In Supabase Ratelimiter aktivieren
+15. testen ob inputs valid sind da z.b. admin als username oder bei daten(01.01.2020) schauen ob es sinn macht also z.b von 1930 bis jz alles ok für created at oder so und keine negativen daten etc so sachen halt
