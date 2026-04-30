@@ -10,7 +10,7 @@ import {
 } from "../../services/md/fileService.js";
 import { z } from "zod";
 import DOMPurify from "isomorphic-dompurify";
-import { MDschema } from "../../schema/mdSchema.js";
+import { MDschema } from "../../schema/MDschema.js";
 import { ParentIdSchema, IdSchema } from "../../schema/OtherSchema.js";
 
 export async function createFile(req: Request, res: Response) {

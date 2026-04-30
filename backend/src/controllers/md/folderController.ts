@@ -5,7 +5,7 @@ import {
   deleteFolderService,
   renameFolderService,
 } from "../../services/md/folderService.js";
-import { MDschema } from "../../schema/mdSchema.js";
+import { MDschema } from "../../schema/MDschema.js";
 import { ParentIdSchema, IdSchema } from "../../schema/OtherSchema.js";
 
 export async function createFolder(req: Request, res: Response) {

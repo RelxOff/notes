@@ -5,6 +5,8 @@ import {
   swapSortOrderService,
 } from "../../services/md/otherService.js";
 import { z } from "zod";
+import { IdSchema } from "../../schema/OtherSchema.js";
+import { MDschema } from "../../schema/MDschema.js";
 
 export async function getTreeStructure(req: Request, res: Response) {
   try {
@@ -32,6 +34,24 @@ export async function swapSortOrder(req: Request, res: Response) {
   try {
     const { type, updates } = updateSortSchema.parse(req.body);
     const [itemA, itemB] = updates;
+
+    updates.forEach((item) => {
+      const itemIdCheck = IdSchema.safeParse(item.id);
+      if (!itemIdCheck.success) {
+        const message = itemIdCheck.error.issues[0]?.message ?? "invalid uuid";
+        throw new Error(`item uuid error: ${message}`);
+      }
+      item.id = itemIdCheck.data;
+      // prettier-ignore
+      const itemSortOrderCheck = MDschema.shape.positiveNumber.safeParse(item.sort_order);
+      if (!itemSortOrderCheck.success) {
+        const message =
+          itemSortOrderCheck.error.issues[0]?.message ??
+          "invalid sort order number";
+        throw new Error(`sort order error: ${message}`);
+      }
+      item.sort_order = itemSortOrderCheck.data;
+    });
 
     if (type !== "folder" && type !== "file")
       throw new Error("type is invalid");

@@ -19,4 +19,5 @@ export const MDschema = z.object({
     .refine((val) => val !== "." && val !== "..", {
       message: "Invalid name",
     }),
+  positiveNumber: z.coerce.number().min(0, "number must be 0 or greater"),
 });

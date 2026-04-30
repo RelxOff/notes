@@ -91,6 +91,7 @@ app.use(
 app.use(cookieParser()); // this is so i can access req.cookie.token in backend
 
 // so every user is seen as individuall users
+// and it knows its behind https
 app.set("trust proxy", 1);
 
 app.use(express.text());
