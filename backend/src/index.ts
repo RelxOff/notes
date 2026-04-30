@@ -37,8 +37,10 @@ export const supabase = getSupabase();
 const app: Application = express();
 const PORT = process.env.SERVER_PORT;
 
+//! check cors and helmet
+
 // helmet blocks common HTTP headers
-app.use(helmet());
+app.use(helmet()); //! change helmet vars
 app.use(
   helmet.contentSecurityPolicy({
     directives: {
@@ -100,41 +102,42 @@ app.get("/", (req: Request, res: Response) => {
 });
 
 // global rate limiter so the user cant spam and 10 requests per minute is plenty
-const globalLimiter = rateLimit({
-  windowMs: 60 * 1000, // 1 minute 60 * 1000ms = 1 minute
-  max: 15, // limit each IP to 15 requests per windowMs --> 1 minute
-  message:
-    "too many save requests, please wait a moment. STOP SPAMMING!!!!!!!!!!!!!!",
-  standardHeaders: true,
-  legacyHeaders: false,
-  // ensures retry-after is in seconds and tells how many left
-  handler: (req: Request, res: Response) => {
-    // so i can above :Request and below the r.rateLimit has a different Interface
-    const r = req as RateLimitedRequest;
-    // get current time
-    const now = Date.now();
-    // get the time when the rate limit resets
-    const resetTime = r.rateLimit.resetTime.getTime();
-    if (resetTime) {
-      // calculate how many seconds left
-      const secondsLeft = Math.ceil((resetTime - now) / 1000);
-      // set header with seconds left
-      res.set("Retry-After", String(secondsLeft));
-      return res
-        .status(429)
-        .send(`too many requests: reset in ${secondsLeft}s.`);
-    }
-    return res.status(429).send(`too many requests`);
-  },
-});
+const createLimiter = (max: number, windowSeconds: number, message: string) => {
+  return rateLimit({
+    windowMs: windowSeconds * 1000, // 1 minute 60 * 1000ms = 1 minute
+    max: max, // limit each IP to x amount of requests per windowMs --> 1 minute
+    // message: "too many save requests, please wait a moment. STOP SPAMMING!!!!!!!!!!!!!!",
+    standardHeaders: true,
+    legacyHeaders: false,
+    // ensures retry-after is in seconds and tells how many left
+    handler: (req: Request, res: Response) => {
+      // so i can above :Request and below the r.rateLimit has a different Interface
+      const r = req as RateLimitedRequest;
+      // get current time
+      const now = Date.now();
+      // get the time when the rate limit resets
+      const resetTime = r.rateLimit.resetTime.getTime();
+      if (resetTime) {
+        // calculate how many seconds left
+        const secondsLeft = Math.ceil((resetTime - now) / 1000);
+        // set header with seconds left
+        res.set("Retry-After", String(secondsLeft));
+        return res.status(429).send(`${message}: reset in ${secondsLeft}s.`);
+      }
+      return res.status(429).send(`too many requests: ${message}`);
+    },
+  });
+};
 
-app.use(globalLimiter);
+const publicLimiter = createLimiter(100, 60, "zu viele Aufrufe"); // 100 requests per 1 min
+const apiLimiter = createLimiter(30, 60, "zu viele Speichervorgänge"); // 30 requests per 1 min
+const authLimiter = createLimiter(5, 60 * 15, "zu viele Login-Versuche"); // 5 requests per 15 min
 
-app.use("/auth", authRoutes);
-app.use("/api", routes);
-app.use("/editor-api", editorRoutes);
-app.use("/admin", adminPanelRoutes);
-app.use("/share", publicRoutes);
+app.use("/share", publicLimiter, publicRoutes);
+app.use("/api", apiLimiter, routes);
+app.use("/editor-api", apiLimiter, editorRoutes);
+app.use("/auth", authLimiter, authRoutes);
+app.use("/admin", authLimiter, adminPanelRoutes);
 
 app.listen(PORT, () => {
   console.log(`Server is listening on port ${PORT}`);
