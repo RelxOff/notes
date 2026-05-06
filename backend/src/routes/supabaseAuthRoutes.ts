@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { AuthController } from "../controllers/auth/supabaseAuthController";
+import { AuthController } from "../controllers/auth/supabaseAuthController.js";
 //import { verifyJwt } from "../middlewares/supabaseAuth";
 
 const router = Router();

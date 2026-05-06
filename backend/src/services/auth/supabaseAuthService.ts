@@ -25,11 +25,13 @@ export const authService = {
   },
 
   // logout gloabl --> all sessions
-  async logoutGlobal() {
+  async logoutGlobal(accessToken: string) {
+    return await supabase.auth.admin.signOut(accessToken, "global"); //! test this _______________________________________________________
     return await supabase.auth.signOut({ scope: "global" });
   },
   // logout local --> only this session from jwt
-  async logoutLocal() {
+  async logoutLocal(accessToken: string) {
+    return await supabase.auth.admin.signOut(accessToken, "local"); //! test this _______________________________________________________
     return await supabase.auth.signOut({ scope: "local" });
   },
 

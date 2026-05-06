@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
-import { authService } from "../../services/auth/supabaseAuthService";
-import { AuthSchema } from "../../schema/Authschema";
+import { authService } from "../../services/auth/supabaseAuthService.js";
+import { AuthSchema } from "../../schema/Authschema.js";
 import { decodeJwt } from "jose";
 
 //! ZOD validation is missing
@@ -114,6 +114,8 @@ export const AuthController = {
 
   async logoutLocal(req: Request, res: Response) {
     try {
+      const accessToken = req.cookies.access_token;
+
       res.clearCookie("access_token", {
         httpOnly: true,
         secure: true,
@@ -126,7 +128,7 @@ export const AuthController = {
         path: "/supabase-auth/refresh",
       });
 
-      const logoutResult = await authService.logoutLocal();
+      const logoutResult = await authService.logoutLocal(accessToken);
       if (logoutResult.error) throw new Error();
 
       return res.status(200).json({ message: "logout successfull" });
@@ -137,6 +139,8 @@ export const AuthController = {
 
   async logoutGlobal(req: Request, res: Response): Promise<void> {
     try {
+      const accessToken = req.cookies.access_token;
+
       res.clearCookie("access_token", {
         httpOnly: true,
         secure: true,
@@ -149,7 +153,7 @@ export const AuthController = {
         path: "/supabase-auth/refresh",
       });
 
-      const logoutResult = await authService.logoutGlobal();
+      const logoutResult = await authService.logoutGlobal(accessToken);
       if (logoutResult.error) throw new Error();
 
       res.status(200).json({ message: "logout successfull" });
@@ -189,7 +193,8 @@ export const AuthController = {
         httpOnly: true,
         secure: true,
         path: "/supabase-auth/refresh",
-        maxAge: remainingSeconds * 1000, // date.now is in seconds not miliseconds
+        maxAge: remainingSeconds * 1000, //! test this _______________________________________________________
+        //maxAge: session.expires_in * 1000, //! test this _______________________________________________________
       });
 
       return res.status(200).json({ message: "token refreshed" });
