@@ -4,17 +4,17 @@ import {
   getTreeStructureService,
   swapSortOrderService,
 } from "../../services/md/otherService.js";
-import { z } from "zod";
 import { IdSchema } from "../../schema/OtherSchema.js";
-import { MDschema } from "../../schema/MDschema.js";
+import { MDschema, sortOrderInputSchema } from "../../schema/MDschema.js";
 
 export async function getTreeStructure(req: Request, res: Response) {
   try {
     const data = await getTreeStructureService();
+
     if (data.error) {
       return throwError(
         "md-otherController-getTree",
-        "couldnt get tree structure: " + data.error,
+        "get tree error: " + data.error,
         500,
         res,
       );
@@ -23,7 +23,7 @@ export async function getTreeStructure(req: Request, res: Response) {
   } catch (error) {
     return throwError(
       "md-otherController-getTree",
-      "couldnt get tree structure: " + error,
+      "get tree error: " + error,
       500,
       res,
     );
@@ -32,7 +32,7 @@ export async function getTreeStructure(req: Request, res: Response) {
 
 export async function swapSortOrder(req: Request, res: Response) {
   try {
-    const { type, updates } = updateSortSchema.parse(req.body);
+    const { type, updates } = sortOrderInputSchema.parse(req.body);
     const [itemA, itemB] = updates;
 
     updates.forEach((item) => {
@@ -58,10 +58,11 @@ export async function swapSortOrder(req: Request, res: Response) {
     if (!itemA || !itemB) throw new Error("item A or B undefined/ null");
 
     const result = await swapSortOrderService(type, itemA, itemB);
+
     if (result.error) {
       return throwError(
         "md-otherController-swapSortOrder",
-        "couldnt swap sort_order values: " + result.error,
+        "swap order error: " + result.error,
         500,
         res,
       );
@@ -70,22 +71,9 @@ export async function swapSortOrder(req: Request, res: Response) {
   } catch (error) {
     return throwError(
       "md-otherController-swapSortOrder",
-      "couldnt swap sort_order values: " + error,
+      "swap order error: " + error,
       500,
       res,
     );
   }
 }
-
-const updateSortSchema = z.object({
-  type: z.enum(["file", "folder"]),
-
-  updates: z
-    .array(
-      z.object({
-        id: z.string().uuid("invalid uuid format"),
-        sort_order: z.number().min(0, "sort_order negative or invalid"),
-      }),
-    )
-    .length(2, "you must provide exactly 2 items to swap"),
-});

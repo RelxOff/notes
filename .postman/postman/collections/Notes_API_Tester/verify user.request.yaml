@@ -2,4 +2,4 @@ $kind: http-request
 name: verify user
 url: http://localhost:3000/auth/verify
 method: GET
-order: 16000
+order: 17000

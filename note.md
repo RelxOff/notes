@@ -311,4 +311,11 @@ WITH CHECK (
 );
 ```
 
+## jwt verifaction with supabase
+
+my backend acts as a proxy so the frontend/ the user wont know what the backend is (url)
+because now i use the supabase auth feature it signs the jwt with a private key which only supabase knows (devs dont know it too) and gives a link to a json so others can verify the legitimacy of the jwt with the jwk set
+(asymetric)
+https://dteryobuwyrvkzfsbtvr.supabase.co/auth/v1/.well-known/jwks.json
+
 with ai

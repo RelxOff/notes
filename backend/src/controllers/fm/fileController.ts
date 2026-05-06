@@ -8,6 +8,8 @@ import {
   removeLastExtension,
 } from "../../services/fm/fileService.js";
 import { isValidItemName } from "../../services/fm/otherService.js";
+import { ParentIdSchema, IdSchema } from "../../schema/OtherSchema.js";
+import { FileNameSchema } from "../../schema/FMschema.js";
 
 // need to find out what the parent folder is (in backend) less user input = more secure (check if possible to do in backend)
 
@@ -19,19 +21,6 @@ import { isValidItemName } from "../../services/fm/otherService.js";
 // input ist name (with type extension(.txt), type, date and parent)
 export async function createFile(req: Request, res: Response) {
   try {
-    const payload = req.body;
-    if (
-      !("name" in payload) ||
-      !("parent" in payload) ||
-      !("date" in payload)
-    ) {
-      return throwError(
-        "fileController-createFile",
-        "data in the body is missing or wrong",
-        400,
-        res,
-      );
-    }
     const nameWithExt = req.body.name;
     const parentFolder = req.body.parent;
     const date = req.body.date;
@@ -70,33 +59,48 @@ export async function createFile(req: Request, res: Response) {
 
 export async function renameFile(req: Request, res: Response) {
   try {
+    // -------------- validate file uuid --------------
     const id = req.body.id;
-    const newNameWithExt = req.body.newNameWithExt;
-    const parentFolderId = req.body.parentFolderId;
-    if (!isValidItemName(newNameWithExt)) {
-      return {
-        error: "name is illegal",
-        status: 409,
-      };
+    const idCheck = IdSchema.safeParse(id);
+    if (!idCheck.success) {
+      const message = idCheck.error.issues[0]?.message ?? "invalid uuid";
+      throw new Error(`uuid error: ${message}`);
     }
+    const validatedId = idCheck.data;
+
+    // -------------- validate parent id of file --------------
+    const parentId = req.body.parentFolderId;
+    const parentIdCheck = ParentIdSchema.safeParse(parentId);
+    if (!parentIdCheck.success) {
+      const message = parentIdCheck.error.issues[0]?.message ?? "invalid uuid";
+      throw new Error(`parent uuid error: ${message}`);
+    }
+    const validatedParentId = parentIdCheck.data;
+
+    // -------------- validate file name --------------
+    const newNameWithExt = req.body.newNameWithExt;
+    const fileNameCheck = FileNameSchema.safeParse(newNameWithExt);
+    if (!fileNameCheck.success) {
+      const message =
+        fileNameCheck.error.issues[0]?.message ?? "invalid file name";
+      throw new Error(`file name error: ${message}`);
+    }
+    const validatedFileName = fileNameCheck.data;
+
     const renamedFile = await renameFileService(
-      id,
-      newNameWithExt,
-      parentFolderId,
+      validatedId,
+      validatedFileName,
+      validatedParentId,
     );
     if (renamedFile.error) {
-      return throwError(
-        "fileController-renameFile",
-        "Error renaming file: " + renamedFile.error,
-        renamedFile.status,
-        res,
-      );
+      throw new Error(`file rename function error: ${renamedFile.error}`);
     }
+
     return res.status(renamedFile.status).json(renamedFile.data);
   } catch (error) {
     return throwError(
-      "fileController-renameFile",
-      "couldnt rename file " + error,
+      "fm-fileController-renameFile",
+      "rename file error:" + error,
       500,
       res,
     );

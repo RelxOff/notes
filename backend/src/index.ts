@@ -8,6 +8,7 @@ import authRoutes from "./routes/authRoutes";
 import editorRoutes from "./routes/editorRoutes";
 import adminPanelRoutes from "./routes/adminPanelRoutes";
 import publicRoutes from "./routes/publicRoutes";
+import supabaseAuthRoutes from "./routes/supabaseAuthRoutes";
 
 //import * as dotenv from 'dotenv';
 import { createClient } from "@supabase/supabase-js";
@@ -27,7 +28,7 @@ const getSupabase = () => {
   if (!url || !key || !secretKey) {
     throw new Error("enviroment variables are wrong/missing");
   }
-  return createClient(url, secretKey as string);
+  return createClient(url, secretKey);
 };
 
 // export so it can be used in other files
@@ -139,6 +140,8 @@ app.use("/api", apiLimiter, routes);
 app.use("/editor-api", apiLimiter, editorRoutes);
 app.use("/auth", authLimiter, authRoutes);
 app.use("/admin", authLimiter, adminPanelRoutes);
+
+app.use("/supabase-auth", supabaseAuthRoutes); //! testing ----------------------------------------------------------------------------------------------------
 
 app.listen(PORT, () => {
   console.log(`Server is listening on port ${PORT}`);

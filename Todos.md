@@ -14,3 +14,5 @@
 14. In Supabase Ratelimiter aktivieren
 15. testen ob inputs valid sind da z.b. admin als username oder bei daten(01.01.2020) schauen ob es sinn macht also z.b von 1930 bis jz alles ok für created at oder so und keine negativen daten etc so sachen halt
 16. Eine Regel einführen wie oft ein shared link geöffnet werden darf
+17. services and controller in eine class packen mit name von der jetzigen datei und dann dort drinne die funktionen machen dann ist es UserController.getAll
+18. wenn pro plan unter authentication --> configuration --> Sessions --> user sessions configure these values (it is how long the refresh token is valid)

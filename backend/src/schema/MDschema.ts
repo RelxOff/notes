@@ -21,3 +21,16 @@ export const MDschema = z.object({
     }),
   positiveNumber: z.coerce.number().min(0, "number must be 0 or greater"),
 });
+
+export const sortOrderInputSchema = z.object({
+  type: z.enum(["file", "folder"]),
+
+  updates: z
+    .array(
+      z.object({
+        id: z.string().uuid("invalid uuid format"),
+        sort_order: z.number().min(0, "sort_order negative or invalid"),
+      }),
+    )
+    .length(2, "you must provide exactly 2 items to swap"),
+});
