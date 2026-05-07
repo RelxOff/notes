@@ -39,7 +39,6 @@ const authorizeMe = async (req: Request, res: Response, next: NextFunction) => {
 
 export default authorizeMe;
 
-// i extended the Request interface with user so i technically dont need authenticatedRequest anymore
 export const isAdmin = (req: Request, res: Response, next: NextFunction) => {
   if (req.user.role !== "admin") {
     return res.status(403).json({

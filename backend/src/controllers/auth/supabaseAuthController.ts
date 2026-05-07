@@ -215,6 +215,19 @@ export const AuthController = {
       }
     }
   },
+  async getUserRole(req: Request, res: Response) {
+    const user = req.user;
+    if (!req.user) {
+      return res.status(401).json({
+        authenticated: false,
+        message: "No valid session",
+      });
+    }
+    return res.status(200).json({
+      authenticated: true,
+      role: user.role,
+    });
+  },
   /*
   async verifyIdentity(req: Request, res: Response) {
     try {

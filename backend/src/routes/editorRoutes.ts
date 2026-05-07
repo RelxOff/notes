@@ -16,12 +16,12 @@ import {
   renameFile,
   saveFileContent,
 } from "../controllers/md/fileController.js";
-import authorizeMe from "../middlewares/authentication.js";
+import { verifyJwt } from "../middlewares/supabaseAuth.js";
 import { createSharedLinksController } from "../controllers/md/sharedLinksController.js";
 
 const router = Router();
 
-router.use(authorizeMe);
+router.use(verifyJwt);
 
 // Other
 router.get("/tree", getTreeStructure);
@@ -41,6 +41,6 @@ router.put("/save-file-content/:id", saveFileContent);
 router.get("/download/:id", downloadFile);
 
 // shared links
-router.post("/create-shared-link", authorizeMe, createSharedLinksController);
+router.post("/create-shared-link", createSharedLinksController);
 
 export default router;

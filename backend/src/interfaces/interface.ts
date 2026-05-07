@@ -9,6 +9,7 @@ export interface UserPayload {
   userId: string;
   email: string;
   role: string;
+  username?: string;
 }
 // extend the Request with user
 export interface AuthenticatedRequest extends Request {
