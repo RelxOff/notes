@@ -1,7 +1,6 @@
 import type { Request, Response } from "express";
 import { authService } from "../../services/auth/supabaseAuthService.js";
 import { AuthSchema } from "../../schema/Authschema.js";
-import { decodeJwt } from "jose";
 
 //! ZOD validation is missing
 export const AuthController = {
@@ -95,7 +94,7 @@ export const AuthController = {
         httpOnly: true,
         secure: true,
         sameSite: "strict",
-        maxAge: 7 * 24 * 60 * 60 * 1000, //! sure  7 days _______________________________________---
+        maxAge: 15 * 60 * 1000,
       });
 
       res.cookie("refresh_token", sessionData.refresh_token, {
@@ -115,6 +114,14 @@ export const AuthController = {
   async logoutLocal(req: Request, res: Response) {
     try {
       const accessToken = req.cookies.access_token;
+      const refreshToken = req.cookies.refresh_token;
+
+      const logoutResult = await authService.logoutLocal(
+        accessToken,
+        refreshToken,
+      );
+      if (logoutResult)
+        throw new Error(`local log out failed: ${logoutResult.message}`);
 
       res.clearCookie("access_token", {
         httpOnly: true,
@@ -128,10 +135,7 @@ export const AuthController = {
         path: "/supabase-auth/refresh",
       });
 
-      const logoutResult = await authService.logoutLocal(accessToken);
-      if (logoutResult.error) throw new Error();
-
-      return res.status(200).json({ message: "logout successfull" });
+      return res.status(200).json({ message: "local logout successfull" });
     } catch (error) {
       res.status(500).json({ error: (error as Error).message });
     }
@@ -140,6 +144,14 @@ export const AuthController = {
   async logoutGlobal(req: Request, res: Response): Promise<void> {
     try {
       const accessToken = req.cookies.access_token;
+      const refreshToken = req.cookies.refresh_token;
+
+      const logoutResult = await authService.logoutGlobal(
+        accessToken,
+        refreshToken,
+      );
+      if (logoutResult)
+        throw new Error(`global log out failed: ${logoutResult.message}`);
 
       res.clearCookie("access_token", {
         httpOnly: true,
@@ -153,10 +165,7 @@ export const AuthController = {
         path: "/supabase-auth/refresh",
       });
 
-      const logoutResult = await authService.logoutGlobal(accessToken);
-      if (logoutResult.error) throw new Error();
-
-      res.status(200).json({ message: "logout successfull" });
+      res.status(200).json({ message: "global logout successfull" });
     } catch (error) {
       res.status(500).json({ error: (error as Error).message });
     }
@@ -168,20 +177,7 @@ export const AuthController = {
       if (!refreshToken) throw new Error("no refresh token");
 
       const session = await authService.refresh(refreshToken);
-
       if (!session) throw new Error("session expired: please login again");
-
-      const payload = decodeJwt(refreshToken);
-      if (!payload.exp) {
-        throw new Error("invalid token payload");
-      }
-
-      const currentTime = Math.floor(Date.now() / 1000);
-      const remainingSeconds = payload.exp - currentTime;
-
-      if (remainingSeconds <= 0) {
-        throw new Error("token already expired");
-      }
 
       res.cookie("access_token", session.access_token, {
         httpOnly: true,
@@ -193,7 +189,7 @@ export const AuthController = {
         httpOnly: true,
         secure: true,
         path: "/supabase-auth/refresh",
-        maxAge: remainingSeconds * 1000, //! test this _______________________________________________________
+        maxAge: 7 * 24 * 60 * 60 * 1000, // supabase doesnt return remaining time for the refresh token it only returns the refresh token value string
         //maxAge: session.expires_in * 1000, //! test this _______________________________________________________
       });
 

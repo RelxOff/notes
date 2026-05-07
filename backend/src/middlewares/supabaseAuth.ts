@@ -1,15 +1,16 @@
 import type { Request, Response, NextFunction } from "express";
 import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
 
+// is an extarnal interface and my extended data is not garantueed so i need to validate them before using them so they are not undefined
 interface UserPayload extends JWTPayload {
   //! move this into the interface file
-  sub: string;
-  email: string;
-  app_metadata: {
-    role: string;
+  sub?: string;
+  email?: string;
+  app_metadata?: {
+    role?: string;
   };
-  user_metadata: {
-    username: string;
+  user_metadata?: {
+    username?: string;
   };
 }
 
@@ -34,16 +35,18 @@ export const verifyJwt = async (
     const { payload } = await jwtVerify(token, PROJECT_JWKS);
 
     const userPayload = payload as UserPayload;
-    const role = userPayload.app_metadata.role;
-    const username = userPayload.user_metadata.username;
+    const userId = userPayload.sub;
+    const email = userPayload.email;
+    const role = userPayload.app_metadata?.role;
+    const username = userPayload.user_metadata?.username;
 
-    if (!role || !username) {
+    if (!userId || !email || !role || !username) {
       throw new Error("identity error: incomplete user metadata");
     }
 
     req.user = {
-      userId: userPayload.sub,
-      email: userPayload.email,
+      userId: userId,
+      email: email,
       role: role,
       username: username,
     };
