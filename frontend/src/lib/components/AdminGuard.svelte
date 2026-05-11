@@ -8,7 +8,7 @@
 	let loading = $state(true);
 	onMount(async () => {
 		try {
-			const response = await apiFetch("http://localhost:3000/auth/verify", {
+			const response = await apiFetch("http://localhost:3000/supabase-auth/verify", {
 				method: "GET",
 				credentials: "include"
 			});

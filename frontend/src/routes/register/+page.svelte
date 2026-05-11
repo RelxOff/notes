@@ -31,13 +31,14 @@
 		errorMessage = "";
 
 		try {
-			const response = await fetch("http://localhost:3000/auth/register", {
+			const response = await fetch("http://localhost:3000/supabase-auth/register", {
 				method: "POST",
 				credentials: "include",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({
 					email: email,
 					password: password,
+					password_verify: confirmPassword,
 					username: username,
 					key: registrationKey
 				})
@@ -271,10 +272,15 @@
 		cursor: not-allowed;
 	}
 	.error-msg {
+		/*! check if this works like intended _______________________________________________________________________________________________________________*/
 		color: #ff6b6b;
 		font-size: 0.85rem;
 		text-align: center;
 		margin-bottom: 1rem;
+		white-space: normal;
+		overflow-wrap: break-word;
+		word-break: break-word;
+		display: block;
 	}
 	.auth-footer {
 		margin-top: 1.5rem;

@@ -21,7 +21,7 @@
 		try {
 			console.log("login");
 			// auth
-			const response = await fetch("http://localhost:3000/auth/login", {
+			const response = await fetch("http://localhost:3000/supabase-auth/login", {
 				method: "POST",
 				credentials: "include",
 				headers: { "Content-Type": "application/json" },

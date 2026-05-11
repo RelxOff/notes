@@ -7,14 +7,32 @@ export async function createSharedLinksService(
   expiresAt: string | null,
 ) {
   try {
-    const user = await supabase
-      .from("users")
-      .select("username, email")
-      .eq("id", id)
-      .single();
-    if (user.error || !user.data) {
+    const {
+      data: { user },
+      error,
+    } = await supabase.auth.admin.getUserById(id);
+    if (error || !user)
       return { data: null, error: "user not found in db", status: 404 };
-    }
+
+    const freshEmail = user.email;
+    const freshUsername = user.user_metadata?.username;
+
+    if (!freshEmail || !freshUsername)
+      return {
+        data: null,
+        error: "username or email non-existent",
+        status: 400,
+      };
+
+    const file = await supabase
+      .from("md_files")
+      .select("id, name")
+      .eq("id", fileId)
+      //.eq("owner_id", userId) //! if RLS is on check if the file is owned by the user
+      .single();
+
+    if (file.error || !file.data)
+      return { data: null, error: "file not found in db", status: 404 };
 
     const manualId = crypto.randomUUID();
     // 64 characters a-f 0-9
@@ -25,10 +43,11 @@ export async function createSharedLinksService(
       .insert([
         {
           id: manualId,
+          // name: file.data.name, //! add file name idiot
           file_id: fileId,
           token: token,
-          created_by_username: user.data.username,
-          created_by_email: user.data.email,
+          created_by_username: freshUsername,
+          created_by_email: freshEmail,
           expires_at: expiresAt,
           created_at: new Date().toISOString(),
         },
