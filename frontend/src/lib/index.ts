@@ -25,7 +25,6 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
 			const data = await clone.json().catch(() => ({}));
 			console.log("--------------------------- result if expired --------------------------");
 			console.log(data);
-			console.log(data.error);
 			if (data.status === "EXPIRED" || data.status === "UNAUTHENTICATED") {
 				//if (true) { // <-- test
 				console.log("token expired trying to create a new one!!");
