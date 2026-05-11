@@ -21,6 +21,8 @@ export const verifyJwt = async (
 ) => {
   try {
     const token = req.cookies.access_token;
+    console.log("jwt verify test");
+    console.log(token);
     if (!token) {
       return res.status(401).json({ error: "authentication required" });
     }

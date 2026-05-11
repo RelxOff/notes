@@ -41,14 +41,17 @@ export const register = async (req: Request, res: Response) => {
     }
 
     // create user
-    await authService.createUser(email, password, username);
-
+    const result = await authService.createUser(email, password, username);
+    if (result.error) {
+      console.log(result);
+      throw new Error(result.error);
+    }
     return res
       .status(201)
       .json({ message: "register successful | now log yourself in" });
   } catch (error) {
     console.error("register error: ", error);
-    return res.status(500).json({ message: "register error" });
+    return res.status(500).json({ message: `register error: ${error}` });
   }
 };
 

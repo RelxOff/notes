@@ -31,13 +31,14 @@
 		errorMessage = "";
 
 		try {
-			const response = await fetch("http://localhost:3000/auth/register", {
+			const response = await fetch("http://localhost:3000/supabase-auth/register", {
 				method: "POST",
 				credentials: "include",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({
 					email: email,
 					password: password,
+					password_verify: confirmPassword,
 					username: username,
 					key: registrationKey
 				})

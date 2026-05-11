@@ -18,7 +18,7 @@ export async function getUsersService() {
     if (users.error || !users.data)
       throw new Error(`getting user data failed: ${users.error}`);
 
-    const mappedUsers = users.data.map((user: User) => ({
+    const mappedUsers = users.data.users.map((user: User) => ({
       id: user.id,
       username: user.user_metadata?.username || "N/A", // From raw_user_meta_data
       email: user.email,
