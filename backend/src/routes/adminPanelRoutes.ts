@@ -1,5 +1,5 @@
 import { Router } from "express";
-import authorizeMe from "../middlewares/authentication.js";
+import { verifyJwt } from "../middlewares/supabaseAuth.js";
 import { isAdmin } from "../middlewares/authentication.js";
 import {
   changeUserRoleController,
@@ -14,10 +14,10 @@ import {
 const router = Router();
 
 // admin only access to these routes
-router.use(authorizeMe, isAdmin);
+router.use(verifyJwt, isAdmin);
 
 // users route
-router.get("/getUsers", isAdmin, getUsersController);
+router.get("/getUsers", getUsersController);
 router.delete("/delete-user/:id", deleteUserController);
 router.post("/change-user-role/:id", changeUserRoleController);
 

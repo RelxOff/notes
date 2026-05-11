@@ -1,7 +1,6 @@
 import type { Request, Response } from "express";
 import { authService } from "../../services/auth/supabaseAuthService.js";
 import { AuthSchema } from "../../schema/Authschema.js";
-import { decodeJwt } from "jose";
 
 //! ZOD validation is missing
 export const AuthController = {
@@ -9,12 +8,24 @@ export const AuthController = {
   //! add admin authentication key so nobody can register
   async register(req: Request, res: Response): Promise<Response> {
     try {
-      const { email, password, username } = req.body;
+      const { email, password, username, key } = req.body;
+      const confirmedPassowrd = req.body.password_verify;
 
       if (!email || !password || !username) {
         return res.status(400).json({ error: "missing inputs" });
       }
 
+      if (password !== confirmedPassowrd) {
+        throw new Error(
+          "password error: password confirmed password dont match!!!",
+        );
+      }
+
+      if (key !== process.env.REGISTRATION_GATE_KEY) {
+        return res.status(403).json({
+          error: "akey error: invalid registration key 😡",
+        });
+      }
       // verify user input
       const emailCheck = AuthSchema.shape.email.safeParse(email);
       // 1. validate email
@@ -90,12 +101,13 @@ export const AuthController = {
       }); */
 
       const sessionData = await authService.login(cleanEmail, password);
-
+      console.log(sessionData.access_token);
+      console.log(sessionData.refresh_token);
       res.cookie("access_token", sessionData.access_token, {
         httpOnly: true,
         secure: true,
         sameSite: "strict",
-        maxAge: 7 * 24 * 60 * 60 * 1000, //! sure  7 days _______________________________________---
+        maxAge: 15 * 60 * 1000,
       });
 
       res.cookie("refresh_token", sessionData.refresh_token, {
@@ -105,16 +117,26 @@ export const AuthController = {
         path: "/supabase-auth/refresh",
         maxAge: 7 * 24 * 60 * 60 * 1000,
       });
-
-      res.status(200).json({ message: "login successful" });
+      return res.status(200).json({
+        message: "login successful",
+        role: `${sessionData.user.app_metadata.role}`, // here it returns the role of the user
+      });
     } catch (error) {
-      res.status(401).json({ error: (error as Error).message });
+      return res.status(401).json({ error: (error as Error).message });
     }
   },
 
   async logoutLocal(req: Request, res: Response) {
     try {
       const accessToken = req.cookies.access_token;
+      const refreshToken = req.cookies.refresh_token;
+
+      const logoutResult = await authService.logoutLocal(
+        accessToken,
+        refreshToken,
+      );
+      if (logoutResult)
+        throw new Error(`local log out failed: ${logoutResult.message}`);
 
       res.clearCookie("access_token", {
         httpOnly: true,
@@ -128,18 +150,23 @@ export const AuthController = {
         path: "/supabase-auth/refresh",
       });
 
-      const logoutResult = await authService.logoutLocal(accessToken);
-      if (logoutResult.error) throw new Error();
-
-      return res.status(200).json({ message: "logout successfull" });
+      return res.status(200).json({ message: "local logout successfull" });
     } catch (error) {
-      res.status(500).json({ error: (error as Error).message });
+      return res.status(500).json({ error: (error as Error).message });
     }
   },
 
-  async logoutGlobal(req: Request, res: Response): Promise<void> {
+  async logoutGlobal(req: Request, res: Response) {
     try {
       const accessToken = req.cookies.access_token;
+      const refreshToken = req.cookies.refresh_token;
+
+      const logoutResult = await authService.logoutGlobal(
+        accessToken,
+        refreshToken,
+      );
+      if (logoutResult)
+        throw new Error(`global log out failed: ${logoutResult.message}`);
 
       res.clearCookie("access_token", {
         httpOnly: true,
@@ -153,35 +180,21 @@ export const AuthController = {
         path: "/supabase-auth/refresh",
       });
 
-      const logoutResult = await authService.logoutGlobal(accessToken);
-      if (logoutResult.error) throw new Error();
-
-      res.status(200).json({ message: "logout successfull" });
+      return res.status(200).json({ message: "global logout successfull" });
     } catch (error) {
-      res.status(500).json({ error: (error as Error).message });
+      return res.status(500).json({ error: (error as Error).message });
     }
   },
 
   async refresh(req: Request, res: Response) {
     try {
       const refreshToken = req.cookies.refresh_token;
+      console.log("______ refresht token __________");
+      console.log(refreshToken);
       if (!refreshToken) throw new Error("no refresh token");
 
       const session = await authService.refresh(refreshToken);
-
       if (!session) throw new Error("session expired: please login again");
-
-      const payload = decodeJwt(refreshToken);
-      if (!payload.exp) {
-        throw new Error("invalid token payload");
-      }
-
-      const currentTime = Math.floor(Date.now() / 1000);
-      const remainingSeconds = payload.exp - currentTime;
-
-      if (remainingSeconds <= 0) {
-        throw new Error("token already expired");
-      }
 
       res.cookie("access_token", session.access_token, {
         httpOnly: true,
@@ -193,7 +206,7 @@ export const AuthController = {
         httpOnly: true,
         secure: true,
         path: "/supabase-auth/refresh",
-        maxAge: remainingSeconds * 1000, //! test this _______________________________________________________
+        maxAge: 7 * 24 * 60 * 60 * 1000, // supabase doesnt return remaining time for the refresh token it only returns the refresh token value string
         //maxAge: session.expires_in * 1000, //! test this _______________________________________________________
       });
 
@@ -218,6 +231,21 @@ export const AuthController = {
           .json({ error: "supabase auth REFRESH error: unknown error" });
       }
     }
+  },
+  async getUserRole(req: Request, res: Response) {
+    console.log("test get user role");
+    const user = req.user;
+    if (!req.user) {
+      return res.status(401).json({
+        authenticated: false,
+        message: "No valid session",
+      });
+    }
+    console.log(user);
+    return res.status(200).json({
+      authenticated: true,
+      role: user.role,
+    });
   },
   /*
   async verifyIdentity(req: Request, res: Response) {

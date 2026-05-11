@@ -3,7 +3,7 @@ import {
   createFolder,
   renameFolder,
 } from "../controllers/fm/folderController.js";
-import authorizeMe from "../middlewares/authentication.js";
+import { verifyJwt } from "../middlewares/supabaseAuth.js";
 import {
   createFile,
   renameFile,
@@ -23,7 +23,7 @@ import { uploadMiddleware } from "../middlewares/multer.js";
 
 const router = Router();
 
-router.use(authorizeMe);
+router.use(verifyJwt);
 
 //folder
 router.post("/create-folder", createFolder);

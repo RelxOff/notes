@@ -25,11 +25,10 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
 			const data = await clone.json().catch(() => ({}));
 			console.log("--------------------------- result if expired --------------------------");
 			console.log(data);
-			console.log(data.error);
-			if (data.error === "EXPIRED") {
+			if (data.status === "EXPIRED" || data.status === "UNAUTHENTICATED") {
 				//if (true) { // <-- test
 				console.log("token expired trying to create a new one!!");
-				const refreshRes = await fetch(`${BACKEND_URL}/auth/refresh`, {
+				const refreshRes = await fetch(`${BACKEND_URL}/supabase-auth/refresh`, {
 					method: "POST",
 					credentials: "include"
 				});

@@ -24,15 +24,63 @@ export const authService = {
     return data.user;
   },
 
-  // logout gloabl --> all sessions
-  async logoutGlobal(accessToken: string) {
-    return await supabase.auth.admin.signOut(accessToken, "global"); //! test this _______________________________________________________
-    return await supabase.auth.signOut({ scope: "global" });
-  },
   // logout local --> only this session from jwt
-  async logoutLocal(accessToken: string) {
-    return await supabase.auth.admin.signOut(accessToken, "local"); //! test this _______________________________________________________
-    return await supabase.auth.signOut({ scope: "local" });
+  async logoutLocal(accessToken: string, refreshToken: string) {
+    const supabase = createClient(
+      //! into own function __________________________________________________________
+      process.env.SUPABASE_URL!,
+      process.env.SUPABASE_ANON_KEY!,
+      {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+        },
+      },
+    );
+
+    const { error: setSessionError } = await supabase.auth.setSession({
+      access_token: accessToken,
+      refresh_token: refreshToken,
+    });
+    if (setSessionError) return setSessionError;
+
+    const { error: signOutError } = await supabase.auth.signOut({
+      scope: "local",
+    });
+    if (signOutError) return signOutError;
+
+    return null;
+    /*return await supabase.auth.admin.signOut(accessToken, "local");
+    return await supabase.auth.signOut({ scope: "local" });*/
+  },
+  // logout gloabl --> all sessions
+  async logoutGlobal(accessToken: string, refreshToken: string) {
+    const supabase = createClient(
+      //! into own function __________________________________________________________
+      process.env.SUPABASE_URL!,
+      process.env.SUPABASE_ANON_KEY!,
+      {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+        },
+      },
+    );
+
+    const { error: setSessionError } = await supabase.auth.setSession({
+      access_token: accessToken,
+      refresh_token: refreshToken,
+    });
+    if (setSessionError) return setSessionError;
+
+    const { error: signOutError } = await supabase.auth.signOut({
+      scope: "global",
+    });
+    if (signOutError) return signOutError;
+
+    return null;
+    /*return await supabase.auth.admin.signOut(accessToken, "global");
+    return await supabase.auth.signOut({ scope: "global" });*/
   },
 
   // authenticate/ login user
