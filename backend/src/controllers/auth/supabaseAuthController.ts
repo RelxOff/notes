@@ -189,6 +189,8 @@ export const AuthController = {
   async refresh(req: Request, res: Response) {
     try {
       const refreshToken = req.cookies.refresh_token;
+      console.log("______ refresht token __________");
+      console.log(refreshToken);
       if (!refreshToken) throw new Error("no refresh token");
 
       const session = await authService.refresh(refreshToken);
