@@ -3,29 +3,40 @@ import { throwError } from "../../middlewares/errorHandler.js";
 import {
   createFileService,
   deleteFileService,
+  downloadFileService,
   getFileContentService,
   renameFileService,
   saveFileContentService,
 } from "../../services/md/fileService.js";
-import { isValidItemName } from "../../services/fm/otherService.js";
-import { validate as isValidUUID } from "uuid";
+import { z } from "zod";
+import DOMPurify from "isomorphic-dompurify";
+import { MDschema } from "../../schema/MDschema.js";
+import { ParentIdSchema, IdSchema } from "../../schema/OtherSchema.js";
 
 export async function createFile(req: Request, res: Response) {
   try {
     const name = req.body.name as string;
     const parentId = req.body.parentId as string | null;
-    if (!isValidItemName(name) || name === null) {
-      return {
-        data: null,
-        error: "name is illegal",
-        status: 409,
-      };
+
+    const parentIdCheck = ParentIdSchema.safeParse(parentId);
+    if (!parentIdCheck.success) {
+      const message = parentIdCheck.error.issues[0]?.message ?? "invalid uuid";
+      throw new Error(`parent uuid error: ${message}`);
     }
-    const newFile = await createFileService(name, parentId);
+    const validatedParentId = parentIdCheck.data;
+
+    const fileCheck = MDschema.shape.name.safeParse(name);
+    if (!fileCheck.success) {
+      const message = fileCheck.error.issues[0]?.message ?? "invalid name";
+      throw new Error(`file name error: ${message}`);
+    }
+    const cleanName = fileCheck.data;
+
+    const newFile = await createFileService(cleanName, validatedParentId);
     if (newFile.error) {
       return throwError(
         "md-fileController-createFile",
-        "couldnt create MD file: " + newFile.error,
+        "MD file error: " + newFile.error,
         500,
         res,
       );
@@ -34,7 +45,7 @@ export async function createFile(req: Request, res: Response) {
   } catch (error) {
     return throwError(
       "md-fileController-createFile",
-      "couldnt create MD file: " + error,
+      "MD file error: " + error,
       500,
       res,
     );
@@ -44,11 +55,14 @@ export async function deleteFile(req: Request, res: Response) {
   try {
     const id = req.params.id as string;
 
-    if (id.startsWith(":") || id === null)
-      throw new Error("id null or wrong domain input format");
-    if (!isValidUUID(id)) throw new Error("id is not a uuid");
+    const idCheck = IdSchema.safeParse(id);
+    if (!idCheck.success) {
+      const message = idCheck.error.issues[0]?.message ?? "invalid uuid";
+      throw new Error(`uuid error: ${message}`);
+    }
+    const validatedId = idCheck.data;
 
-    const deletedFile = await deleteFileService(id);
+    const deletedFile = await deleteFileService(validatedId);
 
     if (!deletedFile.data && deletedFile.status === 200) {
       return res.status(200).json("no data deleted");
@@ -64,7 +78,7 @@ export async function deleteFile(req: Request, res: Response) {
   } catch (error) {
     return throwError(
       "md-fileController-deleteFile",
-      "couldnt delete MD file: " + error,
+      "MD file error: " + error,
       500,
       res,
     );
@@ -75,18 +89,22 @@ export async function renameFile(req: Request, res: Response) {
     const id = req.params.id as string;
     const newName = req.body.newName as string;
 
-    if (id.startsWith(":") || id === null)
-      throw new Error("id null or wrong domain input format");
-    if (!isValidUUID(id)) throw new Error("id is not a uuid");
-    if (!isValidItemName(newName)) {
-      return {
-        data: null,
-        error: "new name is illegal",
-        status: 409,
-      };
+    const idCheck = IdSchema.safeParse(id);
+    if (!idCheck.success) {
+      const message = idCheck.error.issues[0]?.message ?? "invalid uuid";
+      throw new Error(`uuid error: ${message}`);
     }
+    const validatedId = idCheck.data;
 
-    const renamedFile = await renameFileService(id, newName);
+    const fileCheck = MDschema.shape.name.safeParse(newName);
+    if (!fileCheck.success) {
+      const message = fileCheck.error.issues[0]?.message ?? "invalid name";
+      throw new Error(`file name error: ${message}`);
+    }
+    const cleanName = fileCheck.data;
+
+    const renamedFile = await renameFileService(validatedId, cleanName);
+
     if (renamedFile.error) {
       return throwError(
         "md-fileController-renameFile",
@@ -99,7 +117,7 @@ export async function renameFile(req: Request, res: Response) {
   } catch (error) {
     return throwError(
       "md-fileController-renameFile",
-      "couldnt rename MD file: " + error,
+      "MD file error: " + error,
       500,
       res,
     );
@@ -109,10 +127,15 @@ export async function renameFile(req: Request, res: Response) {
 export async function getFileContent(req: Request, res: Response) {
   try {
     const id = req.params.id as string;
-    if (id.startsWith(":") || id === null)
-      throw new Error("id null or wrong domain input format");
-    if (!isValidUUID(id)) throw new Error("id is not a uuid");
-    const fileContent = await getFileContentService(id);
+    const idCheck = IdSchema.safeParse(id);
+    if (!idCheck.success) {
+      const message = idCheck.error.issues[0]?.message ?? "invalid uuid";
+      throw new Error(`uuid error: ${message}`);
+    }
+    const validatedId = idCheck.data;
+
+    const fileContent = await getFileContentService(validatedId);
+
     if (fileContent.error) {
       return throwError(
         "md-fileController-renameFile",
@@ -128,7 +151,7 @@ export async function getFileContent(req: Request, res: Response) {
   } catch (error) {
     return throwError(
       "md-fileController-getFileContent",
-      "couldnt get MD file content: " + error,
+      "MD file error: " + error,
       500,
       res,
     );
@@ -137,14 +160,35 @@ export async function getFileContent(req: Request, res: Response) {
 export async function saveFileContent(req: Request, res: Response) {
   try {
     const id = req.params.id as string;
-    if (id.startsWith(":") || id === null)
-      throw new Error("id null or wrong domain input format");
-    if (!isValidUUID(id)) throw new Error("id is not a uuid");
     const newContent = req.body;
-    // does it make sense you need to be able to save even nothing
-    // if (!newContent) return res.status(204).send("no content to update!");
 
-    const newFileContent = await saveFileContentService(id, newContent);
+    const idCheck = IdSchema.safeParse(id);
+    if (!idCheck.success) {
+      const message = idCheck.error.issues[0]?.message ?? "invalid uuid";
+      throw new Error(`uuid error: ${message}`);
+    }
+    const validatedId = idCheck.data;
+
+    const MarkdownSchema = z
+      .string()
+      .min(0) // allow empty strings
+      .max(50000) // prevent memory exhaustion (
+      .nullable(); // allow null
+
+    const newContentZ = MarkdownSchema.safeParse(newContent);
+    if (!newContentZ.success) {
+      return res.status(400).json({ error: "invalid input content" });
+    }
+    const cleanNewContent = newContentZ.data;
+    let sanitizedContent: string | null = null;
+    if (cleanNewContent !== null) {
+      sanitizedContent = DOMPurify.sanitize(cleanNewContent); //! check if good
+    }
+    const newFileContent = await saveFileContentService(
+      validatedId,
+      sanitizedContent,
+    );
+
     if (newFileContent.error) {
       return res.status(500).send("file save failed/ error");
     }
@@ -156,5 +200,30 @@ export async function saveFileContent(req: Request, res: Response) {
         "md-fileController-saveFileContent | couldnt save MD file content: " +
           error,
       );
+  }
+}
+
+export async function downloadFile(req: Request, res: Response) {
+  try {
+    const id = req.params.id as string;
+
+    const idCheck = IdSchema.safeParse(id);
+    if (!idCheck.success) {
+      const message = idCheck.error.issues[0]?.message ?? "invalid uuid";
+      throw new Error(`uuid error: ${message}`);
+    }
+    const validatedId = idCheck.data;
+
+    const result = await downloadFileService(validatedId);
+
+    if (result.error) throw new Error("md file download failed");
+    return res.status(200).json(result.data);
+  } catch (error) {
+    return throwError(
+      "md-fileController-downloadFile",
+      "MD file error: " + error,
+      500,
+      res,
+    );
   }
 }

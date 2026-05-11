@@ -8,10 +8,12 @@ export interface IJWTData {
 export interface UserPayload {
   userId: string;
   email: string;
+  role: string;
 }
 // extend the Request with user
 export interface AuthenticatedRequest extends Request {
-  user?: UserPayload;
+  //! still needed?
+  user: UserPayload;
 }
 export interface FileUploadData {
   id: string;
@@ -34,7 +36,6 @@ export interface StorageMetrics {
   used_mb: string;
   remaining_mb: string;
 }
-
 // for editor
 export interface MDTree {
   id: string;
@@ -46,7 +47,6 @@ export interface MDTree {
   childrenFolders: MDTree[] | null;
   sort_order: number;
 }
-
 export interface MDTreeFile {
   id: string;
   name: string;
@@ -55,8 +55,25 @@ export interface MDTreeFile {
   path: string;
   sort_order: number;
 }
-
 export interface SwapOrder {
   id: string;
   sort_order: number;
+}
+export interface RateLimitedRequest extends Request {
+  rateLimit: {
+    limit: number;
+    current: number;
+    remaining: number;
+    resetTime: Date;
+  };
+}
+export interface DecodedJWTRequest extends Request {
+  //! is this needed because of the global thing
+  user: {
+    userId: string;
+    email: string;
+    role: string;
+    iat: number; // issued at
+    exp: number;
+  };
 }

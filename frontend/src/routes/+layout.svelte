@@ -4,6 +4,8 @@
   import ErrorPopup from '$lib/PopUp/Error/ErrorPopup.svelte';
   import { browser } from '$app/environment';
   import eyebrowUrl from '../images/raised-eyebrow-white.svg';
+  import { page } from '$app/state';
+
   let { children } = $props();
 </script>
 
@@ -18,20 +20,22 @@
   <ErrorPopup />
 {/if}
 
-<header class="main-header">
-  <nav class="nav-container">
-    <div class="logo">
-      <a href="/">notes</a>
-    </div>
-    <div class="header-links">
-      <a href="/" class="nav-link">Home</a>
-      <a href="/editor" class="nav-link">Editor</a>
-      <a href="/uploader" class="nav-link">Uploader</a>
-      <a href="/login" class="nav-link">Login</a>
-      <a href="/register" class="nav-link">Register</a>
-    </div>
-  </nav>
-</header>
+{#if !page.url.pathname.startsWith('/admin')}
+  <header class="main-header">
+    <nav class="nav-container">
+      <div class="logo">
+        <a href="/">notes</a>
+      </div>
+      <div class="header-links">
+        <a href="/" class="nav-link">Home</a>
+        <a href="/editor" class="nav-link">Editor</a>
+        <a href="/uploader" class="nav-link">Uploader</a>
+        <a href="/login" class="nav-link">Login</a>
+        <a href="/register" class="nav-link">Register</a>
+      </div>
+    </nav>
+  </header>
+{/if}
 
 <main class="content">
   {@render children()}

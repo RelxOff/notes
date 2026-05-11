@@ -81,7 +81,7 @@ export async function createFileService(name: string, parentId: string | null) {
       };
     }
 
-    const storagePath = `MD/${generatedFileId}.md`; //! test with .md if not good remove
+    const storagePath = `MD/${generatedFileId}.md`; //! test with .md if not good remove because i think .md is the name has is not the extension
     const mimeType = "text/markdown";
     const emptyBuffer = Buffer.alloc(0);
 
@@ -221,11 +221,15 @@ export async function getFileContentService(id: string) {
   }
 }
 
-export async function saveFileContentService(id: string, newContent: string) {
+export async function saveFileContentService(
+  id: string,
+  newContent: string | null,
+) {
   try {
+    //! remove .md because this part of the name
     const newFileContent = await supabase.storage
       .from("FileStorage")
-      .update(`MD/${id}.md`, newContent, {
+      .update(`MD/${id}.md`, newContent ?? "", {
         contentType: "text/markdown", // set metadata
         upsert: true, // true --> creates file if doesnt exist
       });
@@ -239,6 +243,49 @@ export async function saveFileContentService(id: string, newContent: string) {
     return {
       data: null,
       error: "error saving MD file content: " + error,
+      status: 500,
+    };
+  }
+}
+
+export async function downloadFileService(id: string) {
+  try {
+    const file = await supabase
+      .from("md_files")
+      .select("name")
+      .eq("id", id)
+      .single();
+    if (file.error || !file) {
+      return {
+        data: null,
+        error:
+          "couldnt get info from the downloaded file: " + file.error.message,
+        status: 500,
+      };
+    }
+    const folder = "MD";
+    const extension = ".md";
+    const fullPath = `${folder}/${id}${extension}`;
+    //const path = `${folder}/${id}`;
+    const nameWithExt = `${file.data.name}.md`;
+    const downloadedFile = await supabase.storage
+      .from("FileStorage")
+      .createSignedUrl(fullPath, 60, {
+        //! you have to do full paht because i saved every file with its extension in the name
+        download: nameWithExt,
+      });
+    if (downloadedFile.error || !downloadedFile.data) {
+      return {
+        data: null,
+        error: "couldnt get file from bucket: " + downloadedFile.error.message,
+        status: 500,
+      };
+    }
+    return { data: downloadedFile.data, error: null, status: 200 };
+  } catch (error) {
+    return {
+      data: null,
+      error: "error downloading MD file: " + error,
       status: 500,
     };
   }

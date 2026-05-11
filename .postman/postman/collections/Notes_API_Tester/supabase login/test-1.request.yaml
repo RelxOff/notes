@@ -1,0 +1,14 @@
+$kind: http-request
+name: test
+url: http://localhost:3000/supabase-auth/refreshTEST
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"email\": \"email@example.com\",\r
+
+    \  \"password\": \"password\"\r
+
+    }"
+order: 4379723107363626

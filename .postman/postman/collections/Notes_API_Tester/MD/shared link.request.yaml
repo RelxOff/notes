@@ -1,0 +1,14 @@
+$kind: http-request
+name: shared link
+url: http://localhost:3000/editor-api/create-shared-link
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"fileId\": \"b2ab71e1-36b4-4daf-9f04-da398cafeb3f\",\r
+
+    \    \"expires_at\": \"2026-05-21T15:30:00Z\"\r
+
+    }"
+order: 3766484677080452

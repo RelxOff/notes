@@ -1,0 +1,5 @@
+$kind: http-request
+name: get users
+url: http://localhost:3000/admin/getUsers
+method: GET
+order: 1776080367417

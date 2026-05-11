@@ -1,5 +1,5 @@
 $kind: http-request
-name: login
+name: wrong login
 url: http://localhost:3000/auth/login
 method: POST
 body:
@@ -11,4 +11,4 @@ body:
     \  \"password\": \"mein_sicheres_passwort\"\r
 
     }"
-order: 443062904182593
+order: 15000
