@@ -1,8 +1,5 @@
 import { type Request, type Response } from "express";
-import {
-  createFolderSevice,
-  renameFolderService,
-} from "../../services/fm/folderService.js";
+import { fmFolder } from "../../services/fm/folderService.js";
 import { throwError } from "../../middlewares/errorHandler.js";
 import { isValidItemName } from "../../services/fm/otherService.js";
 // all without data saved only datasets in database changes no storage attached yet
@@ -31,7 +28,7 @@ export async function createFolder(req: Request, res: Response) {
         status: 409,
       };
     }
-    const newFolder = await createFolderSevice(name, parent || null, date);
+    const newFolder = await fmFolder.create(name, parent || null, date);
     if (newFolder.error) {
       return throwError(
         "folderController-createFolder",
@@ -64,11 +61,7 @@ export async function renameFolder(req: Request, res: Response) {
         status: 409,
       };
     }
-    const serviceResult = await renameFolderService(
-      id,
-      newName,
-      parentFolderId,
-    );
+    const serviceResult = await fmFolder.rename(id, newName, parentFolderId);
     if (serviceResult.error) {
       return throwError(
         "folderController-renameFolder",

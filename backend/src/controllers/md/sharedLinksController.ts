@@ -1,7 +1,7 @@
 import type { Response, Request } from "express";
 //import type { Request, Response } from "express";
 import { throwError } from "../../middlewares/errorHandler.js";
-import { createSharedLinksService } from "../../services/md/sharedLinksService.js";
+import { mdSharedLink } from "../../services/md/sharedLinksService.js";
 import { MDschema } from "../../schema/MDschema.js";
 import { IdSchema } from "../../schema/OtherSchema.js";
 
@@ -44,7 +44,7 @@ export async function createSharedLinksController(req: Request, res: Response) {
       validatedExpiry = new Date(timestamp).toISOString();
     }*/
 
-    const sharedLink = await createSharedLinksService(
+    const sharedLink = await mdSharedLink.create(
       validatedUserId,
       validatedFileId,
       finalUtcDate,

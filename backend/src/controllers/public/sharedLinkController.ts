@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { throwError } from "../../middlewares/errorHandler.js";
-import { getSharedLinkContentService } from "../../services/public/sharedLinkService.js";
+import { publicSharedLink } from "../../services/public/sharedLinkService.js";
 
 export async function getSharedLinkContentController(
   req: Request,
@@ -9,7 +9,7 @@ export async function getSharedLinkContentController(
   try {
     const token = req.params.token as string;
     if (token.length !== 64 || !token) throw new Error("token invalid");
-    const sharedLink = await getSharedLinkContentService(token);
+    const sharedLink = await publicSharedLink.getContent(token);
     if (sharedLink.error) {
       return throwError(
         "public-getSharedLinkController-getSharedLinkContent",

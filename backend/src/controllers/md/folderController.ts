@@ -1,10 +1,6 @@
 import type { Request, Response } from "express";
 import { throwError } from "../../middlewares/errorHandler.js";
-import {
-  createFolderService,
-  deleteFolderService,
-  renameFolderService,
-} from "../../services/md/folderService.js";
+import { mdFolder } from "../../services/md/folderService.js";
 import { MDschema } from "../../schema/MDschema.js";
 import { ParentIdSchema, IdSchema } from "../../schema/OtherSchema.js";
 
@@ -27,7 +23,7 @@ export async function createFolder(req: Request, res: Response) {
     }
     const cleanName = fileCheck.data;
 
-    const newFolder = await createFolderService(cleanName, validatedParentId);
+    const newFolder = await mdFolder.create(cleanName, validatedParentId);
     if (newFolder.error) {
       return throwError(
         "md-folderController-createFolder",
@@ -57,7 +53,7 @@ export async function deleteFolder(req: Request, res: Response) {
     }
     const validatedId = idCheck.data;
 
-    const deletedFolder = await deleteFolderService(validatedId);
+    const deletedFolder = await mdFolder.delete(validatedId);
 
     if (!deletedFolder.data && deletedFolder.status === 200) {
       return res.status(200).json("no data deleted");
@@ -98,7 +94,7 @@ export async function renameFolder(req: Request, res: Response) {
     }
     const cleanName = fileCheck.data;
 
-    const renamedFolder = await renameFolderService(validatedId, cleanName);
+    const renamedFolder = await mdFolder.rename(validatedId, cleanName);
     if (renamedFolder.error) {
       return throwError(
         "md-folderController-renameFolder",

@@ -1,16 +1,11 @@
 import type { Request, Response } from "express";
 import { throwError } from "../../middlewares/errorHandler.js";
-import {
-  changeUserRoleService,
-  deleteUserService,
-  getUsersService,
-  isUserAdmin,
-} from "../../services/adminPanel/usersService.js";
 import { validate as isValidUUID } from "uuid";
+import { user } from "../../services/adminPanel/usersService.js";
 
 export async function getUsersController(req: Request, res: Response) {
   try {
-    const users = await getUsersService();
+    const users = await user.getAll();
     if (users.error) {
       return throwError(
         "adminPanel-usersController-getUsers",
@@ -35,9 +30,9 @@ export async function deleteUserController(req: Request, res: Response) {
     const id = req.params.id as string;
     if (!isValidUUID(id)) throw new Error("id is not a uuid");
 
-    if (await isUserAdmin(id)) throw new Error("user is admin");
+    if (await user.isAdmin(id)) throw new Error("user is admin");
 
-    const deleteResult = await deleteUserService(id);
+    const deleteResult = await user.delete(id);
     if (deleteResult.error) {
       return throwError(
         "adminPanel-usersController-deleteUser",
@@ -64,7 +59,7 @@ export async function changeUserRoleController(req: Request, res: Response) {
     const role = req.body.role;
     const roles = ["edit", "view"];
     if (!roles.includes(role)) throw new Error(`role isnt a valid role`);
-    const newUser = await changeUserRoleService(id, role);
+    const newUser = await user.changeRole(id, role);
     if (newUser.error) {
       return throwError(
         "adminPanel-usersController-changeUserRole",

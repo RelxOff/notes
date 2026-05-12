@@ -1,13 +1,6 @@
 import type { Request, Response } from "express";
 import { throwError } from "../../middlewares/errorHandler.js";
-import {
-  createFileService,
-  deleteFileService,
-  downloadFileService,
-  getFileContentService,
-  renameFileService,
-  saveFileContentService,
-} from "../../services/md/fileService.js";
+import { mdFile } from "../../services/md/fileService.js";
 import { z } from "zod";
 import DOMPurify from "isomorphic-dompurify";
 import { MDschema } from "../../schema/MDschema.js";
@@ -32,7 +25,7 @@ export async function createFile(req: Request, res: Response) {
     }
     const cleanName = fileCheck.data;
 
-    const newFile = await createFileService(cleanName, validatedParentId);
+    const newFile = await mdFile.create(cleanName, validatedParentId);
     if (newFile.error) {
       return throwError(
         "md-fileController-createFile",
@@ -62,7 +55,7 @@ export async function deleteFile(req: Request, res: Response) {
     }
     const validatedId = idCheck.data;
 
-    const deletedFile = await deleteFileService(validatedId);
+    const deletedFile = await mdFile.delete(validatedId);
 
     if (!deletedFile.data && deletedFile.status === 200) {
       return res.status(200).json("no data deleted");
@@ -103,7 +96,7 @@ export async function renameFile(req: Request, res: Response) {
     }
     const cleanName = fileCheck.data;
 
-    const renamedFile = await renameFileService(validatedId, cleanName);
+    const renamedFile = await mdFile.rename(validatedId, cleanName);
 
     if (renamedFile.error) {
       return throwError(
@@ -134,7 +127,7 @@ export async function getFileContent(req: Request, res: Response) {
     }
     const validatedId = idCheck.data;
 
-    const fileContent = await getFileContentService(validatedId);
+    const fileContent = await mdFile.getContent(validatedId);
 
     if (fileContent.error) {
       return throwError(
@@ -184,7 +177,7 @@ export async function saveFileContent(req: Request, res: Response) {
     if (cleanNewContent !== null) {
       sanitizedContent = DOMPurify.sanitize(cleanNewContent); //! check if good
     }
-    const newFileContent = await saveFileContentService(
+    const newFileContent = await mdFile.saveContent(
       validatedId,
       sanitizedContent,
     );
@@ -214,7 +207,7 @@ export async function downloadFile(req: Request, res: Response) {
     }
     const validatedId = idCheck.data;
 
-    const result = await downloadFileService(validatedId);
+    const result = await mdFile.download(validatedId);
 
     if (result.error) throw new Error("md file download failed");
     return res.status(200).json(result.data);

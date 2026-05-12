@@ -1,15 +1,12 @@
 import type { Request, Response } from "express";
 import { throwError } from "../../middlewares/errorHandler.js";
-import {
-  getTreeStructureService,
-  swapSortOrderService,
-} from "../../services/md/otherService.js";
+import { mdOther } from "../../services/md/otherService.js";
 import { IdSchema } from "../../schema/OtherSchema.js";
 import { MDschema, sortOrderInputSchema } from "../../schema/MDschema.js";
 
 export async function getTreeStructure(req: Request, res: Response) {
   try {
-    const data = await getTreeStructureService();
+    const data = await mdOther.getTreeStructure();
 
     if (data.error) {
       return throwError(
@@ -57,7 +54,7 @@ export async function swapSortOrder(req: Request, res: Response) {
       throw new Error("type is invalid");
     if (!itemA || !itemB) throw new Error("item A or B undefined/ null");
 
-    const result = await swapSortOrderService(type, itemA, itemB);
+    const result = await mdOther.swapSortOrder(type, itemA, itemB);
 
     if (result.error) {
       return throwError(

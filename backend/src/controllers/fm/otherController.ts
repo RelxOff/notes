@@ -1,19 +1,10 @@
 import type { Request, Response } from "express";
 import { throwError } from "../../middlewares/errorHandler.js";
-import {
-  getAllDataInFolderService,
-  deleteAnyService,
-  moveDataService,
-  getStorageMetadataService,
-  getFolderInfoService,
-  getAllDataService,
-  downloadDataService,
-  copyDataService,
-} from "../../services/fm/otherService.js";
+import { fmData } from "../../services/fm/otherService.js";
 
 export async function getAllData(req: Request, res: Response) {
   try {
-    const data = await getAllDataService();
+    const data = await fmData.getAll();
     if (data.error) {
       return throwError(
         "otherController-getAllData",
@@ -36,7 +27,7 @@ export async function getAllDataInFolder(req: Request, res: Response) {
   try {
     console.log("get all data in parent folder");
     const parentFolderId = (req.params.path as string[]) || null;
-    const allData = await getAllDataInFolderService(parentFolderId);
+    const allData = await fmData.getAllInFolder(parentFolderId);
     if (allData.error) {
       throwError(
         "otherController-getAllDataInFolder",
@@ -75,7 +66,7 @@ export async function deleteAny(req: Request, res: Response) {
         res,
       );
     }
-    const deleteAnyResult = await deleteAnyService(fileIds, folderIds);
+    const deleteAnyResult = await fmData.deleteAny(fileIds, folderIds);
     if (deleteAnyResult.error) {
       throwError(
         "otherController-deleteAny",
@@ -99,7 +90,7 @@ export async function moveData(req: Request, res: Response) {
   try {
     const target = req.body.target;
     const data = req.body.data;
-    const moveResult = await moveDataService(data, target);
+    const moveResult = await fmData.move(data, target);
     return res.status(moveResult.status).json(moveResult.data);
   } catch (error) {
     return throwError(
@@ -113,7 +104,7 @@ export async function moveData(req: Request, res: Response) {
 
 export async function getStorageMetadata(req: Request, res: Response) {
   try {
-    const result = await getStorageMetadataService();
+    const result = await fmData.getStorageMetadata();
     return res.status(result.status).json(result.data);
   } catch (error) {
     return throwError(
@@ -128,7 +119,7 @@ export async function getStorageMetadata(req: Request, res: Response) {
 export async function getFolderInfo(req: Request, res: Response) {
   try {
     const id = (req.params.id as string) || null;
-    const folderInfoResult = await getFolderInfoService(id);
+    const folderInfoResult = await fmData.getFolderInfo(id);
     return res.status(200).json(folderInfoResult);
   } catch (error) {
     return throwError(
@@ -143,7 +134,7 @@ export async function getFolderInfo(req: Request, res: Response) {
 export async function downloadData(req: Request, res: Response) {
   try {
     const id = req.params.id as string;
-    const downloadResult = await downloadDataService(id);
+    const downloadResult = await fmData.download(id);
     return res.status(downloadResult.status).json(downloadResult.data);
   } catch (error) {
     return throwError(
@@ -175,7 +166,7 @@ export async function copyData(req: Request, res: Response) {
     const target = req.body.target;
     const data = req.body.data;
     // todo check target if null
-    const copyResult = await copyDataService(target, data);
+    const copyResult = await fmData.copy(target, data);
     return res.status(copyResult.status).json(copyResult.data); // idk what to return bc root files easy but only root folders idk
   } catch (error) {
     return throwError(

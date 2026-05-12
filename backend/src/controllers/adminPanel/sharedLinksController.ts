@@ -1,14 +1,11 @@
 import type { Request, Response } from "express";
 import { throwError } from "../../middlewares/errorHandler.js";
-import {
-  deleteSharedLinkService,
-  getSharedLinksService,
-} from "../../services/adminPanel/sharedLinksService.js";
+import { sharedLink } from "../../services/adminPanel/sharedLinksService.js";
 import { validate as isValidUUID } from "uuid";
 
 export async function getSharedLinksController(req: Request, res: Response) {
   try {
-    const users = await getSharedLinksService();
+    const users = await sharedLink.getAll();
     if (users.error) {
       return throwError(
         "adminPanel-sharedLinksController-getSharedLinks",
@@ -31,7 +28,7 @@ export async function deleteSharedLinkController(req: Request, res: Response) {
   try {
     const id = req.params.id as string;
     if (!isValidUUID(id)) throw new Error("id is not a uuid");
-    const deletedLink = await deleteSharedLinkService(id);
+    const deletedLink = await sharedLink.delete(id);
     if (deletedLink.error) {
       return throwError(
         "adminPanel-sharedLinksController-deleteSharedLink",

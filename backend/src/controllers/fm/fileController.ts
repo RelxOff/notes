@@ -1,12 +1,6 @@
 import type { Request, Response } from "express";
 import { throwError } from "../../middlewares/errorHandler.js";
-import {
-  createFileService,
-  renameFileService,
-  //uploadFileService,
-  uploadMultipleFilesService,
-  removeLastExtension,
-} from "../../services/fm/fileService.js";
+import { fmFile, removeLastExtension } from "../../services/fm/fileService.js";
 import { isValidItemName } from "../../services/fm/otherService.js";
 import { ParentIdSchema, IdSchema } from "../../schema/OtherSchema.js";
 import { FileNameSchema } from "../../schema/FMschema.js";
@@ -30,7 +24,7 @@ export async function createFile(req: Request, res: Response) {
         status: 409,
       };
     }
-    const newFile = await createFileService(
+    const newFile = await fmFile.create(
       nameWithExt,
       parentFolder || null,
       date,
@@ -87,7 +81,7 @@ export async function renameFile(req: Request, res: Response) {
     }
     const validatedFileName = fileNameCheck.data;
 
-    const renamedFile = await renameFileService(
+    const renamedFile = await fmFile.rename(
       validatedId,
       validatedFileName,
       validatedParentId,
@@ -144,7 +138,7 @@ export async function uploadMultipleFiles(req: Request, res: Response) {
         res,
       );
     }
-    const uploadedFile = await uploadMultipleFilesService(files, parentFolder);
+    const uploadedFile = await fmFile.uploadMultiple(files, parentFolder);
     console.log(uploadedFile.error);
     if (uploadedFile.error) {
       return throwError(
