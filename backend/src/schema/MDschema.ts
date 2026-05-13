@@ -15,7 +15,7 @@ export const MDschema = z.object({
     .max(80, "Name too long (max 80 chars)")
     // This regex bans characters that break file systems: \ / : * ? " < > |
     .regex(/^[^\\/:*?"<>|]+$/, "Name contains invalid characters")
-    // Prevents names like "." or ".." which are system reserved
+    // prevents names like "." or ".." which are system reserved
     .refine((val) => val !== "." && val !== "..", {
       message: "Invalid name",
     }),
@@ -28,7 +28,7 @@ export const sortOrderInputSchema = z.object({
   updates: z
     .array(
       z.object({
-        id: z.string().uuid("invalid uuid format"),
+        id: z.uuid("invalid uuid format"),
         sort_order: z.number().min(0, "sort_order negative or invalid"),
       }),
     )

@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 export const IdSchema = z
-  .string()
   .uuid("invalid ID format")
   .refine((val) => !val.startsWith(":"), "IDs cannot start with :");
 

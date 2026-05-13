@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const updateUserSchema = z.object({
   body: z.object({
-    userId: z.string().uuid("Invalid user ID format"),
+    userId: z.uuid("Invalid user ID format"),
     email: z
       .string()
       .trim()
