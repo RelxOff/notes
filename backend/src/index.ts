@@ -3,20 +3,22 @@ import express, {
   type Request,
   type Response,
 } from "express";
-import routes from "./routes/routes";
+/* import routes from "./routes/routes";
 import authRoutes from "./routes/authRoutes";
 import editorRoutes from "./routes/editorRoutes";
 import adminPanelRoutes from "./routes/adminPanelRoutes";
 import publicRoutes from "./routes/publicRoutes";
-import supabaseAuthRoutes from "./routes/supabaseAuthRoutes";
+import supabaseAuthRoutes from "./routes/supabaseAuthRoutes"; */
 
 //import * as dotenv from 'dotenv';
 import { createClient } from "@supabase/supabase-js";
 import cors from "cors";
 import cookieParser from "cookie-parser";
-import { rateLimit } from "express-rate-limit";
-import type { RateLimitedRequest } from "../src/interfaces/interface";
+/* import { rateLimit } from "express-rate-limit";
+import type { RateLimitedRequest } from "../src/interfaces/interface"; */
 import helmet from "helmet";
+import mainRouter from "./routes";
+import { globalErrorHandler } from "./middlewares/error.middleware";
 
 // idk if the component should be in another folder
 // create supabase client function
@@ -103,6 +105,7 @@ app.get("/", (req: Request, res: Response) => {
   res.send("API is up and running! 🚀");
 });
 
+/*
 // global rate limiter so the user cant spam and 10 requests per minute is plenty
 const createLimiter = (max: number, windowSeconds: number, message: string) => {
   return rateLimit({
@@ -141,8 +144,22 @@ app.use("/editor-api", apiLimiter, editorRoutes);
 app.use("/auth", authLimiter, authRoutes);
 app.use("/admin", authLimiter, adminPanelRoutes);
 
-app.use("/supabase-auth", supabaseAuthRoutes); //! testing ----------------------------------------------------------------------------------------------------
+app.use("/supabase-auth", supabaseAuthRoutes);
+
+import testRouter from "./routes/test.route";
+app.use("/test", testRouter); */
+app.use("/", mainRouter);
+
+app.all("{/*path}", (req, _res, next) => {
+  const err = new Error(
+    `the route ${req.originalUrl} does not exist on this server`,
+  );
+  Object.defineProperty(err, "statusCode", { value: 404, writable: true });
+  next(err);
+});
+
+app.use(globalErrorHandler);
 
 app.listen(PORT, () => {
-  console.log(`Server is listening on port ${PORT}`);
+  console.log(`server is listening on port ${PORT}`);
 });

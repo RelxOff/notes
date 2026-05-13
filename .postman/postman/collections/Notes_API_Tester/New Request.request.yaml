@@ -1,0 +1,14 @@
+$kind: http-request
+name: New Request
+url: http://localhost:3000/test/update
+method: PUT
+body:
+  type: json
+  content: "{\r
+
+    \    \"userId\": \"ffffffff-ffff-ffff-ffff-ffffffffffff\",\r
+
+    \    \"email\": \"test@test.com\"\r
+
+    }"
+order: 982751864961541
