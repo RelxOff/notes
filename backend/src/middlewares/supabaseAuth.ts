@@ -1,18 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
-import { createRemoteJWKSet, jwtVerify, errors, type JWTPayload } from "jose";
-
-// is an extarnal interface and my extended data is not garantueed so i need to validate them before using them so they are not undefined
-interface UserPayload extends JWTPayload {
-  //! move this into the interface file
-  sub?: string;
-  email?: string;
-  app_metadata?: {
-    role?: string;
-  };
-  user_metadata?: {
-    username?: string;
-  };
-}
+import { createRemoteJWKSet, jwtVerify, errors } from "jose";
+import type { SupabaseJwtPayload } from "../interfaces/authInterface.js";
 
 export const verifyJwt = async (
   req: Request,
@@ -38,7 +26,7 @@ export const verifyJwt = async (
     );
     const { payload } = await jwtVerify(token, PROJECT_JWKS);
 
-    const userPayload = payload as UserPayload;
+    const userPayload = payload as SupabaseJwtPayload;
 
     if (!userPayload.sub || !userPayload.app_metadata?.role) {
       return res

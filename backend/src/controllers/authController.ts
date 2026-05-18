@@ -1,7 +1,7 @@
 import { type Request, type Response } from "express";
 import jwt from "jsonwebtoken";
 import { authService } from "../services/authService.js";
-import { type AuthenticatedRequest } from "../interfaces/interface.js";
+import type { AuthenticatedRequest } from "../interfaces/authInterface.js";
 import { validate as isValidUUID } from "uuid";
 
 // secret to variable + existance check

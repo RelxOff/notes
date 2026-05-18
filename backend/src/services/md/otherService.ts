@@ -1,8 +1,8 @@
-import {
-  type MDTree,
-  type MDTreeFile,
-  type SwapOrder,
-} from "../../interfaces/interface.js";
+import type {
+  MDTree,
+  MDTreeFile,
+  SwapOrder,
+} from "../../interfaces/mdInterface.js";
 import { supabase } from "../../index.js";
 
 export const mdOther = {

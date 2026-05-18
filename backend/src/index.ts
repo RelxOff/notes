@@ -18,7 +18,7 @@ import cookieParser from "cookie-parser";
 import type { RateLimitedRequest } from "../src/interfaces/interface"; */
 import helmet from "helmet";
 import mainRouter from "./routes";
-import { globalErrorHandler } from "./middlewares/error.middleware";
+import { globalErrorHandler } from "./middlewares/error.middleware.js";
 
 // idk if the component should be in another folder
 // create supabase client function

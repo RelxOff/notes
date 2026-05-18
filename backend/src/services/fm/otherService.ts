@@ -1,31 +1,13 @@
 import { fmFolder } from "./folderService.js";
 import { fmFile } from "./fileService.js";
 import { supabase } from "../../index.js";
-import { type StorageMetrics } from "../../interfaces/interface.js";
+import type { StorageMetrics } from "../../interfaces/fmInterface.js";
 import mime from "mime-types";
 import { removeLastExtension } from "../../utils/fileNameUtils.js";
-
-// todo change location of interface to interface.ts
-interface SvarFileItem {
-  id: string; // svar path for time so with ext
-  uuid: string;
-  parent: string; // svar path for time so without ext bc folder
-  date: Date;
-  size: number;
-  name: string; // name with ext
-  type: "file" | "folder";
-  ext: string;
-  data: SvarFileItem | null; // for folder but for file = null
-}
-
-interface FolderTreeObject {
-  uuid: string; // uuid for structure
-  name: string; // name for copy
-  parent: string | null; // the parent uuid can be null because root folder can have no parent if it is in root
-  size: number | 0;
-  childrenFiles: [string, string, string, number][] | null; // UUID, Name, Mimetype and size of childern files
-  childrenFolders: FolderTreeObject[] | null; // recursion
-}
+import type {
+  SvarFileItem,
+  FolderTreeObject,
+} from "../../interfaces/fmInterface.js";
 
 export const fmData = {
   // todo response format

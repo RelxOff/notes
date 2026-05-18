@@ -1,9 +1,9 @@
 import { supabase } from "../../index.js";
 //dont use supabase error | remove it than remove interface
-import {
-  type FileUploadData,
-  type FileStorageData,
-} from "../../interfaces/interface.js";
+import type {
+  FileUploadData,
+  FileStorageData,
+} from "../../interfaces/fmInterface.js";
 import crypto from "crypto";
 import mime from "mime";
 import {
