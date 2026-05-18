@@ -1,8 +1,9 @@
 import { fmFolder } from "./folderService.js";
-import { fmFile, removeLastExtension } from "./fileService.js";
+import { fmFile } from "./fileService.js";
 import { supabase } from "../../index.js";
 import { type StorageMetrics } from "../../interfaces/interface.js";
 import mime from "mime-types";
+import { removeLastExtension } from "../../utils/fileNameUtils.js";
 
 // todo change location of interface to interface.ts
 interface SvarFileItem {

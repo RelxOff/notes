@@ -17,3 +17,4 @@
 17. services and controller in eine class packen mit name von der jetzigen datei und dann dort drinne die funktionen machen dann ist es UserController.getAll
 18. wenn pro plan unter authentication --> configuration --> Sessions --> user sessions configure these values (it is how long the refresh token is valid)
 19. errors besser anzeigen z.b. wenn man ein error beim einloggen oder registrieren hat
+20. zod verification auch in filemanager controllers

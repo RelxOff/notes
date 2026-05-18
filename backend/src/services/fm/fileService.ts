@@ -6,6 +6,10 @@ import {
 } from "../../interfaces/interface.js";
 import crypto from "crypto";
 import mime from "mime";
+import {
+  removeLastExtension,
+  removeNameFromFromFileNameWithExt,
+} from "../../utils/fileNameUtils.js";
 
 export const fmFile = {
   async getAll(parentId: string | null) {
@@ -47,7 +51,9 @@ export const fmFile = {
       const fileName = removeLastExtension(nameWithExt);
       // https://github.com/zakjan/node-mime
       // old is lookup but when done with lookup variable format ist weird
-      const fileMimeType = mime.getType(removeName(nameWithExt));
+      const fileMimeType = mime.getType(
+        removeNameFromFromFileNameWithExt(nameWithExt),
+      );
       if (fileMimeType === null)
         return { error: "couldnt get mimetype", status: 500 };
       const generatedFileId = crypto.randomUUID();
@@ -167,7 +173,9 @@ export const fmFile = {
       const newName = removeLastExtension(newNameWithExt);
       // https://github.com/zakjan/node-mime
       // old is lookup but when done with lookup variable format ist weird
-      const fileMimeType = mime.getType(removeName(newNameWithExt));
+      const fileMimeType = mime.getType(
+        removeNameFromFromFileNameWithExt(newNameWithExt),
+      );
       console.log(fileMimeType);
       console.log();
       if (fileMimeType === null)
@@ -260,7 +268,9 @@ export const fmFile = {
           id: generatedFileId[i] ?? "",
           name: newNames[i] ?? "",
           parent_folder: parentFolder,
-          mimetype: mime.getType(removeName(files[i]!.originalname!)) as string,
+          mimetype: mime.getType(
+            removeNameFromFromFileNameWithExt(files[i]!.originalname!),
+          ) as string,
           file_url: `place holder url.com//${generatedFileId[i]}`, //place holder
           size: files[i]!.size,
         };
@@ -742,7 +752,7 @@ export async function uploadMultipleFilesService(
 }
 */
 
-export function removeLastExtension(text: string): string {
+/* export function removeLastExtension(text: string): string {
   const lastDotIndex = text.lastIndexOf(".");
 
   if (lastDotIndex === -1) {
@@ -750,9 +760,9 @@ export function removeLastExtension(text: string): string {
   }
 
   return text.substring(0, lastDotIndex);
-}
+} */
 
-function removeName(text: string): string {
+/* function removeName(text: string): string {
   const lastDotIndex = text.lastIndexOf(".");
 
   if (lastDotIndex === -1) {
@@ -760,7 +770,7 @@ function removeName(text: string): string {
   }
 
   return text.substring(lastDotIndex);
-}
+} */
 
 // todo create function for inserting url and path into already existing file entry
 
@@ -793,7 +803,9 @@ async function addCopyToName(
       let counter = 1;
       // https://github.com/zakjan/node-mime
       // old is lookup but when done with lookup variable format ist weird
-      const fileMimeType = mime.getType(removeName(fileNames[i]!));
+      const fileMimeType = mime.getType(
+        removeNameFromFromFileNameWithExt(fileNames[i]!),
+      );
       //console.log(fileMimeType);
       if (fileMimeType === null)
         return { error: "couldnt get mimetype", status: 500 };

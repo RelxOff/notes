@@ -20,6 +20,15 @@ export const MDschema = z.object({
       message: "Invalid name",
     }),
   positiveNumber: z.coerce.number().min(0, "number must be 0 or greater"),
+
+  fileContent: z
+    .string()
+    .min(0)
+    .trim()
+    .max(50000, {
+      message: "note content is too large (max 50'000 characters).",
+    })
+    .nullable(), // allow null
 });
 
 export const sortOrderInputSchema = z.object({

@@ -2,6 +2,178 @@ import type { Request, Response } from "express";
 import { throwError } from "../../middlewares/errorHandler.js";
 import { fmData } from "../../services/fm/otherService.js";
 
+export const fmDataController = {
+  async getAll(req: Request, res: Response) {
+    try {
+      const data = await fmData.getAll();
+      if (data.error) {
+        return throwError(
+          "otherController-getAllData",
+          "couldnt get all data: " + data.error,
+          500,
+          res,
+        );
+      }
+      return res.status(200).json(data);
+    } catch (error) {
+      return throwError(
+        "otherController-getAllData",
+        "couldnt get all data: " + error,
+        500,
+        res,
+      );
+    }
+  },
+  async getAllInFolder(req: Request, res: Response) {
+    try {
+      const data = await fmData.getAll();
+      if (data.error) {
+        return throwError(
+          "otherController-getAllData",
+          "couldnt get all data: " + data.error,
+          500,
+          res,
+        );
+      }
+      return res.status(200).json(data);
+    } catch (error) {
+      return throwError(
+        "otherController-getAllData",
+        "couldnt get all data: " + error,
+        500,
+        res,
+      );
+    }
+  },
+  // todo upadte req format
+  /*{ 
+  ids: 
+    [
+      "/Code/file1",
+      "/Code/file2",
+    ]
+  }*/
+  async deleteAny(req: Request, res: Response) {
+    try {
+      const fileIds: string[] = req.body.fileIds;
+      const folderIds: string[] = req.body.folderIds;
+      if (!Array.isArray(fileIds) || !Array.isArray(folderIds)) {
+        return throwError(
+          "fileController-deleteFile",
+          "No IDs provided",
+          400,
+          res,
+        );
+      }
+      const deleteAnyResult = await fmData.deleteAny(fileIds, folderIds);
+      if (deleteAnyResult.error) {
+        throwError(
+          "otherController-deleteAny",
+          "couldnt delete data: " + deleteAnyResult.error,
+          deleteAnyResult.status,
+          res,
+        );
+      }
+      return res.status(deleteAnyResult.status).json(deleteAnyResult.data);
+    } catch (error) {
+      return throwError(
+        "otherController-deleteAny",
+        "couldnt delete data: " + error,
+        500,
+        res,
+      );
+    }
+  },
+  async move(req: Request, res: Response) {
+    try {
+      const target = req.body.target;
+      const data = req.body.data;
+      const moveResult = await fmData.move(data, target);
+      return res.status(moveResult.status).json(moveResult.data);
+    } catch (error) {
+      return throwError(
+        "otherController-moveData",
+        "couldnt move data:" + error,
+        500,
+        res,
+      );
+    }
+  },
+  async getStorageMetadata(req: Request, res: Response) {
+    try {
+      const result = await fmData.getStorageMetadata();
+      return res.status(result.status).json(result.data);
+    } catch (error) {
+      return throwError(
+        "otherController-getStorageMetadata",
+        "couldnt get storage metadata: " + error,
+        500,
+        res,
+      );
+    }
+  },
+  async getFolderInfo(req: Request, res: Response) {
+    try {
+      const id = (req.params.id as string) || null;
+      const folderInfoResult = await fmData.getFolderInfo(id);
+      return res.status(200).json(folderInfoResult);
+    } catch (error) {
+      return throwError(
+        "otherController-getFolderInfo",
+        "couldnt get folder info: " + error,
+        500,
+        res,
+      );
+    }
+  },
+  async download(req: Request, res: Response) {
+    try {
+      const id = req.params.id as string;
+      const downloadResult = await fmData.download(id);
+      return res.status(downloadResult.status).json(downloadResult.data);
+    } catch (error) {
+      return throwError(
+        "otherController-downloadData",
+        "couldnt download data: " + error,
+        500,
+        res,
+      );
+    }
+  },
+  // todo create PUT Method controller (copy, move)
+  // todo id as parameter and operation and name in payload
+  // for rename req ist like this:
+  /*{ 
+  	operation: "rename",
+  	name: "New name"  
+  }*/
+
+  // for copy and move req is like this:
+  /*{
+  	operation: "move",
+  	target: "/Code",
+  	ids: ["/Music", "/Cards"] 
+  }*/
+  async copy(req: Request, res: Response) {
+    try {
+      const target = req.body.target;
+      const data = req.body.data;
+      // todo check target if null
+      const copyResult = await fmData.copy(target, data);
+      return res.status(copyResult.status).json(copyResult.data); // idk what to return bc root files easy but only root folders idk
+    } catch (error) {
+      return throwError(
+        "otherController-copyData",
+        "couldnt copy data: " + error,
+        500,
+        res,
+      );
+    }
+  },
+  // checks if a var isnt "", null or undefined then false but if 0 or isnt empty then true
+  //const exists = myVar !== "" && myVar != null;
+};
+/* 
 export async function getAllData(req: Request, res: Response) {
   try {
     const data = await fmData.getAll();
@@ -47,13 +219,13 @@ export async function getAllDataInFolder(req: Request, res: Response) {
   }
 }
 // todo upadte req format
-/*{ 
-  ids: 
-  [
-    "/Code/file1",
-    "/Code/file2",
-  ]
-}*/
+// {
+//   ids:
+//   [
+//     "/Code/file1",
+//     "/Code/file2",
+//   ]
+// }
 export async function deleteAny(req: Request, res: Response) {
   try {
     const fileIds: string[] = req.body.fileIds;
@@ -149,17 +321,17 @@ export async function downloadData(req: Request, res: Response) {
 // todo create PUT Method controller (copy, move)
 // todo id as parameter and operation and name in payload
 // for rename req ist like this:
-/*{ 
-	operation: "rename",
-	name: "New name"  
-}*/
+// {
+// 	operation: "rename",
+// 	name: "New name"
+// }
 
 // for copy and move req is like this:
-/*{
-	operation: "move",
-	target: "/Code",
-	ids: ["/Music", "/Cards"] 
-}*/
+// {
+// 	operation: "move",
+// 	target: "/Code",
+// 	ids: ["/Music", "/Cards"]
+// }
 
 export async function copyData(req: Request, res: Response) {
   try {
@@ -180,3 +352,4 @@ export async function copyData(req: Request, res: Response) {
 
 // checks if a var isnt "", null or undefined then false but if 0 or isnt empty then true
 //const exists = myVar !== "" && myVar != null;
+*/

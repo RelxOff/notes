@@ -1,46 +1,32 @@
 import { Router } from "express";
-import {
-  getTreeStructure,
-  swapSortOrder,
-} from "../controllers/md/otherController.js";
-import {
-  createFolder,
-  deleteFolder,
-  renameFolder,
-} from "../controllers/md/folderController.js";
-import {
-  createFile,
-  deleteFile,
-  downloadFile,
-  getFileContent,
-  renameFile,
-  saveFileContent,
-} from "../controllers/md/fileController.js";
+import { mdOtherController } from "../controllers/md/otherController.js";
+import { mdFolderController } from "../controllers/md/folderController.js";
+import { mdFileController } from "../controllers/md/fileController.js";
 import { verifyJwt } from "../middlewares/supabaseAuth.js";
-import { createSharedLinksController } from "../controllers/md/sharedLinksController.js";
+import { mdSharedLinkController } from "../controllers/md/sharedLinksController.js";
 
 const router = Router();
 
 router.use(verifyJwt);
 
 // Other
-router.get("/tree", getTreeStructure);
-router.post("/swap-sort-order", swapSortOrder);
+router.get("/tree", mdOtherController.getTreeStructure);
+router.post("/swap-sort-order", mdOtherController.swapSortOrder);
 
 // Folder
-router.post("/create-folder/", createFolder);
-router.delete("/delete-folder/:id", deleteFolder);
-router.put("/rename-folder/:id", renameFolder);
+router.post("/create-folder/", mdFolderController.create);
+router.delete("/delete-folder/:id", mdFolderController.delete);
+router.put("/rename-folder/:id", mdFolderController.rename);
 
 // File
-router.post("/create-file/", createFile);
-router.delete("/delete-file/:id", deleteFile);
-router.put("/rename-file/:id", renameFile);
-router.get("/get-file-content/:id", getFileContent);
-router.put("/save-file-content/:id", saveFileContent);
-router.get("/download/:id", downloadFile);
+router.post("/create-file/", mdFileController.create);
+router.delete("/delete-file/:id", mdFileController.delete);
+router.put("/rename-file/:id", mdFileController.rename);
+router.get("/get-file-content/:id", mdFileController.getContent);
+router.put("/save-file-content/:id", mdFileController.saveContent);
+router.get("/download/:id", mdFileController.download);
 
 // shared links
-router.post("/create-shared-link", createSharedLinksController);
+router.post("/create-shared-link", mdSharedLinkController.create);
 
 export default router;

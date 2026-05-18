@@ -1,15 +1,8 @@
 import { Router } from "express";
 import { verifyJwt } from "../middlewares/supabaseAuth.js";
 import { isAdmin } from "../middlewares/authentication.js";
-import {
-  changeUserRoleController,
-  deleteUserController,
-  getUsersController,
-} from "../controllers/adminPanel/usersController.js";
-import {
-  deleteSharedLinkController,
-  getSharedLinksController,
-} from "../controllers/adminPanel/sharedLinksController.js";
+import { userController } from "../controllers/adminPanel/usersController.js";
+import { sharedLinkController } from "../controllers/adminPanel/sharedLinksController.js";
 
 const router = Router();
 
@@ -17,12 +10,12 @@ const router = Router();
 router.use(verifyJwt, isAdmin);
 
 // users route
-router.get("/getUsers", getUsersController);
-router.delete("/delete-user/:id", deleteUserController);
-router.post("/change-user-role/:id", changeUserRoleController);
+router.get("/getUsers", userController.getAll);
+router.delete("/delete-user/:id", userController.delete);
+router.post("/change-user-role/:id", userController.changeRole);
 
 // shared links route
-router.get("/getSharedLinks", getSharedLinksController);
-router.delete("/delete-link/:id", deleteSharedLinkController);
+router.get("/getSharedLinks", sharedLinkController.getAll);
+router.delete("/delete-link/:id", sharedLinkController.delete);
 
 export default router;

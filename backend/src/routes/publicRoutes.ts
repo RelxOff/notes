@@ -1,9 +1,9 @@
 import { Router } from "express";
-import { getSharedLinkContentController } from "../controllers/public/sharedLinkController.js";
+import { publicSharedLinkController } from "../controllers/public/sharedLinkController.js";
 
 const router = Router();
 
 // shared Links
-router.get("/:token", getSharedLinkContentController);
+router.get("/:token", publicSharedLinkController.getContent);
 
 export default router;
