@@ -1,9 +1,9 @@
 import { Router } from "express";
-import { mdOtherController } from "../controllers/md/otherController.js";
-import { mdFolderController } from "../controllers/md/folderController.js";
-import { mdFileController } from "../controllers/md/fileController.js";
-import { verifyJwt } from "../middlewares/supabaseAuth.js";
-import { mdSharedLinkController } from "../controllers/md/sharedLinksController.js";
+import { mdOtherController } from "../controllers/md/other.controller.js";
+import { mdFolderController } from "../controllers/md/folder.controller.js";
+import { mdFileController } from "../controllers/md/file.controller.js";
+import { verifyJwt } from "../middlewares/supabaseAuth.middleware.js";
+import { mdSharedLinkController } from "../controllers/md/sharedLinks.controller.js";
 
 const router = Router();
 

@@ -1,6 +1,6 @@
 import { supabase } from "../../index.js";
 import type { User } from "@supabase/supabase-js";
-import type { MappedUser } from "../../interfaces/adminPanelInterface.js";
+import type { MappedUser } from "../../interfaces/adminPanel.interface.js";
 
 //! differentiate between supabase client , anon and admin client pls
 export const user = {

@@ -1,9 +1,9 @@
 import type { Response, Request } from "express";
 //import type { Request, Response } from "express";
-import { throwError } from "../../middlewares/errorHandler.js";
-import { mdSharedLink } from "../../services/md/sharedLinksService.js";
-import { MDschema } from "../../schema/MDschema.js";
-import { IdSchema } from "../../schema/OtherSchema.js";
+import { throwError } from "../../middlewares/errorHandler.middleware.js";
+import { mdSharedLink } from "../../services/md/sharedLinks.service.js";
+import { MDschema } from "../../schema/md.schema.js";
+import { IdSchema } from "../../schema/other.schema.js";
 
 export const mdSharedLinkController = {
   async create(req: Request, res: Response) {

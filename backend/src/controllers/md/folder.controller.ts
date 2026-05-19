@@ -1,8 +1,8 @@
 import type { Request, Response } from "express";
-import { throwError } from "../../middlewares/errorHandler.js";
-import { mdFolder } from "../../services/md/folderService.js";
-import { MDschema } from "../../schema/MDschema.js";
-import { ParentIdSchema, IdSchema } from "../../schema/OtherSchema.js";
+import { throwError } from "../../middlewares/errorHandler.middleware.js";
+import { mdFolder } from "../../services/md/folder.service.js";
+import { MDschema } from "../../schema/md.schema.js";
+import { ParentIdSchema, IdSchema } from "../../schema/other.schema.js";
 
 export const mdFolderController = {
   async create(req: Request, res: Response) {

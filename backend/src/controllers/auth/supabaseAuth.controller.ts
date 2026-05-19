@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
-import { authService } from "../../services/auth/supabaseAuthService.js";
-import { AuthSchema } from "../../schema/Authschema.js";
+import { authService } from "../../services/auth/supabaseAuth.service.js";
+import { AuthSchema } from "../../schema/auth.schema.js";
 
 //! ZOD validation is missing
 export const AuthController = {

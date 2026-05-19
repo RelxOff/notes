@@ -1,7 +1,7 @@
 import { Router } from "express";
-import { validate } from "../middlewares/validate";
-import { updateUserSchema } from "../schema/test.schema";
-import { UserController } from "../controllers/test.controller";
+import { validate } from "../middlewares/validate.middleware.js";
+import { updateUserSchema } from "../schema/test.schema.js";
+import { UserController } from "../controllers/test.controller.js";
 
 const router = Router();
 

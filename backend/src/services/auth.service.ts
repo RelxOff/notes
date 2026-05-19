@@ -1,7 +1,7 @@
 import bcrypt from "bcrypt";
 import { supabase } from "../index.js";
 import crypto from "crypto";
-import { AuthSchema } from "../schema/Authschema.js";
+import { AuthSchema } from "../schema/auth.schema.js";
 
 const SALT_ROUNDS = 10;
 const PEPPER = process.env.PEPPER_SECRET as string;

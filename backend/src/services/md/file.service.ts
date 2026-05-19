@@ -33,7 +33,8 @@ export const mdFile = {
         };
       }
 
-      const storagePath = `MD/${generatedFileId}.md`; //! test with .md if not good remove because i think .md is the name has is not the extension
+      // const storagePath = `MD/${generatedFileId}.md`; //! because of legacy code/ an error i made at the begining
+      const storagePath = `MD/${generatedFileId}`; //! test with .md if not good remove because i think .md is the name has is not the extension
       const mimeType = "text/markdown";
       const emptyBuffer = Buffer.alloc(0);
 
@@ -51,9 +52,10 @@ export const mdFile = {
         // this deletes the data set in db if storage upload is not ok
         try {
           const { error } = await supabase
-            .from("file")
+            .from("md_files")
             .delete()
-            .eq("status", "pending");
+            .eq("id", generatedFileId);
+          //.eq("status", "pending"); //! idk what to put i can remove this comment if i have a action in the db which does a cleanup every hour or something like that
           if (error) {
             return {
               error: fileStorage.error + " | " + error.message,

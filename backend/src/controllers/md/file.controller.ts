@@ -1,9 +1,9 @@
 import type { Request, Response } from "express";
-import { throwError } from "../../middlewares/errorHandler.js";
-import { mdFile } from "../../services/md/fileService.js";
+import { throwError } from "../../middlewares/errorHandler.middleware.js";
+import { mdFile } from "../../services/md/file.service.js";
 import DOMPurify from "isomorphic-dompurify";
-import { MDschema } from "../../schema/MDschema.js";
-import { ParentIdSchema, IdSchema } from "../../schema/OtherSchema.js";
+import { MDschema } from "../../schema/md.schema.js";
+import { ParentIdSchema, IdSchema } from "../../schema/other.schema.js";
 
 export const mdFileController = {
   //! save content has a zod schema export/ move it to the schema folder

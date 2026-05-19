@@ -17,7 +17,7 @@ import cookieParser from "cookie-parser";
 /* import { rateLimit } from "express-rate-limit";
 import type { RateLimitedRequest } from "../src/interfaces/interface"; */
 import helmet from "helmet";
-import mainRouter from "./routes";
+import mainRouter from "./routes/index.js";
 import { globalErrorHandler } from "./middlewares/error.middleware.js";
 
 // idk if the component should be in another folder

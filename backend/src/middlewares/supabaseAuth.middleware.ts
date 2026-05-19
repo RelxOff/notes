@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import { createRemoteJWKSet, jwtVerify, errors } from "jose";
-import type { SupabaseJwtPayload } from "../interfaces/authInterface.js";
+import type { SupabaseJwtPayload } from "../interfaces/auth.interface.js";
 
 export const verifyJwt = async (
   req: Request,

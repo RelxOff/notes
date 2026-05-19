@@ -1,7 +1,7 @@
 import { type Request, type Response } from "express";
-import { fmFolder } from "../../services/fm/folderService.js";
-import { throwError } from "../../middlewares/errorHandler.js";
-import { isValidItemName } from "../../utils/itemNameUtils.js";
+import { fmFolder } from "../../services/fm/folder.service.js";
+import { throwError } from "../../middlewares/errorHandler.middleware.js";
+import { isValidItemName } from "../../utils/itemName.util.js";
 
 export const fmFolderController = {
   async create(req: Request, res: Response) {

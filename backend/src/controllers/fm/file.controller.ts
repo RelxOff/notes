@@ -1,10 +1,10 @@
 import type { Request, Response } from "express";
-import { throwError } from "../../middlewares/errorHandler.js";
-import { fmFile } from "../../services/fm/fileService.js";
-import { removeLastExtension } from "../../utils/fileNameUtils.js";
-import { isValidItemName } from "../../utils/itemNameUtils.js";
-import { ParentIdSchema, IdSchema } from "../../schema/OtherSchema.js";
-import { FileNameSchema } from "../../schema/FMschema.js";
+import { throwError } from "../../middlewares/errorHandler.middleware.js";
+import { fmFile } from "../../services/fm/file.service.js";
+import { removeLastExtension } from "../../utils/fileName.util.js";
+import { isValidItemName } from "../../utils/itemName.util.js";
+import { ParentIdSchema, IdSchema } from "../../schema/other.schema.js";
+import { FileNameSchema } from "../../schema/fm.schema.js";
 
 //todo (rename) need to find out what the parent folder is (in backend) less user input = more secure (check if possible to do in backend)
 

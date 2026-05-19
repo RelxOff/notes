@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
-import { throwError } from "../../middlewares/errorHandler.js";
-import { publicSharedLink } from "../../services/public/sharedLinkService.js";
+import { throwError } from "../../middlewares/errorHandler.middleware.js";
+import { publicSharedLink } from "../../services/public/sharedLink.service.js";
 
 export const publicSharedLinkController = {
   async getContent(req: Request, res: Response) {

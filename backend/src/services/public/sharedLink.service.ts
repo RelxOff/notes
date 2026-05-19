@@ -1,5 +1,5 @@
 import { supabase } from "../../index.js";
-import { mdFile } from "../../services/md/fileService.js";
+import { mdFile } from "../md/file.service.js";
 
 export const publicSharedLink = {
   async getContent(token: string) {

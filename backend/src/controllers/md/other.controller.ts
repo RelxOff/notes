@@ -1,8 +1,8 @@
 import type { Request, Response } from "express";
-import { throwError } from "../../middlewares/errorHandler.js";
-import { mdOther } from "../../services/md/otherService.js";
-import { IdSchema } from "../../schema/OtherSchema.js";
-import { MDschema, sortOrderInputSchema } from "../../schema/MDschema.js";
+import { throwError } from "../../middlewares/errorHandler.middleware.js";
+import { mdOther } from "../../services/md/other.service.js";
+import { IdSchema } from "../../schema/other.schema.js";
+import { MDschema, sortOrderInputSchema } from "../../schema/md.schema.js";
 
 export const mdOtherController = {
   async getTreeStructure(req: Request, res: Response) {

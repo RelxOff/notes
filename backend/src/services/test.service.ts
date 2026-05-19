@@ -1,4 +1,4 @@
-import { createError } from "../utils/customError";
+import { createError } from "../utils/customError.util.js";
 
 export const UserService = {
   updateEmail: async (userId: string, email: string) => {

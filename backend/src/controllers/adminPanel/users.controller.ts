@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
-import { throwError } from "../../middlewares/errorHandler.js";
+import { throwError } from "../../middlewares/errorHandler.middleware.js";
 import { validate as isValidUUID } from "uuid";
-import { user } from "../../services/adminPanel/usersService.js";
+import { user } from "../../services/adminPanel/users.service.js";
 
 export const userController = {
   async getAll(req: Request, res: Response) {

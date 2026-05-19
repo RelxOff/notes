@@ -1,13 +1,13 @@
-import { fmFolder } from "./folderService.js";
-import { fmFile } from "./fileService.js";
+import { fmFolder } from "./folder.service.js";
+import { fmFile } from "./file.service.js";
 import { supabase } from "../../index.js";
-import type { StorageMetrics } from "../../interfaces/fmInterface.js";
+import type { StorageMetrics } from "../../interfaces/fm.interface.js";
 import mime from "mime-types";
-import { removeLastExtension } from "../../utils/fileNameUtils.js";
+import { removeLastExtension } from "../../utils/fileName.util.js";
 import type {
   SvarFileItem,
   FolderTreeObject,
-} from "../../interfaces/fmInterface.js";
+} from "../../interfaces/fm.interface.js";
 
 export const fmData = {
   // todo response format

@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { rateLimit } from "express-rate-limit";
-import type { RateLimitedRequest } from "../interfaces/middlewareInterface.js";
+import type { RateLimitedRequest } from "../interfaces/middleware.interface.js";
 
 // global rate limiter so the user cant spam and 10 requests per minute is plenty
 const createLimiter = (max: number, windowSeconds: number, message: string) => {

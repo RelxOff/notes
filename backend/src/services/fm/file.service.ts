@@ -3,13 +3,13 @@ import { supabase } from "../../index.js";
 import type {
   FileUploadData,
   FileStorageData,
-} from "../../interfaces/fmInterface.js";
+} from "../../interfaces/fm.interface.js";
 import crypto from "crypto";
 import mime from "mime";
 import {
   removeLastExtension,
   removeNameFromFromFileNameWithExt,
-} from "../../utils/fileNameUtils.js";
+} from "../../utils/fileName.util.js";
 
 export const fmFile = {
   async getAll(parentId: string | null) {
@@ -116,7 +116,8 @@ export const fmFile = {
           const { error } = await supabase
             .from("file")
             .delete()
-            .eq("status", "pending");
+            .eq("id", generatedFileId);
+          //.eq("status", "pending"); //! idk what to put i can remove this comment if i have a action in the db which does a cleanup every hour or something like that
           if (error) {
             return {
               error: storageError + " | " + error.message,
@@ -909,10 +910,9 @@ async function updateDataSetStatusToComplete(filesId: string[]) {
   if (errorUpdateFile) {
     // this deletes the data set in db if storage upload is not ok
     try {
-      const { error } = await supabase
-        .from("file")
-        .delete()
-        .eq("status", "pending");
+      const { error } = await supabase.from("file").delete().in("id", filesId);
+      //.eq("status", "pending"); //! idk what to put i can remove this comment if i have a action in the db which does a cleanup every hour or something like that
+
       if (error) {
         return {
           error: "Error cleaning up pending files: " + error.message,

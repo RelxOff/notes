@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
-import { throwError } from "../../middlewares/errorHandler.js";
-import { sharedLink } from "../../services/adminPanel/sharedLinksService.js";
+import { throwError } from "../../middlewares/errorHandler.middleware.js";
+import { sharedLink } from "../../services/adminPanel/sharedLinks.service.js";
 import { validate as isValidUUID } from "uuid";
 
 export const sharedLinkController = {

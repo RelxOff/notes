@@ -4,6 +4,7 @@ import { z } from "zod";
 const FORBIDDEN_NAMES = [
   "owner",
   "admin",
+  "administrator",
   "sup",
   "support",
   "mod",

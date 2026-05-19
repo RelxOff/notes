@@ -1,6 +1,6 @@
 import { type Response, type NextFunction, type Request } from "express";
 import jwt from "jsonwebtoken";
-import type { UserPayload } from "../interfaces/authInterface.js";
+import type { UserPayload } from "../interfaces/auth.interface.js";
 
 const JWT_SECRET = process.env.PRIVATE_JWT_SECRET as string;
 

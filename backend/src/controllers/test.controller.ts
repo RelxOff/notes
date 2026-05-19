@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
-import type { UpdateUserInput } from "../schema/test.schema";
-import { UserService } from "../services/test.service";
+import type { UpdateUserInput } from "../schema/test.schema.js";
+import { UserService } from "../services/test.service.js";
 
 export const UserController = {
   update: async (

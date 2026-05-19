@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
-import { throwError } from "../../middlewares/errorHandler.js";
-import { fmData } from "../../services/fm/otherService.js";
+import { throwError } from "../../middlewares/errorHandler.middleware.js";
+import { fmData } from "../../services/fm/other.service.js";
 
 export const fmDataController = {
   async getAll(req: Request, res: Response) {
